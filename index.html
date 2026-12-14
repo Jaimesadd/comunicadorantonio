@@ -157,7 +157,7 @@ const BASE={
  humor:['Iros a tomar por culo','Mamá, déjame en paz','¡Qué pesados sois!','Déjame, que estoy viendo la tele','No me hagas reír, que no puedo','Eso no te lo crees ni tú','Vaya careto traes hoy','¿Y tú quién eres?','Calla, que me duermes','Sigo siendo el más guapo','Ya te vale','Anda ya','Ni de coña','Tú flipas','A mí no me la das','Dejadme dormir, coño','Qué payaso eres'],
  per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero ver a mi familia','¿Quién viene hoy?','¿Cuándo vienes?','Quiero hablar contigo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},elKey:'',elLim:20000,elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},sayWord:true,elKey:'',elLim:20000,elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='home',msg='',edit=false;
@@ -272,6 +272,12 @@ function offerCall(t){
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,10000);
 }
 function showBig(t){$('bigtxt').textContent=t||msg;$('big').classList.add('on')}
+function sayWord(w){
+ w=(w||'').replace(/[¿?¡!.,]/g,'').trim();if(!w||!S.sayWord)return;stopAll();const k=norm(w);
+ if(S.useVoz&&vozKeys.has(k))return playVoz(k,()=>robot(w));
+ if(typeof elSay==='function'&&S.useVoz&&S.elKey){elSay(w).then(ok=>{if(!ok)robot(w)});return}
+ robot(w);
+}
 function setMsg(t){msg=t;$('msg').textContent=msg;if(tab==='kb')renderSugg()}
 
 /* ---------- alarma ---------- */
@@ -355,6 +361,7 @@ function cfgHTML(){
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
  <div class="row"><div><b>Alto contraste</b><small>Negro y amarillo</small></div>${seg('hc',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
+ <div class="row"><div><b>Decir cada palabra al escribir</b><small>Al poner un espacio o tocar una sugerencia</small></div>${seg('sayWord',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Hablar al tocar una frase</b><small>Si no, solo la escribe arriba</small></div>${seg('tapSpeak',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Mantener el dedo para activar</b><small>Evita toques sin querer</small></div>${seg('hold',[[0,'No'],[400,'Corto'],[800,'Largo']])}</div>
  <div class="row"><div><b>Ignorar toques repetidos</b><small>Si el dedo rebota</small></div>${seg('guard',[[300,'Poco'],[600,'Medio'],[1200,'Mucho']])}</div>
@@ -388,8 +395,8 @@ function act(b){
  else if(a==='show'){if(msg.trim())showBig(msg);else toast('Primero escribe algo')}
  else if(a==='sos')sos();
  else if(a==='stopsos')stopSos();
- else if(a==='key')setMsg(v==='?'?(msg.includes('¿')?msg+'?':msg+'¿'):msg+v);
- else if(a==='sg')setMsg(msg.replace(/[^\s¿?]*$/,'')+v+' ');
+ else if(a==='key'){if(v===' '){const m=msg.match(/(\S+)\s*$/);if(m&&!/\s$/.test(msg))sayWord(m[1])}setMsg(v==='?'?(msg.includes('¿')?msg+'?':msg+'¿'):msg+v)}
+ else if(a==='sg'){setMsg(msg.replace(/[^\s¿?]*$/,'')+v+' ');sayWord(v)}
  else if(a==='add'){const s=msg.trim();if(!s){toast('Escribe la frase y vuelve aquí');tab='kb';render();return}
   if(tab==='fav'){if(!S.fav.includes(s))S.fav.push(s)}else(S.custom[tab]=S.custom[tab]||[]).push(s);save();toast('Frase añadida');render()}
  else if(a==='rm'){if(b.dataset.own){const i=+b.dataset.i;if(tab==='fav')S.fav.splice(i,1);else S.custom[tab].splice(i,1)}else(S.hidden[tab]=S.hidden[tab]||[]).push(t);save();render()}
