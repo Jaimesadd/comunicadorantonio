@@ -148,6 +148,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 <script src="iconos.js"></script>
 <script src="voz.js"></script>
 <script src="frases.js"></script>
+<script src="etiquetas.js"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -372,7 +373,7 @@ function cfgHTML(){
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
  <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan solas. Tocar en cualquier parte de la pantalla, o un pulsador Bluetooth, elige la iluminada. Para apagarlo: mantener el dedo 4 segundos.</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Forma del barrido</b><small>Sencillo: va casilla a casilla y un toque la elige. Por filas: primero elige la fila y luego la casilla (más rápido, pero son dos toques).</small></div>${seg('scanSimple',[[true,'Sencillo'],[false,'Por filas']])}</div>
- <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con la voz del móvil, para que el acompañante y Antonio sepan cuál está iluminada. Cuando Antonio haga su gesto de «sí», el acompañante toca la pantalla y suena con su voz.</small></div>${seg('scanRead',[[true,'Sí'],[false,'No']])}</div>
+ <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, más bajito, para que el acompañante y Antonio sepan cuál está iluminada. Cuando Antonio haga su gesto de «sí», el acompañante toca la pantalla y suena con su voz.</small></div>${seg('scanRead',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1000,'1 s'],[1500,'1,5 s'],[2000,'2 s'],[3000,'3 s']])}</div>
  <div class="row"><div><b>Elegir parpadeando (prueba)</b><small>Con la cámara frontal: un parpadeo largo, de medio segundo, elige como un toque. Necesita el modo barrido. La cámara solo se usa en el móvil, no se graba ni se envía nada.</small></div>${seg('blink',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Decir cada palabra al escribir</b><small>Al poner un espacio o tocar una sugerencia</small></div>${seg('sayWord',[[true,'Sí'],[false,'No']])}</div>
@@ -440,8 +441,11 @@ function scanPaint(){
  else{const e=row[SC.mode==='row'?0:SC.ii];if(e){e.classList.add('scanon');e.scrollIntoView({block:'nearest',behavior:'smooth'});scanSay(e)}}
 }
 function scanSay(e){
- if(!S.scanRead||!('speechSynthesis' in window))return;
+ if(!S.scanRead)return;
  const t=(e.dataset.t||e.getAttribute('aria-label')||e.textContent||'').replace(/[✕▶]/g,'').trim();if(!t)return;
+ const E=window.VOZ_ETIQ||{},k=norm(t);const u=VOZ_P.get(k)||E[t]||E[k];
+ if(S.useVoz&&u){stopAll();try{player=new Audio(u);player.volume=0.4;player.play().catch(()=>{})}catch(err){}return}
+ if(!('speechSynthesis' in window))return;
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.volume=0.35;u.rate=1.1;speechSynthesis.speak(u)}catch(err){}
 }
 function scanStep(){
