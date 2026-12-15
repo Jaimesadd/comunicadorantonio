@@ -409,7 +409,7 @@ function act(b){
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a==='tab'){hideCall();tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='scanon'){audioUnlock();S.scan=true;save();scanApply();toast('Barrido encendido')}
- else if(a==='say'){setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t);if(S.scan&&!personOf(t)&&tab!=='home'){tab='home';render();window.scrollTo(0,0)}}
+ else if(a==='say'){setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
  else if(a==='nocall')hideCall();
  else if(a==='lote'){loteSel=+v;loteMsg='';render()}
  else if(a==='playph'){stopAll();playVoz(norm(t),()=>toast('Esa frase aún no tiene su voz'))}
@@ -487,12 +487,24 @@ function scanStep(){
 function scanReset(){scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
  scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd)}
+function scanStay(t){
+ scanBuild();clearInterval(SC.timer);SC.loops=0;
+ const ri=SC.rows.findIndex(r=>r.some(e=>e.dataset.act==='say'&&e.dataset.t===t));
+ if(ri<0)return scanReset();
+ SC.ri=ri;SC.ii=SC.rows[ri].findIndex(e=>e.dataset.t===t);SC.mode=SC.rows[ri].length>1?'item':'row';
+ document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
+ const e=SC.rows[ri][SC.ii];if(e)e.classList.add('scanon');
+ // espera en la misma casilla (lo justo para oírla y poder repetir) y luego sigue desde ahí
+ SC.timer=setTimeout(()=>{scanStep();SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
+}
 function scanSelect(){if(!S.scan)return;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
  const el=row[SC.mode==='row'?0:SC.ii];
+ const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
  if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A')el.click()}
+ if(clave&&tab===tabAntes){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
  setTimeout(scanReset,120);
 }
 let scanStarted=false;
