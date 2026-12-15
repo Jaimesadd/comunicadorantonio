@@ -603,6 +603,7 @@ function nodStep(r,now,v){
  }else BL.devAt=0;
 }
 function camOn(){if(!S.gest)S.gest=S.nod?'nod':S.blink?'blink':'no';return S.gest!=='no'}
+const HOME_MS=3000; // ojos cerrados 3 s: volver a Inicio
 const EYE_MS={blink:{1:350,2:600,3:1000},up:{1:250,2:450,3:800}},EYE_TH={blink:0.45,up:0.35};
 function eyeVal(r,G){const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;
  return G==='blink'?(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2:(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2}
@@ -613,11 +614,19 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const top=cal?cal.c:1;  // nivel de «ojos cerrados» o «mirando arriba» medido al calibrar
  const rel=Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th=cal?0.5:EYE_TH[G],ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(rel>th){
-  if(!BL.ea)BL.ea=now;const held=now-BL.ea;
-  camSt(BL.armed?'Contando…':'Abre los ojos',held/ms);v.classList.toggle('shut',BL.armed);
-  if(BL.armed){gestProg(held/ms);if(held>=ms&&now>BL.cool){BL.armed=false;BL.cool=now+900;gestProg(null);camFlash();pick()}}
+  if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
+  if(!BL.armed){camSt('Abre los ojos',1);return}
+  v.classList.add('shut');
+  if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}
+  else{ // ya vale para elegir: al abrir los ojos se elige; si sigue hasta 3 s, vuelve a Inicio
+   if(!BL.ready&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
+   const h=Math.min(1,(held-ms)/Math.max(500,HOME_MS-ms));camSt(h>0.15?'Inicio…':'Abre: elige',h);gestProg(1);
+   if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);
+    hideCall();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
+  }
  }else{
-  if(BL.ea){gestProg(null)}BL.ea=0;v.classList.remove('shut');
+  if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;BL.cool=now+700;camFlash();pick()}}
+  BL.ea=0;v.classList.remove('shut');
   if(rel<th*0.7)BL.armed=true;
   if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // sin calibrar: se adapta a cómo tiene los ojos en reposo
   camSt('Cara ✓',rel/th*0.5);
