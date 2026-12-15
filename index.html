@@ -109,6 +109,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .call small{display:block;font-size:calc(15px*var(--z));font-weight:400}
 .call button{background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 18px;font-size:calc(18px*var(--z))}
 .tel{display:flex;gap:8px;align-items:center;width:100%}.tel span{flex:none;width:90px;font-weight:700}.tel input{flex:1;min-height:52px;font-size:18px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;user-select:text;-webkit-user-select:text}
+.scanon::after{content:'';position:absolute;left:0;bottom:0;height:10px;width:var(--prog,0%);background:#ff7a00;border-radius:0 6px 6px 0;transition:width .05s linear}
 .scanon{outline:7px solid #ff7a00 !important;outline-offset:-3px;box-shadow:0 0 0 4px #fff,0 0 22px #ff7a00 !important;position:relative;z-index:3}
 .scanrow{outline:6px dashed #ff7a00;outline-offset:2px;border-radius:12px}
 #scanpad{position:fixed;inset:0;z-index:25;display:none;background:transparent;touch-action:none}
@@ -118,7 +119,8 @@ main{padding:10px 10px calc(130px*var(--z))}
 #scanstop{position:fixed;right:8px;bottom:calc(96px*var(--z));z-index:27;display:none;font:inherit;font-weight:800;font-size:16px;background:#111;color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 16px;box-shadow:0 3px 10px #0006}
 #scanstop.on{display:block}
 #camst{position:fixed;right:6px;top:194px;width:78px;z-index:26;display:none;font-size:11px;font-weight:700;text-align:center;background:#000a;color:#fff;border-radius:8px;padding:3px 2px;pointer-events:none}
-#camst.on{display:block}#camst i{display:block;height:6px;margin-top:3px;background:#444;border-radius:3px;overflow:hidden}#camst b{display:block;height:100%;width:0;background:#1fbf4a}
+#camst.on{display:block}
+#calib{position:fixed;inset:0;z-index:40;background:#000e;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:30px}#calib.on{display:flex}#calib p{font-size:30px;font-weight:800;line-height:1.3}#camst i{display:block;height:6px;margin-top:3px;background:#444;border-radius:3px;overflow:hidden}#camst b{display:block;height:100%;width:0;background:#1fbf4a}
 .cfgh{font-size:18px;margin:6px 4px 4px}.more{margin-top:18px}.more>summary{font-size:18px;font-weight:800;padding:14px 4px;cursor:pointer}
 body.scanning .scango{display:none}
 .masrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.scango{font:inherit;font-size:15px;font-weight:700;color:#fff;background:#ff7a00;border:0;border-radius:999px;padding:8px 16px}
@@ -153,7 +155,7 @@ body.scanning .scango{display:none}
 <div class="over" id="alarm"><div><p>¡NECESITO AYUDA!</p><button data-act="stopsos">Parar</button></div></div>
 <div class="call" id="call"></div>
 <div class="toast" id="toast"></div>
-<div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
+<div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
 <script src="iconos.js"></script>
 <script src="voz.js"></script>
 <script src="frases.js"></script>
@@ -386,6 +388,7 @@ function cfgHTML(){
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, bajito, para saber cuál está iluminada.</small></div>${seg('scanRead',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
  <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
+ <div class="row"><div><b>Calibrar sus ojos</b><small>Tarda 6 segundos. Primero Antonio mira la pantalla con los ojos abiertos; luego, cuando suene, los cierra (o mira arriba si usa «Mirar arriba»). Así la app aprende cómo son sus ojos y falla mucho menos.${S.eyeCal&&S.eyeCal[S.gest==='up'?'up':'blink']?' ✓ Ya calibrado.':''}</small></div><div class="seg"><button data-act="calib">Calibrar</button></div></div>
  <div class="row"><div><b>Cuánto tiene que durar o moverse</b><small>Si elige sin querer, pon «Más». Si le cuesta, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>
  <details class="more"><summary>Más ajustes</summary>
  <div class="row"><div style="width:100%"><b>Su voz al escribir</b><small>Clave de ElevenLabs. Se guarda solo en este móvil. Este mes: ${usoMes()} de ${S.elLim} letras${elRemote?` · cuenta: ${elRemote.used} de ${elRemote.limit}`:''}. Al llegar al tope usa la voz del móvil.</small></div>
@@ -414,6 +417,7 @@ function act(b){
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a==='tab'){hideCall();tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
+ else if(a==='calib'){calibrar()}
  else if(a==='scanon'){audioUnlock();S.scan=true;save();scanApply();toast('Barrido encendido')}
  else if(a==='say'){setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
  else if(a==='nocall')hideCall();
@@ -486,6 +490,7 @@ function lowRobot(t){
 }
 function scanPause(){clearInterval(SC.timer);SC.paused=true;document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));$('scanbadge').textContent='En pausa · toca o haz el gesto para seguir';$('scanbadge').classList.add('pausa')}
 function scanStep(){
+ if(SC.hold)return;
  if(!SC.rows.length)scanBuild();
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
  if(SC.mode==='row'){SC.ri=(SC.ri+1)%SC.rows.length}
@@ -538,33 +543,45 @@ document.addEventListener('keydown',e=>{if(!S.scan)return;if([' ','Enter','Space
 /* ---------- cámara: asentir con la cabeza o parpadeo largo (librería alojada en mp/) ---------- */
 let BL={fl:null,stream:null,run:false,shutAt:0,bp:null,by:null,devAt:0,cool:0,busy:false};
 const NOD_P={1:4,2:6,3:10},NOD_Y={1:0.03,2:0.05,3:0.09}; // grados de giro / desplazamiento de la nariz (en alturas de cara)
-function camOff(){BL.run=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
-function camFlash(){const v=$('blinkcam');v.classList.remove('shut');v.classList.add('ok');setTimeout(()=>v.classList.remove('ok'),700)}
+function camOff(){BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
+function beep(f,ms,g){try{if(!ACX||ACX.state!=='running')return;const o=ACX.createOscillator(),k=ACX.createGain();o.frequency.value=f;k.gain.value=g||0.12;o.connect(k);k.connect(ACX.destination);const t=ACX.currentTime;k.gain.setTargetAtTime(0,t+ms/1000*0.7,0.02);o.start(t);o.stop(t+ms/1000+0.05)}catch(e){}}
+function gestProg(f){ // f: 0..1 mientras dura el gesto; null al terminar
+ const e=document.querySelector('.scanon');
+ if(f==null){SC.hold=false;if(BL.gOn){BL.gOn=false}document.querySelectorAll('.scanon').forEach(x=>x.style.removeProperty('--prog'));return}
+ if(!BL.gOn){BL.gOn=true;beep(520,70,0.08)}      // «te estoy viendo»
+ SC.hold=true;if(e)e.style.setProperty('--prog',Math.min(100,Math.round(f*100))+'%')}
+function camFlash(){beep(880,140,0.14);const v=$('blinkcam');v.classList.remove('shut');v.classList.add('ok');setTimeout(()=>v.classList.remove('ok'),700)}
 function camSt(t,f){const c=$('camst');c.firstChild.nodeValue=t;c.querySelector('b').style.width=Math.min(100,Math.round((f||0)*100))+'%';c.querySelector('b').style.background=(f||0)>=1?'#ff7a00':'#1fbf4a'}
 async function camModel(m,fs,gpu){return m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:new URL('mp/face_landmarker.task',location.href).href,delegate:gpu?'GPU':'CPU'},outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true,runningMode:'VIDEO',numFaces:1})}
+async function camLoad(){
+ const v=$('blinkcam');BL.err='cámara';
+ try{$('camst').classList.add('on');camSt('Abriendo cámara');
+  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream}
+  await v.play();v.classList.add('on');
+  if(!BL.fl){BL.err='programa';camSt('Cargando…');const m=await import(new URL('mp/vision_bundle.mjs',location.href).href);
+   const fs=await m.FilesetResolver.forVisionTasks(new URL('mp/wasm',location.href).href);
+   try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
+  return true}catch(e){console.error(e);return false}}
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
  if(SCAN_PAUSA.includes(tab)||BL.run||BL.busy)return;
- BL.busy=true;let paso='cámara';
+ BL.busy=true;
  try{
-  toast('Preparando la cámara…');$('camst').classList.add('on');camSt('Abriendo cámara');
-  const v=$('blinkcam');
-  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream}
-  await v.play();v.classList.add('on');
-  if(!BL.fl){paso='programa';camSt('Cargando…');const m=await import(new URL('mp/vision_bundle.mjs',location.href).href);
-   const fs=await m.FilesetResolver.forVisionTasks(new URL('mp/wasm',location.href).href);
-   try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
+  toast('Preparando la cámara…');const v=$('blinkcam');
+  const ok=await camLoad();if(!ok)throw BL.err;
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
   BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
    if(now-lastT>=50&&v.readyState>=2){lastT=now;try{const r=BL.fl.detectForVideo(v,now);
-    if(!r.faceLandmarks||!r.faceLandmarks.length){camSt('No veo la cara',0);BL.devAt=0;v.classList.remove('shut')}
-    else{nodStep(r,now,v);eyeStep(r,now,v)}}catch(e){}}
+    if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
+    else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}}
+    if(r.faceLandmarks&&r.faceLandmarks.length)
+    {nodStep(r,now,v);eyeStep(r,now,v)}}catch(e){}}
    requestAnimationFrame(loop)};loop();
- }catch(e){console.error(e);toast(paso==='cámara'?'No se pudo abrir la cámara: revisa el permiso del navegador':'No se pudo cargar el detector de cara');S.gest='no';save();camOff();render()}
+ }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
  BL.busy=false;
 }
 function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect()}
@@ -587,21 +604,43 @@ function nodStep(r,now,v){
 }
 function camOn(){if(!S.gest)S.gest=S.nod?'nod':S.blink?'blink':'no';return S.gest!=='no'}
 const EYE_MS={blink:{1:350,2:600,3:1000},up:{1:250,2:450,3:800}},EYE_TH={blink:0.45,up:0.35};
+function eyeVal(r,G){const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;
+ return G==='blink'?(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2:(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2}
 function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const G=S.gest;if(G!=='blink'&&G!=='up')return;
- const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;
- const x=G==='blink'?(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2:(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2;
- if(BL.eb==null)BL.eb=Math.min(x,0.3);
- const rel=Math.max(0,(x-BL.eb)/Math.max(0.2,1-BL.eb)),th=EYE_TH[G],ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
+ const x=eyeVal(r,G),cal=S.eyeCal&&S.eyeCal[G];
+ if(BL.eb==null)BL.eb=cal?cal.o:Math.min(x,0.3);
+ const top=cal?cal.c:1;  // nivel de «ojos cerrados» o «mirando arriba» medido al calibrar
+ const rel=Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th=cal?0.5:EYE_TH[G],ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(rel>th){
   if(!BL.ea)BL.ea=now;const held=now-BL.ea;
-  camSt(BL.armed?'¡Sí?':'Vuelve a abrir',held/ms);v.classList.toggle('shut',BL.armed);
-  if(BL.armed&&held>=ms&&now>BL.cool){BL.armed=false;BL.cool=now+900;camFlash();pick()}
+  camSt(BL.armed?'Contando…':'Abre los ojos',held/ms);v.classList.toggle('shut',BL.armed);
+  if(BL.armed){gestProg(held/ms);if(held>=ms&&now>BL.cool){BL.armed=false;BL.cool=now+900;gestProg(null);camFlash();pick()}}
  }else{
-  BL.ea=0;v.classList.remove('shut');
-  if(rel<th*0.7)BL.armed=true;BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // se adapta a cómo tiene los ojos en reposo
+  if(BL.ea){gestProg(null)}BL.ea=0;v.classList.remove('shut');
+  if(rel<th*0.7)BL.armed=true;
+  if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // sin calibrar: se adapta a cómo tiene los ojos en reposo
   camSt('Cara ✓',rel/th*0.5);
  }
+}
+/* calibrar: 3 s con los ojos abiertos (o mirando la pantalla) y 3 s cerrados (o mirando arriba) */
+async function calibrar(){
+ const G=S.gest==='up'?'up':'blink';const ov=$('calib');ov.classList.add('on');
+ const txt=t=>ov.querySelector('p').textContent=t;
+ try{txt('Preparando la cámara…');if(!(await camLoad()))throw 0;
+  const v=$('blinkcam');const muestras=async(ms)=>{const out=[];const t0=performance.now();while(performance.now()-t0<ms){await new Promise(r=>requestAnimationFrame(r));
+    try{const r=BL.fl.detectForVideo(v,performance.now());if(r.faceLandmarks&&r.faceLandmarks.length)out.push(eyeVal(r,G))}catch(e){}}return out.sort((a,b)=>a-b)};
+  audioUnlock();
+  txt(G==='blink'?'Antonio: mira la pantalla con los ojos abiertos':'Antonio: mira la pantalla');beep(520,120);await new Promise(r=>setTimeout(r,1200));
+  const a=await muestras(2500);
+  txt(G==='blink'?'Ahora cierra los ojos…':'Ahora mira hacia arriba…');beep(660,120);await new Promise(r=>setTimeout(r,1200));
+  const c=await muestras(2500);beep(880,200);
+  if(a.length<10||c.length<10)throw 1;
+  const o=a[Math.floor(a.length/2)],cc=c[Math.floor(c.length*0.6)];
+  if(cc-o<0.15){txt('No he notado diferencia. Prueba con más luz en la cara y el móvil enfrente.');await new Promise(r=>setTimeout(r,3500))}
+  else{S.eyeCal=S.eyeCal||{};S.eyeCal[G]={o,c:cc};save();txt('¡Listo! Ya conozco sus ojos.');await new Promise(r=>setTimeout(r,1800))}
+ }catch(e){txt(e===1?'No veo bien la cara. Pon el móvil enfrente, con luz.':'No se pudo abrir la cámara.');await new Promise(r=>setTimeout(r,3000))}
+ ov.classList.remove('on');if(!BL.run&&SCAN_PAUSA.includes(tab))camOff();render()
 }
 /* toques tolerantes: se activa al levantar el dedo si no se ha movido; espera opcional y filtro de rebotes */
 let down=null,last=0;
