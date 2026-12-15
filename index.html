@@ -492,7 +492,7 @@ function scanApply(){
  if(typeof BL!=='undefined'){if(!on)camOff();else if((S.nod||S.blink)&&!BL.run)blinkApply()}
 }
 let padDown=0,padHold=null;
-$('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(()=>{S.scan=false;save();scanApply();toast('Barrido apagado');render()},4000);
+$('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(()=>{S.scan=false;S.nod=false;S.blink=false;save();scanApply();toast('Barrido apagado');render()},4000);
  if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}
  scanSelect()});
 $('scanpad').addEventListener('pointerup',()=>clearTimeout(padHold));
