@@ -39,7 +39,8 @@ img{display:block;pointer-events:none}
 .sos img{width:calc(40px*var(--z));height:calc(40px*var(--z));background:#fff;border-radius:10px}
 .side{flex:none;display:grid;grid-template-columns:repeat(3,calc(58px*var(--z)));gap:5px}
 .side .tb{min-height:calc(76px*var(--z))}
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:1fr 1.7fr 1fr 1.7fr;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.08)}
+.side{grid-template-columns:calc(78px*var(--z)) repeat(2,calc(56px*var(--z)));grid-template-rows:repeat(2,auto)}.side .tb.noscan{min-height:calc(36px*var(--z));font-size:calc(11px*var(--z));grid-auto-flow:column;gap:3px;padding:2px}.side .tb.noscan img{width:calc(18px*var(--z));height:calc(18px*var(--z))}.side .tb.wr{grid-row:span 2;font-size:calc(15px*var(--z))}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:1fr 1.6fr 1.6fr;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--line);box-shadow:0 -4px 14px rgb(0 0 0/.08)}
 .bar .tb,.bar .sos{min-height:calc(84px*var(--z));width:auto;font-size:calc(15px*var(--z))}
 .bar .tb.home{background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:calc(22px*var(--z));display:flex;justify-content:center;gap:6px}
 .bar .tb.home img{background:#fff;border-radius:50%;padding:3px;width:calc(40px*var(--z));height:calc(40px*var(--z))}
@@ -77,6 +78,9 @@ main{padding:10px 10px calc(130px*var(--z))}
 .sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sg{min-height:calc(60px*var(--z));border:2px solid var(--acc);background:var(--card);border-radius:12px;font-weight:700;font-size:calc(20px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .kb{display:grid;gap:6px}
+.tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
+.kbs{display:grid;gap:8px}.kbs .kr{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.kbs .k{min-height:calc(66px*var(--z));font-size:calc(30px*var(--z));text-transform:uppercase}
+.kbs .kr.acts{grid-template-columns:repeat(4,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc}
 .frs{margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.frs:empty{display:none}.tile.fr{min-height:calc(84px*var(--z));flex-direction:row;justify-content:flex-start;text-align:left;font-size:calc(17px*var(--z));padding:8px}.tile.fr img{width:calc(44px*var(--z));height:calc(44px*var(--z));flex:none}
 .kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .k{min-height:calc(60px*var(--z));border:2px solid var(--line);background:var(--card);border-radius:10px;font-size:calc(24px*var(--z));font-weight:700;padding:0}
@@ -138,16 +142,16 @@ body.scanning .scango{display:none}
   <div class="msgrow">
     <div class="msg cur" id="msg" aria-live="polite"></div>
     <div class="side">
-      <button class="tb" data-act="clear"><img alt="" data-i="clear">Todo</button>
-      <button class="tb" data-act="save"><img alt="" data-i="save">Guardar</button>
-      <button class="tb" data-act="show"><img alt="" data-i="show">Grande</button>
+      <button class="tb wr" data-act="tab" data-v="kb"><img alt="" data-i="kb">Escribir</button>
+      <button class="tb noscan" data-act="clear"><img alt="" data-i="clear">Todo</button>
+      <button class="tb noscan" data-act="save"><img alt="" data-i="save">Guardar</button>
+      <button class="tb noscan" data-act="show"><img alt="" data-i="show">Grande</button>
     </div>
   </div>
 </div>
 <nav class="bar" aria-label="Botones principales">
   <button class="sos" data-act="sos" aria-label="Pedir ayuda"><img alt="" data-i="sos">AYUDA</button>
   <button class="tb speak" data-act="speak"><img alt="" data-i="speak">Hablar</button>
-  <button class="tb" data-act="tab" data-v="kb"><img alt="" data-i="kb">Escribir</button>
   <button class="tb home" data-act="tab" data-v="home"><img alt="" data-i="home">Inicio</button>
 </nav>
 <main id="main"></main>
@@ -331,7 +335,7 @@ function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
  if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0).</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
- if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div><div class="grid frs" id="frs"></div><div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
+ if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
  if(tab==='his'){m.innerHTML=head(c)+(S.his.length?`<div class="grid">${S.his.map(t=>tile(t,'k-gen','say')).join('')}</div>`:'<p class="hint">Aquí saldrán las últimas frases dichas.</p>');return}
@@ -341,7 +345,11 @@ function render(){
  m.innerHTML=head(c)+`<div class="grid">${list}<button class="tile c-add" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
-function kbRows(){const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
+const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
+function kbScanRows(){const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
+ return `<div class="kbs"><div class="kr acts"><button class="k" data-act="speak">🔊 Hablar</button><button class="k" data-act="key" data-v=" ">␣ Espacio</button><button class="k" data-act="bk">⌫ Letra</button><button class="k" data-act="clear">Borrar todo</button></div>
+ ${KS.map(r=>`<div class="kr">${k(r)}</div>`).join('')}<div class="kr">${k('kw')}<button class="k" data-act="key" data-v="?">¿?</button></div></div>`}
+function kbRows(){if(S.scan)return kbScanRows();const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
  return `<div class="kr">${k(KR[0])}</div><div class="kr">${k(KR[1])}</div><div class="kr">${k(KR[2])}<button class="k act w3" data-act="bk">⌫</button></div>
  <div class="kr"><button class="k act w2" data-act="key" data-v="?">¿?</button><button class="k w5" data-act="key" data-v=" ">espacio</button><button class="k act w3" data-act="del">Borrar palabra</button></div>`}
 function renderSugg(){const e=$('sugg');if(!e)return;e.innerHTML=suggest().map(w=>`<button class="sg" data-act="sg" data-v="${esc(w)}">${esc(w)}</button>`).join('');
@@ -418,7 +426,7 @@ function act(b){
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a==='tab'){hideCall();tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
- else if(a==='scanon'){audioUnlock();S.scan=true;save();scanApply();toast('Barrido encendido')}
+ else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
  else if(a==='say'){setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
  else if(a==='nocall')hideCall();
  else if(a==='lote'){loteSel=+v;loteMsg='';render()}
@@ -442,7 +450,7 @@ function act(b){
  else if(a==='add'){const s=msg.trim();if(!s){toast('Escribe la frase y vuelve aquí');tab='kb';render();return}
   if(tab==='fav'){if(!S.fav.includes(s))S.fav.push(s)}else(S.custom[tab]=S.custom[tab]||[]).push(s);save();toast('Frase añadida');render()}
  else if(a==='rm'){if(b.dataset.own){const i=+b.dataset.i;if(tab==='fav')S.fav.splice(i,1);else S.custom[tab].splice(i,1)}else(S.hidden[tab]=S.hidden[tab]||[]).push(t);save();render()}
- else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='edit')edit=val;else S[k]=val;save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){scanApply();if(k==='scan'&&val)toast('Barrido encendido: empieza al volver a Inicio')};if(k==='gest'){camOff();blinkApply()}}
+ else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='edit')edit=val;else S[k]=val;save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){if(tab==='kb')render();scanApply();if(k==='scan'&&val)toast('Barrido encendido: empieza al volver a Inicio')};if(k==='gest'){camOff();blinkApply()}}
  else if(a==='playtrozo'){stopAll();playSrc(src(v),()=>toast('No se pudo reproducir'))}
  else if(a==='copyasig'){copy(Object.entries(S.asig).filter(([f,x])=>x).map(([f,x])=>f+' = '+x).join('\n')||'Nada elegido','Copiado')}
  else if(a==='copylist')copy(allPhrases().join('\n'),'Lista copiada');
@@ -458,8 +466,8 @@ function scanBuild(){
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
  const call=[...document.querySelectorAll('#call.on [data-act]')];if(call.length)rows.unshift(call);
- rows.push([...document.querySelectorAll('.bar [data-act]')]);rows.push([...document.querySelectorAll('.top [data-act]')].filter(vis)); // empieza por los dibujos
- SC.rows=rows.filter(r=>r.length);if(S.scanSimple)SC.rows=SC.rows.flat().map(e=>[e]);
+ if(tab!=='kb')rows.push([...document.querySelectorAll('.top [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
+ SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
 function scanPaint(){
  document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
