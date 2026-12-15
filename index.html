@@ -485,7 +485,7 @@ async function playLow(u){
   if(lowSrc)try{lowSrc.stop()}catch(e){}
   const s=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=0.45;s.buffer=buf;s.connect(g);g.connect(ACX.destination);s.start(0);lowSrc=s;return true}catch(e){return false}
 }
-document.addEventListener('pointerdown',audioUnlock,true);document.addEventListener('keydown',audioUnlock,true);
+let AUD_WAS=false;document.addEventListener('pointerdown',()=>{AUD_WAS=!!(ACX&&ACX.state==='running');audioUnlock()},true);document.addEventListener('keydown',audioUnlock,true);
 function scanSay(e){
  if(!S.scanRead)return;
  const t=(e.dataset.t||e.getAttribute('aria-label')||e.textContent||'').replace(/[✕▶]/g,'').trim();if(!t)return;
@@ -535,7 +535,7 @@ const SCAN_PAUSA=['cfg','voz','mas','his']; // pantallas del acompañante: ahí 
 function scanApply(){
  const on=!!S.scan&&!SCAN_PAUSA.includes(tab);$('scanstop').classList.toggle('on',on);wakeOn(!!S.scan);document.body.classList.toggle('scanning',!!S.scan);$('scanpad').classList.toggle('on',on);$('scanbadge').classList.toggle('on',on);
  clearInterval(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
- if(on){if(ACX&&ACX.state==='running'){scanStarted=true;setTimeout(scanReset,150)}else{scanStarted=false;$('scanbadge').textContent='Toca la pantalla para empezar'}}
+ if(on){scanStarted=true;setTimeout(scanReset,150);if(!(ACX&&ACX.state==='running'))$('scanbadge').textContent='Toca una vez para activar el sonido'} // empieza siempre; el sonido, al primer toque
  if(typeof BL!=='undefined'){if(!on)camOff();else if(camOn()&&!BL.run)blinkApply()}
 }
 let padDown=0,padHold=null;
@@ -543,7 +543,7 @@ function scanOff(){S.scan=false;save();scanApply();toast('Barrido apagado');rend
 $('scanstop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});
 $('scanstop').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();scanOff()});
 $('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(scanOff,4000);
- if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}
+ if(!AUD_WAS){audioUnlock();$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();return}
  scanSelect()});
 $('scanpad').addEventListener('pointerup',()=>clearTimeout(padHold));
 $('scanpad').addEventListener('pointercancel',()=>clearTimeout(padHold));
@@ -568,7 +568,8 @@ async function camLoad(){
   await v.play();v.classList.add('on');
   if(!BL.fl){BL.err='programa';camSt('Cargando…');const m=await import(new URL('mp/vision_bundle.mjs',location.href).href);
    const fs=await m.FilesetResolver.forVisionTasks(new URL('mp/wasm',location.href).href);
-   try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
+   BL.m=m;BL.fs=fs;const safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+   if(safari)BL.fl=await camModel(m,fs,false);else try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
   return true}catch(e){console.error(e);return false}}
 async function blinkApply(){
  if(!camOn()){camOff();return}
@@ -587,7 +588,8 @@ async function blinkApply(){
     if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
     else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}}
     if(r.faceLandmarks&&r.faceLandmarks.length)
-    {nodStep(r,now,v);eyeStep(r,now,v)}}catch(e){}}
+    {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
+     if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}}
    requestAnimationFrame(loop)};loop();
  }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
  BL.busy=false;
@@ -637,7 +639,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
   BL.ea=0;v.classList.remove('shut');
   if(rel<th*0.7)BL.armed=true;
   if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // sin calibrar: se adapta a cómo tiene los ojos en reposo
-  camSt('Cara ✓',rel/th*0.5);
+  camSt((G==='blink'?'Ojos ':'Mirada ')+Math.round(x*100)+'%',rel/th*0.5);
  }
 }
 /* calibrar: 3 s con los ojos abiertos (o mirando la pantalla) y 3 s cerrados (o mirando arriba) */
