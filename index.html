@@ -119,6 +119,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
+.masrow{margin-top:26px;text-align:center}.masbtn{font:inherit;font-size:15px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px}.mashead{font-size:18px;margin:4px 4px 12px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.cur::after,#alarm,.holding::after{animation:none}}
 </style>
 </head>
@@ -159,6 +160,8 @@ const CATS=[
  {id:'nec',n:'Necesito',k:'nec'},{id:'dol',n:'Dolor',k:'dol'},{id:'sino',n:'Sí / No',k:'si'},
  {id:'emo',n:'Siento',k:'emo'},{id:'per',n:'Personas',k:'per'},{id:'humor',n:'Humor',k:'emo'},{id:'fav',n:'Favoritas',k:'fav'},
  {id:'kb',n:'Escribir',k:'gen'},{id:'his',n:'Últimas',k:'gen'},{id:'voz',n:'Su voz',k:'gen'},{id:'cfg',n:'Ajustes',k:'gen'}];
+const MAS=['fav','his','voz','cfg']; // para el acompañante, fuera del inicio
+const NOHOME=['kb']; // ya está en la barra de abajo
 const BASE={
  nec:['Tengo sed','Tengo hambre','Quiero ir al baño','Necesito ir a la silla','Cámbiame de postura','Tengo flemas','Limpiar la saliva','Limpiar máscara','Limpiar la boca','Limpiar la cara','Limpiar los ojos','Antibiótico','Ponme la almohada','Súbeme a la silla','Quiero salir al sol','Tengo frío','Tengo calor','Quiero descansar','Súbeme la cama','Bájame la cama','Ponme la mascarilla','Quítame la mascarilla','Ráscame, por favor','Apaga la luz','Enciende la tele','Cambia de canal','Quiero salir','Cárgame el móvil','Abre la ventana'],
  dol:['Me duele','Me cuesta respirar','Me duele la cabeza','Me duele la espalda','Me duelen las piernas','Me duelen los brazos','Me duele el cuello','Me duele la garganta','Me duele la tripa','Me pica','Tengo calambres','Estoy incómodo','Un poco de dolor','Bastante dolor','Mucho dolor','Llama al médico'],
@@ -309,7 +312,8 @@ function tile(t,cls,act,extra=''){
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='home'){m.innerHTML=`<div class="grid">${CATS.map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0).</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div>`;return}
+ if(tab==='home'){m.innerHTML=`<div class="grid">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0).</p>`;return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div><div class="grid frs" id="frs"></div><div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
@@ -429,7 +433,7 @@ const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&ge
 function scanBuild(){
  const ov=['#alarm.on','#big.on'].find(q=>document.querySelector(q));
  if(ov){SC.rows=[[document.querySelector(ov+' button')||document.querySelector(ov)]];return}
- const main=[...document.querySelectorAll('main [data-act]')].filter(vis);const g=new Map();
+ const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
  const call=[...document.querySelectorAll('#call.on [data-act]')];if(call.length)rows.unshift(call);
