@@ -437,7 +437,7 @@ function scanBuild(){
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
  const call=[...document.querySelectorAll('#call.on [data-act]')];if(call.length)rows.unshift(call);
- rows.unshift([...document.querySelectorAll('.bar [data-act]')]);rows.push([...document.querySelectorAll('.top [data-act]')].filter(vis));
+ rows.push([...document.querySelectorAll('.bar [data-act]')]);rows.push([...document.querySelectorAll('.top [data-act]')].filter(vis)); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple)SC.rows=SC.rows.flat().map(e=>[e]);
 }
 function scanPaint(){
@@ -476,7 +476,7 @@ function scanStep(){
 function scanReset(){scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
  scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd)}
-function scanSelect(){
+function scanSelect(){if(!S.scan)return;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
@@ -518,6 +518,7 @@ async function blinkApply(){
   if(!BL.fl){const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
    const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
    BL.fl=await m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true,runningMode:'VIDEO',numFaces:1})}
+  if((!S.nod&&!S.blink)||!S.scan){camOff();return}
   BL.run=true;BL.base=null;
   toast(S.nod?'Cámara lista: asiente con la cabeza para elegir':'Parpadeo listo: cierra los ojos medio segundo para elegir');
   let lastT=0;
@@ -526,7 +527,7 @@ async function blinkApply(){
    requestAnimationFrame(loop)};loop();
  }catch(e){toast('No se pudo usar la cámara');S.blink=false;S.nod=false;save();camOff();render()}
 }
-function pick(){if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}scanSelect()}
+function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}scanSelect()}
 function nodStep(r,now,v){
  if(!S.nod)return;const p=headPitch(r);
  if(p==null){BL.devAt=0;return}            // sin cara: no hace nada
