@@ -210,8 +210,11 @@ let vozKeys=new Set(VOZ_P.keys()),dbp=null,player=null;
 const db=()=>dbp||(dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open('antonio-voz',1);r.onupgradeneeded=()=>r.result.createObjectStore('aud');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}));
 const tx=(m,f)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('aud',m),st=t.objectStore('aud');const r=f(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}));
 const loadKeys=()=>tx('readonly',st=>st.getAllKeys()).then(k=>{vozKeys=new Set([...VOZ_P.keys(),...(k||[])]);render()}).catch(()=>{vozKeys=new Set(VOZ_P.keys());render()});
-function stopAll(){try{speechSynthesis.cancel()}catch(e){}if(player){player.pause();if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);player=null}}
-function playSrc(u,fallback){player=new Audio(u);player.play().catch(fallback)}
+function stopAll(){try{speechSynthesis.cancel()}catch(e){}try{if(lowSrc){lowSrc.stop();lowSrc=null}}catch(e){}if(player){player.pause();if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);player=null}}
+function playSrc(u,fallback){ // con Web Audio si ya está desbloqueado: así suena aunque se elija con los ojos y no con un toque
+ const html=()=>{player=new Audio(u);player.play().catch(fallback)};
+ if(typeof ACX!=='undefined'&&ACX&&ACX.state==='running'){playWA(u,1).then(ok=>{if(!ok)html()});return}
+ html()}
 function playVoz(k,fallback){if(VOZ_P.has(k))return playSrc(VOZ_P.get(k),fallback);tx('readonly',st=>st.get(k)).then(b=>{if(!b)return fallback();playSrc(URL.createObjectURL(b),fallback)}).catch(fallback)}
 let voice=null;
 const pickVoice=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>x.lang==='es-ES')||v.find(x=>/^es/i.test(x.lang))||null};
@@ -480,6 +483,13 @@ function scanPaint(){
 let ACX=null;const BUFS=new Map();let lowSrc=null;
 function audioUnlock(){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state!=='running')ACX.resume();const b=ACX.createBuffer(1,1,22050),s=ACX.createBufferSource();s.buffer=b;s.connect(ACX.destination);s.start(0)}catch(e){}
  try{if('speechSynthesis' in window&&!audioUnlock.sp){audioUnlock.sp=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+async function waBuf(u){let buf=BUFS.get(u);if(buf)return buf;let ab;
+ if(u.startsWith('data:')){const bin=atob(u.slice(u.indexOf(',')+1)),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);ab=arr.buffer}
+ else ab=await (await fetch(u)).arrayBuffer();
+ buf=await new Promise((ok,ko)=>{const r=ACX.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko)});if(u.startsWith('data:'))BUFS.set(u,buf);return buf}
+async function playWA(u,vol){
+ try{const buf=await waBuf(u);if(lowSrc)try{lowSrc.stop()}catch(e){}
+  const s=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=vol;s.buffer=buf;s.connect(g);g.connect(ACX.destination);s.start(0);lowSrc=s;return true}catch(e){return false}}
 async function playLow(u){
  if(!ACX||ACX.state!=='running')return false;
  try{let buf=BUFS.get(u);if(!buf){const bin=atob(u.slice(u.indexOf(',')+1)),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);const ab=arr.buffer;buf=await new Promise((ok,ko)=>{const r=ACX.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko)});BUFS.set(u,buf)}
