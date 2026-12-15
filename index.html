@@ -115,7 +115,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 #scanbadge{position:fixed;bottom:calc(100px*var(--z));left:8px;z-index:26;background:#ff7a00;color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:99px;display:none;pointer-events:none}
 #scanbadge.on{display:block}
 #blinkcam{position:fixed;right:6px;top:92px;width:72px;height:96px;object-fit:cover;border-radius:10px;border:3px solid #888;z-index:26;display:none;transform:scaleX(-1);pointer-events:none}
-#blinkcam.on{display:block}#blinkcam.shut{border-color:#ff7a00}
+#blinkcam.on{display:block}#blinkcam.shut{border-color:#ff7a00}#blinkcam.ok{border-color:#1fbf4a;border-width:6px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
@@ -167,7 +167,7 @@ const BASE={
  humor:['Iros a tomar por culo','Mamá, déjame en paz','¡Qué pesados sois!','Déjame, que estoy viendo la tele','No me hagas reír, que no puedo','Eso no te lo crees ni tú','Vaya careto traes hoy','¿Y tú quién eres?','Calla, que me duermes','Sigo siendo el más guapo','Ya te vale','Anda ya','Ni de coña','Tú flipas','A mí no me la das','Dejadme dormir, coño','Qué payaso eres'],
  per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero ver a mi familia','¿Quién viene hoy?','¿Cuándo vienes?','Quiero hablar contigo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:1500,scanSimple:true,scanRead:true,blink:false,sayWord:true,elKey:'',elLim:20000,elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:1500,scanSimple:true,scanRead:true,blink:false,nod:false,nodSens:2,sayWord:true,elKey:'',elLim:20000,elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='home',msg='',edit=false;
@@ -375,6 +375,8 @@ function cfgHTML(){
  <div class="row"><div><b>Forma del barrido</b><small>Sencillo: va casilla a casilla y un toque la elige. Por filas: primero elige la fila y luego la casilla (más rápido, pero son dos toques).</small></div>${seg('scanSimple',[[true,'Sencillo'],[false,'Por filas']])}</div>
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, más bajito, para que el acompañante y Antonio sepan cuál está iluminada. Cuando Antonio haga su gesto de «sí», el acompañante toca la pantalla y suena con su voz.</small></div>${seg('scanRead',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1000,'1 s'],[1500,'1,5 s'],[2000,'2 s'],[3000,'3 s']])}</div>
+ <div class="row"><div><b>Elegir asintiendo con la cabeza</b><small>Con la cámara frontal: cuando se ilumine lo que quiere, Antonio baja la cabeza y la vuelve a subir, como diciendo «sí». El borde de la cámara se pone naranja al notar el gesto y verde al elegir. Enciende el barrido solo. No se graba ni se envía nada.</small></div>${seg('nod',[[false,'No'],[true,'Sí']])}</div>
+ <div class="row"><div><b>Cuánto hay que mover la cabeza</b><small>Si elige sin querer, pon «Más». Si no lo nota, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>
  <div class="row"><div><b>Elegir parpadeando (prueba)</b><small>Con la cámara frontal: un parpadeo largo, de medio segundo, elige como un toque. Necesita el modo barrido. La cámara solo se usa en el móvil, no se graba ni se envía nada.</small></div>${seg('blink',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Decir cada palabra al escribir</b><small>Al poner un espacio o tocar una sugerencia</small></div>${seg('sayWord',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Hablar al tocar una frase</b><small>Si no, solo la escribe arriba</small></div>${seg('tapSpeak',[[true,'Sí'],[false,'No']])}</div>
@@ -415,7 +417,7 @@ function act(b){
  else if(a==='add'){const s=msg.trim();if(!s){toast('Escribe la frase y vuelve aquí');tab='kb';render();return}
   if(tab==='fav'){if(!S.fav.includes(s))S.fav.push(s)}else(S.custom[tab]=S.custom[tab]||[]).push(s);save();toast('Frase añadida');render()}
  else if(a==='rm'){if(b.dataset.own){const i=+b.dataset.i;if(tab==='fav')S.fav.splice(i,1);else S.custom[tab].splice(i,1)}else(S.hidden[tab]=S.hidden[tab]||[]).push(t);save();render()}
- else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:+v;if(k==='edit')edit=val;else S[k]=val;save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){scanApply();if(k==='scan'&&val)toast('Barrido encendido')};if(k==='blink')blinkApply()}
+ else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:+v;if(k==='edit')edit=val;else S[k]=val;save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){scanApply();if(k==='scan'&&val)toast('Barrido encendido')};if(k==='blink'||k==='nod')blinkApply()}
  else if(a==='playtrozo'){stopAll();playSrc(src(v),()=>toast('No se pudo reproducir'))}
  else if(a==='copyasig'){copy(Object.entries(S.asig).filter(([f,x])=>x).map(([f,x])=>f+' = '+x).join('\n')||'Nada elegido','Copiado')}
  else if(a==='copylist')copy(allPhrases().join('\n'),'Lista copiada');
@@ -483,6 +485,7 @@ function scanApply(){
  const on=!!S.scan;$('scanpad').classList.toggle('on',on);$('scanbadge').classList.toggle('on',on);
  clearInterval(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  if(on){if(ACX&&ACX.state==='running'){scanStarted=true;setTimeout(scanReset,150)}else{scanStarted=false;$('scanbadge').textContent='Toca la pantalla para empezar'}}
+ if(typeof BL!=='undefined'){if(!on)camOff();else if((S.nod||S.blink)&&!BL.run)blinkApply()}
 }
 let padDown=0,padHold=null;
 $('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(()=>{S.scan=false;save();scanApply();toast('Barrido apagado');render()},4000);
@@ -491,24 +494,57 @@ $('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.
 $('scanpad').addEventListener('pointerup',()=>clearTimeout(padHold));
 $('scanpad').addEventListener('pointercancel',()=>clearTimeout(padHold));
 document.addEventListener('keydown',e=>{if(!S.scan)return;if([' ','Enter','Spacebar','ArrowRight','ArrowDown','MediaPlayPause','AudioVolumeUp','AudioVolumeDown'].includes(e.key)||e.keyCode===13||e.keyCode===32){e.preventDefault();scanSelect()}});
-/* ---------- parpadeo largo con la cámara (experimental) ---------- */
-let BL={fl:null,stream:null,run:false,shutAt:0};
+/* ---------- cámara: asentir con la cabeza o parpadeo largo ---------- */
+let BL={fl:null,stream:null,run:false,shutAt:0,base:null,devAt:0,peak:0,cool:0};
+const NOD_TH={1:7,2:11,3:16}; // grados que tiene que bajar (o subir) la cabeza
+function headPitch(r){
+ const m=r.facialTransformationMatrixes&&r.facialTransformationMatrixes[0];
+ if(m&&m.data&&m.data.length>=16){const d=m.data;return Math.atan2(d[6],d[10])*180/Math.PI}
+ const l=r.faceLandmarks&&r.faceLandmarks[0];if(!l)return null;
+ const ey=(l[33].y+l[263].y)/2,h=l[152].y-ey;if(h<=0)return null;return ((l[1].y-ey)/h)*120}
+function camOff(){BL.run=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok')}
+function camFlash(){const v=$('blinkcam');v.classList.remove('shut');v.classList.add('ok');setTimeout(()=>v.classList.remove('ok'),600)}
 async function blinkApply(){
- if(!S.blink){BL.run=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on');return}
+ if(!S.blink&&!S.nod){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply()}
+ if(BL.run)return;
  try{
   toast('Preparando la cámara…');
   const v=$('blinkcam');BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false});v.srcObject=BL.stream;await v.play();v.classList.add('on');
   if(!BL.fl){const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
    const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-   BL.fl=await m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},outputFaceBlendshapes:true,runningMode:'VIDEO',numFaces:1})}
-  BL.run=true;toast('Parpadeo listo: cierra los ojos medio segundo para elegir');
-  const loop=()=>{if(!BL.run)return;try{const r=BL.fl.detectForVideo(v,performance.now());const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];
-   const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;const shut=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2>0.5;const now=performance.now();
-   if(shut){if(!BL.shutAt)BL.shutAt=now;v.classList.toggle('shut',now-BL.shutAt>450)}
-   else{if(BL.shutAt){const d=now-BL.shutAt;if(d>450&&d<2500)scanSelect()}BL.shutAt=0;v.classList.remove('shut')}}catch(e){}
+   BL.fl=await m.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true,runningMode:'VIDEO',numFaces:1})}
+  BL.run=true;BL.base=null;
+  toast(S.nod?'Cámara lista: asiente con la cabeza para elegir':'Parpadeo listo: cierra los ojos medio segundo para elegir');
+  let lastT=0;
+  const loop=()=>{if(!BL.run)return;const now=performance.now();
+   if(now-lastT>=40&&v.readyState>=2){lastT=now;try{const r=BL.fl.detectForVideo(v,now);nodStep(r,now,v);blinkStep(r,now,v)}catch(e){}}
    requestAnimationFrame(loop)};loop();
- }catch(e){toast('No se pudo usar la cámara');S.blink=false;save();BL.run=false;$('blinkcam').classList.remove('on');render()}
+ }catch(e){toast('No se pudo usar la cámara');S.blink=false;S.nod=false;save();camOff();render()}
+}
+function pick(){if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}scanSelect()}
+function nodStep(r,now,v){
+ if(!S.nod)return;const p=headPitch(r);
+ if(p==null){BL.devAt=0;return}            // sin cara: no hace nada
+ if(BL.base==null){BL.base=p;return}
+ const th=NOD_TH[S.nodSens]||11,dev=Math.abs(p-BL.base);
+ if(!BL.devAt){
+  BL.base+= (p-BL.base)*0.03;               // se adapta despacio a la postura de reposo
+  if(dev>th&&now>BL.cool){BL.devAt=now;BL.peak=dev;v.classList.add('shut')}
+ }else{
+  BL.peak=Math.max(BL.peak,dev);
+  if(dev<th*0.45){                          // la cabeza ha vuelto: es un «sí»
+   const d=now-BL.devAt;BL.devAt=0;v.classList.remove('shut');
+   if(d>80&&d<1800){BL.cool=now+1200;camFlash();pick()}
+  }else if(now-BL.devAt>2500){              // se ha quedado con la cabeza baja: nueva postura, no elige
+   BL.devAt=0;BL.base=p;v.classList.remove('shut')}
+ }
+}
+function blinkStep(r,now,v){
+ if(!S.blink)return;const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];
+ const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;const shut=(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2>0.5;
+ if(shut){if(!BL.shutAt)BL.shutAt=now;v.classList.toggle('shut',now-BL.shutAt>450)}
+ else{if(BL.shutAt){const d=now-BL.shutAt;if(d>450&&d<2500&&now>BL.cool){BL.cool=now+1200;camFlash();pick()}}BL.shutAt=0;if(!BL.devAt)v.classList.remove('shut')}
 }
 /* toques tolerantes: se activa al levantar el dedo si no se ha movido; espera opcional y filtro de rebotes */
 let down=null,last=0;
@@ -533,7 +569,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();scanApply();if(S.blink)blinkApply();elCheck();
+applyCfg();render();setMsg('');loadKeys();scanApply();if(S.blink||S.nod)blinkApply();elCheck();
 }
 </script>
 </body>
