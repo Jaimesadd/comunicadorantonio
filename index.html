@@ -134,6 +134,7 @@ body.scanning .scango{display:none}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
+.tile.volver{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tile.volver img{background:#fff;border-radius:50%;padding:6px}
 .masrow{margin-top:14px;text-align:center}.masbtn{font:inherit;font-size:15px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px}.mashead{font-size:18px;margin:4px 4px 12px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.cur::after,#alarm,.holding::after{animation:none}}
 </style>
@@ -352,7 +353,7 @@ function render(){
  const list=items(tab).map(o=>{
   let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Sí'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
   return tile(o.t,cls,edit?'rm':'say',`data-own="${o.own?1:''}" data-i="${o.i??''}"`)}).join('');
- m.innerHTML=head(c)+`<div class="grid">${list}<button class="tile c-add" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
+ m.innerHTML=head(c)+`<div class="grid"><button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
 const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
@@ -533,7 +534,10 @@ function scanStay(t){
  document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  const e=SC.rows[ri][SC.ii];if(e)e.classList.add('scanon');
  // espera en la misma casilla (lo justo para oírla y poder repetir) y luego sigue desde ahí
- SC.timer=setTimeout(()=>{scanStep();SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
+ SC.timer=setTimeout(()=>{
+  const vi=SC.rows.findIndex(r=>r.some(e=>e.classList.contains('volver')));
+  if(vi>=0){SC.ri=vi;SC.ii=Math.max(0,SC.rows[vi].findIndex(e=>e.classList.contains('volver')));SC.mode=SC.rows[vi].length>1?'item':'row';SC.loops=0;scanPaint()}else scanStep();
+  SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
 }
 function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
