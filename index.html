@@ -106,7 +106,8 @@ main{padding:10px 10px calc(130px*var(--z))}
 #alarm p{font-size:clamp(40px,12vw,110px);font-weight:700;margin:0 0 30px}
 #alarm button{min-height:110px;min-width:260px;border-radius:22px;border:0;background:#fff;color:#000;font-size:34px;font-weight:700}
 .call{position:fixed;left:8px;right:8px;bottom:calc(110px*var(--z));z-index:7;display:none;gap:8px}
-.call.on{display:grid;grid-template-columns:1fr auto}
+.call.on{display:grid;grid-template-columns:1fr auto}.call.on:has(a.wa){grid-template-columns:1fr 1fr auto}
+.call a.wa{background:#25d366;color:#05371b}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .call a,.call button{min-height:calc(84px*var(--z));border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:calc(22px*var(--z));text-decoration:none;border:0}
 .call a{background:#1e8e3e;color:#fff;box-shadow:0 6px 18px rgb(0 0 0/.25)}
 .call img{width:calc(44px*var(--z));height:calc(44px*var(--z));background:#fff;border-radius:50%;padding:3px}
@@ -296,13 +297,18 @@ async function loadFiles(files){
 }
 let callT=null;
 function hideCall(){$('call').classList.remove('on');clearTimeout(callT)}
+let lastTxt='';
 function offerCall(t){
  const p=personOf(t);if(!p)return hideCall();
  const num=(S.tel[p]||'').replace(/[^\d+]/g,'');const c=$('call');
  if(!num&&S.scan)return hideCall();
  if(!num)c.innerHTML=`<button data-act="tab" data-v="cfg">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
- else c.innerHTML=`<a href="tel:${num}">${img('tel')}<span>Llamar a ${esc(p)}<small>${esc(S.tel[p])}</small></span></a><button data-act="nocall" aria-label="No llamar">✕</button>`;
- c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,10000);
+ else{const wa=num.replace(/^\+/,'').replace(/^00/,''),wn=wa.length===9?'34'+wa:wa; // móviles españoles sin prefijo
+  const txt=lastTxt&&!personOf(lastTxt)?lastTxt:'';
+  c.innerHTML=`<a href="tel:${num}">${img('tel')}<span>Llamar a ${esc(p)}<small>${esc(S.tel[p])}</small></span></a>`+
+  `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wn}${txt?'?text='+encodeURIComponent(txt):''}"><span>WhatsApp a ${esc(p)}<small>${txt?'«'+esc(txt)+'»':'Abrir el chat'}</small></span></a>`+
+  `<button data-act="nocall" aria-label="No llamar">✕</button>`}
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,15000);
 }
 function showBig(t){$('bigtxt').textContent=t||msg;$('big').classList.add('on')}
 function sayWord(w){
@@ -431,7 +437,7 @@ function act(b){
  if(a==='tab'){hideCall();tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
- else if(a==='say'){setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
+ else if(a==='say'){if(!personOf(t))lastTxt=t;setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
  else if(a==='nocall')hideCall();
  else if(a==='lote'){loteSel=+v;loteMsg='';render()}
  else if(a==='playph'){stopAll();playVoz(norm(t),()=>toast('Esa frase aún no tiene su voz'))}
@@ -442,7 +448,7 @@ function act(b){
    if(p){S.tel[p]=m[2].trim();ok.push(p)}else bad.push(m[1].trim())});
   save();render();toast(ok.length+' números guardados'+(bad.length?' · No reconocidos: '+bad.join(', '):''))}
  else if(a==='test')robot('Hola, soy Antonio');
- else if(a==='speak'){if(msg.trim()){learn(msg);say(msg)}else toast('Primero toca una frase o escribe')}
+ else if(a==='speak'){if(msg.trim()){lastTxt=msg.trim();learn(msg);say(msg)}else toast('Primero toca una frase o escribe')}
  else if(a==='del'||a==='bk')setMsg(a==='bk'?msg.slice(0,-1):msg.replace(/\s*\S+\s*$/,''));
  else if(a==='clear')setMsg('');
  else if(a==='save'){const s=msg.trim();if(!s)return toast('No hay nada que guardar');if(!S.fav.includes(s))S.fav.push(s);save();toast('Guardada en Favoritas');if(tab==='fav')render()}
@@ -469,7 +475,7 @@ function scanBuild(){
  const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
- const call=[...document.querySelectorAll('#call.on [data-act]')];if(call.length)rows.unshift(call);
+ const call=[...document.querySelectorAll('#call.on [data-act], #call.on a')];if(call.length)rows.unshift(call);
  if(tab!=='kb')rows.push([...document.querySelectorAll('.top [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
