@@ -309,7 +309,7 @@ function offerCall(t){
   c.innerHTML=`<a href="tel:${num}">${img('tel')}<span>Llamar a ${esc(p)}<small>${esc(S.tel[p])}</small></span></a>`+
   `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wn}${txt?'?text='+encodeURIComponent(txt):''}"><span>WhatsApp a ${esc(p)}<small>${txt?'«'+esc(txt)+'»':'Abrir el chat'}</small></span></a>`+
   `<button data-act="nocall" aria-label="No llamar">✕</button>`}
- c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,15000);
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan?40000:15000);
 }
 function showBig(t){$('bigtxt').textContent=t||msg;$('big').classList.add('on')}
 function sayWord(w){
@@ -344,7 +344,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 15-dic 20:30</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 16-dic 20:45</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
@@ -403,22 +403,22 @@ function vozHTML(){
 }
 function cfgHTML(){
  return `<div class="set">
- <h3 class="cfgh">Para manejarlo sin dedo</h3> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o asentir con la cabeza. Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
+ <h3 class="cfgh">Para manejarlo sin dedo</h3> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o hacer el gesto de la cámara (ojos o cabeza). Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, bajito, para saber cuál está iluminada.</small></div>${seg('scanRead',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
  <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
- <div class="row"><div><b>Calibrar sus ojos</b><small>Tarda 6 segundos. Primero Antonio mira la pantalla con los ojos abiertos; luego, cuando suene, los cierra (o mira arriba si usa «Mirar arriba»). Así la app aprende cómo son sus ojos y falla mucho menos.${S.eyeCal&&S.eyeCal[S.gest==='up'?'up':'blink']?' ✓ Ya calibrado.':''}</small></div><div class="seg"><button data-act="calib">Calibrar</button></div></div>
- <div class="row"><div><b>Cuánto tiene que durar o moverse</b><small>Si elige sin querer, pon «Más». Si le cuesta, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>
+ ${S.gest==='blink'||S.gest==='up'?`<div class="row"><div><b>Calibrar sus ojos</b><small>Tarda 6 segundos. Primero Antonio mira la pantalla con los ojos abiertos; luego, cuando suene, los cierra (o mira arriba si usa «Mirar arriba»). Así la app aprende cómo son sus ojos y falla mucho menos.${S.eyeCal&&S.eyeCal[S.gest==='up'?'up':'blink']?' ✓ Ya calibrado.':''}</small></div><div class="seg"><button data-act="calib">Calibrar</button></div></div>`:''}
+ ${S.gest&&S.gest!=='no'?`<div class="row"><div><b>Cuánto tiene que durar o moverse</b><small>Si elige sin querer, pon «Más». Si le cuesta, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>`:''}
  <details class="more"><summary>Más ajustes</summary>
  <div class="row"><div style="width:100%"><b>Su voz al escribir</b><small>Clave de ElevenLabs. Se guarda solo en este móvil. Este mes: ${usoMes()} de ${S.elLim} letras${elRemote?` · cuenta: ${elRemote.used} de ${elRemote.limit}`:''}. Al llegar al tope usa la voz del móvil.</small></div>
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="elKey" value="${S.elKey?'••••••••':''}" placeholder="sk_..."></label>
  <label class="tel"><span>Tope al mes</span><input type="number" inputmode="numeric" data-el="elLim" value="${S.elLim}"></label></div>
- <div class="row"><div><b>Teléfonos</b><small>Al tocar una persona, dice su nombre y sale un botón verde para llamarla desde este móvil. Hay que tocarlo para que llame, así no llama sin querer.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
+ <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan solo en este dispositivo.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
  <div class="row"><div><b>Alto contraste</b><small>Negro y amarillo</small></div>${seg('hc',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
- <div class="row"><div><b>Forma del barrido</b><small>Sencillo: va casilla a casilla y un toque la elige. Por filas: primero elige la fila y luego la casilla (más rápido, pero son dos toques).</small></div>${seg('scanSimple',[[true,'Sencillo'],[false,'Por filas']])}</div>
+ <div class="row"><div><b>Forma del barrido</b><small>Sencillo: va casilla a casilla. Por filas: primero elige la fila y luego la casilla (más rápido, pero son dos gestos). El teclado va siempre por filas.</small></div>${seg('scanSimple',[[true,'Sencillo'],[false,'Por filas']])}</div>
  <div class="row"><div><b>Decir cada palabra al escribir</b><small>Al poner un espacio o tocar una sugerencia</small></div>${seg('sayWord',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Hablar al tocar una frase</b><small>Si no, solo la escribe arriba</small></div>${seg('tapSpeak',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Mantener el dedo para activar</b><small>Evita toques sin querer</small></div>${seg('hold',[[0,'No'],[400,'Corto'],[800,'Largo']])}</div>
@@ -435,7 +435,8 @@ function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Pr
 function act(b){
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
- if(a==='tab'){hideCall();tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
+ if(a==='tab'){hideCall();if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
+ tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
  else if(a==='say'){if(!personOf(t))lastTxt=t;setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
@@ -545,8 +546,9 @@ function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return 
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
  const el=row[SC.mode==='row'?0:SC.ii];
  const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
- if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A')el.click()}
- if(clave&&tab===tabAntes){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
+ if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();setTimeout(()=>{location.href=h},150)}}
+ if(clave&&tab===tabAntes&&!$('call').classList.contains('on')){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
+ // si ha elegido una persona, scanReset empieza por Llamar / WhatsApp
  setTimeout(scanReset,120);
 }
 let scanStarted=false;
