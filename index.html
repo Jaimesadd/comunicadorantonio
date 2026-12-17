@@ -75,7 +75,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .fired{outline:6px solid var(--acc);outline-offset:-6px}
 .hint{color:var(--mut);font-size:15px;margin:14px 2px}
-.sgf:empty{display:none}.sgfr{border-color:#1f6feb;white-space:normal;line-height:1.1;font-size:calc(17px*var(--z))}.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sgf:empty{display:none}.ia{border-color:#8a3ffc !important}.sgfr{border-color:#1f6feb;white-space:normal;line-height:1.1;font-size:calc(17px*var(--z))}.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sg{min-height:calc(60px*var(--z));border:2px solid var(--acc);background:var(--card);border-radius:12px;font-weight:700;font-size:calc(20px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .kb{display:grid;gap:6px}
 .tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
@@ -197,7 +197,7 @@ const BASE={
  humor:['Iros a tomar por culo','Mamá, déjame en paz','¡Qué pesados sois!','Déjame, que estoy viendo la tele','No me hagas reír, que no puedo','Eso no te lo crees ni tú','Vaya careto traes hoy','¿Y tú quién eres?','Calla, que me duermes','Sigo siendo el más guapo','Ya te vale','Anda ya','Ni de coña','Tú flipas','A mí no me la das','Dejadme dormir, coño','Qué payaso eres'],
  per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero ver a mi familia','¿Quién viene hoy?','¿Cuándo vienes?','Quiero hablar contigo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
@@ -384,7 +384,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:30</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:50</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -404,8 +404,28 @@ function kbScanRows(){const k=r=>[...r].map(x=>`<button class="k" data-act="key"
 function kbRows(){if(S.scan)return kbScanRows();const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
  return `<div class="kr">${k(KR[0])}</div><div class="kr">${k(KR[1])}</div><div class="kr">${k(KR[2])}<button class="k act w3" data-act="bk">⌫</button></div>
  <div class="kr"><button class="k act w2" data-act="key" data-v="?">¿?</button><button class="k w3" data-act="key" data-v=" ">espacio</button><button class="k act w2" data-act="del">Borrar palabra</button><button class="k act w3" data-act="sendpick">📤 Enviar a…</button></div>`}
+
+/* ---------- Frases con IA (Claude), con la clave del propio dispositivo ---------- */
+const aiCache=new Map();let aiT=null,aiSeq=0;
+function aiPrompt(texto){const usa=(S.his||[]).slice(0,12).join(' | ');
+ return `Antonio usa un comunicador y escribe letra a letra, despacio. Lleva escrito: «${texto}»\nPersonas cercanas: ${PEOPLE.join(', ')}.\nFrases que ha dicho hace poco: ${usa||'(ninguna)'}\n\nPropón 3 frases distintas que completen lo que lleva escrito y que él querría decir. Reglas: español de España, primera persona, naturales y cortas (como mucho 8 palabras), que empiecen por lo que ya ha escrito si es posible (la última palabra puede estar a medias). Responde solo con las 3 frases, una por línea, sin numerar ni comillas.`}
+async function aiFetch(texto){
+ const k=S.aiModel+'|'+texto;if(aiCache.has(k))return aiCache.get(k);
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.aiKey,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true','anthropic-beta':'server-side-fallback-2026-07-01'},
+  body:JSON.stringify({model:S.aiModel||'claude-opus-5-5',max_tokens:2000,output_config:{effort:'low'},fallbacks:'default',messages:[{role:'user',content:aiPrompt(texto)}]})});
+ if(r.status===401||r.status===403){toast('La clave de Claude no es válida');return null}
+ if(!r.ok)return null;const j=await r.json();if(j.stop_reason==='refusal')return null;
+ const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+ const L=txt.split('\n').map(x=>x.replace(/^[\s\-•*\d.)"«»]+|["«»\s]+$/g,'').trim()).filter(x=>x&&x.length<70).slice(0,3);
+ aiCache.set(k,L);return L}
+function aiSuggest(){clearTimeout(aiT);if(!S.aiKey||!navigator.onLine)return;const texto=msg.trim();if(!texto||texto===lastTxt)return;
+ const n=++aiSeq;aiT=setTimeout(async()=>{let L=null;try{L=await aiFetch(texto)}catch(e){}if(!L||!L.length||n!==aiSeq||tab!=='kb'||msg.trim()!==texto)return;aiShow(L)},S.scan?400:700)}
+function aiShow(L){const btn=(t,cls)=>`<button class="${cls}" data-act="say" data-t="${esc(t)}">✨ ${esc(t)}</button>`;
+ const f2=$('frs2');if(f2){f2.innerHTML=L.map(t=>btn(t,'sg sgfr ia')).join('');if(S.scan&&typeof scanBuild==='function'){const ri=SC.ri;scanBuild();SC.ri=Math.min(ri,SC.rows.length-1)}}
+ const f=$('frs');if(f){const loc=[...f.querySelectorAll('[data-t]')].map(e=>e.dataset.t).filter(t=>!L.includes(t)).slice(0,1);f.innerHTML=L.map(t=>`<button class="tile k-gen fr ia" data-act="say" data-t="${esc(t)}">${img(t)}<span>✨ ${esc(t)}</span></button>`).join('')+loc.map(t=>`<button class="tile k-gen fr" data-act="say" data-t="${esc(t)}">${img(t)}<span>${esc(t)}</span></button>`).join('')}}
 function renderSugg(){const e=$('sugg');if(!e)return;e.innerHTML=suggest().map(w=>`<button class="sg" data-act="sg" data-v="${esc(w)}">${esc(w)}</button>`).join('');
  const f2=$('frs2');if(f2)f2.innerHTML=suggestPhrases().slice(0,3).map(t=>`<button class="sg sgfr" data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+ aiSuggest();
  const f=$('frs');if(f)f.innerHTML=suggestPhrases().map(t=>`<button class="tile k-gen fr" data-act="say" data-t="${esc(t)}">${img(t)}<span>${esc(t)}</span></button>`).join('')}
 function suggestPhrases(){
  const q=norm(msg);if(q.length<1)return [];const qw=q.split(' '),lastw=qw[qw.length-1];
@@ -496,6 +516,9 @@ function cfgHTML(){
  <div class="row"><div style="width:100%"><b>Su voz al escribir</b><small>Clave de ElevenLabs. Se guarda solo en este móvil. Este mes: ${usoMes()} de ${S.elLim} letras${elRemote?` · cuenta: ${elRemote.used} de ${elRemote.limit}`:''}. Al llegar al tope usa la voz del móvil.</small></div>
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="elKey" value="${S.elKey?'••••••••':''}" placeholder="sk_..."></label>
  <label class="tel"><span>Tope al mes</span><input type="number" inputmode="numeric" data-el="elLim" value="${S.elLim}"></label></div>
+ <div class="row"><div style="width:100%"><b>Frases con inteligencia artificial (Claude)</b><small>Al escribir, propone frases nuevas pensadas para él. Necesita internet y una clave de la API de Anthropic (console.anthropic.com › API keys). Se guarda solo en este dispositivo. ${S.aiKey?'Clave puesta ✓':'Sin clave: usa solo las frases de la app.'}</small></div>
+ <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
+ ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.5 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-5','Opus 5.5'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
  <div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Solo si en este ordenador está instalado el ayudante. Así, al elegir una persona sale «Enviar WhatsApp» (pregunta antes y lo envía solo) y «Ver chat», y luego vuelve al comunicador sin tocar WhatsApp.</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
@@ -839,7 +862,7 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('[data-act]');if(b)act(b)}});
 document.addEventListener('change',e=>{
- if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='tgKey'){if(v&&!v.startsWith('•')){S.tgKey=v;S.tgChat=null}else if(!v){S.tgKey='';S.tgChat=null}}else if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
+ if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='tgKey'){if(v&&!v.startsWith('•')){S.tgKey=v;S.tgChat=null}else if(!v){S.tgKey='';S.tgChat=null}}else if(k==='aiKey'){if(v&&!v.startsWith('•')){S.aiKey=v;aiCache.clear()}else if(!v)S.aiKey=''}else if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
  if(e.target.dataset.tel){S.tel[e.target.dataset.tel]=e.target.value.trim();save();toast('Guardado');return}
  if(e.target.dataset.trozo){const f=e.target.dataset.trozo,v=e.target.value;S.asig[f]=v;save();buildVozP();loadKeys();if(v){toast('«'+v+'» ya suena con su voz');stopAll();playSrc(src(f),()=>{})}else toast('Quitado');return}
  if(e.target.id==='lotein'&&e.target.files.length){loadLote(e.target.files[0]);return}
