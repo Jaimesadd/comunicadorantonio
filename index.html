@@ -80,7 +80,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .kb{display:grid;gap:6px}
 .tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
 .kbs{display:grid;gap:8px}.kbs .kr{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.kbs .k{min-height:calc(66px*var(--z));font-size:calc(30px*var(--z));text-transform:uppercase}
-.kbs .kr.acts{grid-template-columns:repeat(4,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc}
+.kbs .kr.acts{grid-template-columns:repeat(5,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc}
 .frs{margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.frs:empty{display:none}.tile.fr{min-height:calc(84px*var(--z));flex-direction:row;justify-content:flex-start;text-align:left;font-size:calc(17px*var(--z));padding:8px}.tile.fr img{width:calc(44px*var(--z));height:calc(44px*var(--z));flex:none}
 .kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .k{min-height:calc(60px*var(--z));border:2px solid var(--line);background:var(--card);border-radius:10px;font-size:calc(24px*var(--z));font-weight:700;padding:0}
@@ -316,11 +316,21 @@ async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
   const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
   return r.ok}catch(e){return false}}
 function confirmar(o){pend=o;$('cftxt').textContent=o.q;$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
+const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
+let sendTxt='',sendBack='home';
+function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall();
+ c.innerHTML=`<button class="tg" data-act="sendpick" data-t="${esc(t)}">📤 Enviar a…<small>«${esc(t)}»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan?30000:15000)}
+function sendTo(p,t){S.sendUse=S.sendUse||{};S.sendUse[p]=(S.sendUse[p]||0)+1;save();
+ const fin=()=>{tab=sendBack;render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,150)};
+ if(p==='Familia'){tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'));return fin()}
+ toast('Enviando a '+p+'…');fin();
+ if(S.waHelper)waOpen('send',p,t);else location.href=`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`}
 function famCard(){const c=$('call');
  c.innerHTML=(lastTxt?`<button class="tg" data-act="tgsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="tg" data-act="tgsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000)}
 function offerCall(t){
- const p=personOf(t);if(!p)return hideCall();
+ const p=personOf(t);if(!p)return sendCard(t);
  const num=(S.tel[p]||'').replace(/[^\d+]/g,'');const c=$('call');
  if(!num&&S.scan)return hideCall();
  if(!num)c.innerHTML=`<button data-act="tab" data-v="cfg">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
@@ -367,9 +377,10 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 17:30</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 18:30</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
+ if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
  if(tab==='his'){m.innerHTML=head(c)+(S.his.length?`<div class="grid">${S.his.map(t=>tile(t,'k-gen','say')).join('')}</div>`:'<p class="hint">Aquí saldrán las últimas frases dichas.</p>');return}
@@ -381,11 +392,11 @@ function render(){
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
 const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
 function kbScanRows(){const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
- return `<div class="kbs"><div class="kr acts"><button class="k" data-act="speak">🔊 Hablar</button><button class="k" data-act="key" data-v=" ">␣ Espacio</button><button class="k" data-act="bk">⌫ Letra</button><button class="k" data-act="clear">Borrar todo</button></div>
+ return `<div class="kbs"><div class="kr acts"><button class="k" data-act="speak">🔊 Hablar</button><button class="k" data-act="sendpick">📤 Enviar a…</button><button class="k" data-act="key" data-v=" ">␣ Espacio</button><button class="k" data-act="bk">⌫ Letra</button><button class="k" data-act="clear">Borrar todo</button></div>
  ${KS.map(r=>`<div class="kr">${k(r)}</div>`).join('')}<div class="kr">${k('kw')}<button class="k" data-act="key" data-v="?">¿?</button></div></div>`}
 function kbRows(){if(S.scan)return kbScanRows();const k=r=>[...r].map(x=>`<button class="k" data-act="key" data-v="${x}">${x}</button>`).join('');
  return `<div class="kr">${k(KR[0])}</div><div class="kr">${k(KR[1])}</div><div class="kr">${k(KR[2])}<button class="k act w3" data-act="bk">⌫</button></div>
- <div class="kr"><button class="k act w2" data-act="key" data-v="?">¿?</button><button class="k w5" data-act="key" data-v=" ">espacio</button><button class="k act w3" data-act="del">Borrar palabra</button></div>`}
+ <div class="kr"><button class="k act w2" data-act="key" data-v="?">¿?</button><button class="k w3" data-act="key" data-v=" ">espacio</button><button class="k act w2" data-act="del">Borrar palabra</button><button class="k act w3" data-act="sendpick">📤 Enviar a…</button></div>`}
 function renderSugg(){const e=$('sugg');if(!e)return;e.innerHTML=suggest().map(w=>`<button class="sg" data-act="sg" data-v="${esc(w)}">${esc(w)}</button>`).join('');
  const f=$('frs');if(f)f.innerHTML=suggestPhrases().map(t=>`<button class="tile k-gen fr" data-act="say" data-t="${esc(t)}">${img(t)}<span>${esc(t)}</span></button>`).join('')}
 function suggestPhrases(){
@@ -469,6 +480,8 @@ function act(b){
  else if(a==='wasend'){const t=lastTxt;confirmar({q:`¿Enviar «${t}» a ${v} por WhatsApp?`,go:()=>{hideCall();toast('Enviando a '+v+'…');waOpen('send',v,t)}})}
  else if(a==='wachat'){hideCall();waOpen('chat',v)}
  else if(a==='fam')famCard()
+ else if(a==='sendpick'){const tt=t||msg.trim();if(!tt)return toast('Primero di o escribe algo');hideCall();sendTxt=tt;sendBack=tab==='send'?'home':tab;tab='send';render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,120)}
+ else if(a==='sendto'){const pp=v,tt=sendTxt;confirmar({q:`¿Enviar «${tt}» a ${pp}${pp==='Familia'?'':' por WhatsApp'}?`,go:()=>sendTo(pp,tt)})}
  else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
  else if(a==='cfyes'){$('confirm').classList.remove('on');const o=pend;pend=null;if(o)o.go()}
  else if(a==='cfno'){$('confirm').classList.remove('on');pend=null}
@@ -573,8 +586,9 @@ function scanStay(t){
  const e=SC.rows[ri][SC.ii];if(e)e.classList.add('scanon');
  // espera en la misma casilla (lo justo para oírla y poder repetir) y luego sigue desde ahí
  SC.timer=setTimeout(()=>{
-  const vi=SC.rows.findIndex(r=>r.some(e=>e.classList.contains('volver')));
-  if(vi>=0){SC.ri=vi;SC.ii=Math.max(0,SC.rows[vi].findIndex(e=>e.classList.contains('volver')));SC.mode=SC.rows[vi].length>1?'item':'row';SC.loops=0;scanPaint()}else scanStep();
+  const si=SC.rows.findIndex(r=>r.some(e=>e.dataset.act==='sendpick'));
+  const vi=si>=0?si:SC.rows.findIndex(r=>r.some(e=>e.classList.contains('volver')));
+  if(vi>=0){SC.ri=vi;SC.ii=Math.max(0,SC.rows[vi].findIndex(e=>e.classList.contains('volver')||e.dataset.act==='sendpick'));SC.mode=SC.rows[vi].length>1?'item':'row';SC.loops=0;scanPaint()}else scanStep();
   SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
 }
 function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
@@ -584,7 +598,7 @@ function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return 
  const el=row[SC.mode==='row'?0:SC.ii];
  const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
  if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();setTimeout(()=>{location.href=h},150)}}
- if(clave&&tab===tabAntes&&!$('call').classList.contains('on')){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
+ if(clave&&tab===tabAntes&&!personOf(clave)){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
  // si ha elegido una persona, scanReset empieza por Llamar / WhatsApp
  setTimeout(scanReset,120);
 }
