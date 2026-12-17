@@ -99,6 +99,12 @@ main{padding:10px 10px calc(130px*var(--z))}
 .file{display:inline-grid;place-items:center;min-height:54px;padding:0 16px;border-radius:12px;border:2px solid var(--acc);background:var(--bg);font-weight:700;cursor:pointer}.file input{display:none}
 .over{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:24px;text-align:center}
 .over.on{display:grid}
+#tour{position:fixed;inset:0;z-index:30;display:none;cursor:pointer}#tour.on{display:block}
+#tring{position:fixed;border-radius:18px;box-shadow:0 0 0 4px #fff,0 0 0 9999px rgba(0,0,0,.66);transition:all .45s ease;pointer-events:none}
+#tbox{position:fixed;left:10px;right:10px;background:#fff;color:#111;border-radius:18px;padding:16px 18px;box-shadow:0 6px 30px #000a;transition:top .4s,bottom .4s}
+#tbox p{margin:0 0 12px;font-size:clamp(22px,5.2vw,40px);font-weight:800;line-height:1.2}
+#tbox .tb2{display:flex;gap:8px;align-items:center}#tbox .tb2 span{flex:1;font-size:14px;color:#666;font-weight:700}
+#tbox button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:12px;padding:12px 16px;background:#eee;color:#111}#tbox button.go{background:#1f6feb;color:#fff}
 #big{background:var(--bg)}#big p{font-size:clamp(44px,12vw,130px);font-weight:700;line-height:1.05;margin:0;overflow-wrap:anywhere}
 #big small{display:block;margin-top:24px;color:var(--mut);font-size:18px}
 #confirm{background:var(--bg);z-index:21}#confirm p{font-size:clamp(28px,7vw,60px);font-weight:800;margin:0 0 28px;overflow-wrap:anywhere}
@@ -160,6 +166,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
   <button class="tb home" data-act="tab" data-v="home"><img alt="" data-i="home">Inicio</button>
 </nav>
 <main id="main"></main>
+<div id="tour"><div id="tring"></div><div id="tbox"><p id="ttxt"></p><div class="tb2"><span id="tnum"></span><button data-tour="prev">◀ Atrás</button><button class="go" data-tour="next">Siguiente ▶</button><button data-tour="end">✕ Salir</button></div></div></div>
 <div class="over" id="big"><div><p id="bigtxt"></p><small>Toca para cerrar</small></div></div>
 <div class="over" id="confirm"><div><p id="cftxt"></p><div class="cfbtns"><button class="cfy" data-act="cfyes">✓ Sí, enviar</button><button class="cfn" data-act="cfno">✕ No</button></div></div></div>
 <div class="over" id="alarm"><div><p>¡NECESITO AYUDA!</p><button data-act="stopsos">Parar</button></div></div>
@@ -377,7 +384,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 18:30</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 18:50</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -480,6 +487,7 @@ function act(b){
  else if(a==='wasend'){const t=lastTxt;confirmar({q:`¿Enviar «${t}» a ${v} por WhatsApp?`,go:()=>{hideCall();toast('Enviando a '+v+'…');waOpen('send',v,t)}})}
  else if(a==='wachat'){hideCall();waOpen('chat',v)}
  else if(a==='fam')famCard()
+ else if(a==='tour')tourStart();
  else if(a==='sendpick'){const tt=t||msg.trim();if(!tt)return toast('Primero di o escribe algo');hideCall();sendTxt=tt;sendBack=tab==='send'?'home':tab;tab='send';render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,120)}
  else if(a==='sendto'){const pp=v,tt=sendTxt;confirmar({q:`¿Enviar «${tt}» a ${pp}${pp==='Familia'?'':' por WhatsApp'}?`,go:()=>sendTo(pp,tt)})}
  else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
@@ -566,7 +574,46 @@ function lowRobot(t){
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.volume=0.35;u.rate=1.1;speechSynthesis.speak(u)}catch(err){}
 }
 function scanPause(){clearInterval(SC.timer);SC.paused=true;document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));$('scanbadge').textContent='En pausa · toca o haz el gesto para seguir';$('scanbadge').classList.add('pausa')}
-function scanStep(){
+/* ---------- Tutorial: guía animada sobre la pantalla real ---------- */
+let TOUR=null;
+function tourSteps(){
+ const g=S.gest==='blink'?'cierra los ojos un momento y vuelve a abrirlos':S.gest==='nod'?'asiente con la cabeza':S.gest==='up'?'mira hacia arriba':'tu acompañante toca la pantalla';
+ const ej='Tengo sed',hay=sendable().length>0;
+ const T=(t,fn)=>({t,fn});
+ return [
+  T('Hola, Antonio. Este es tu comunicador. Te enseño cómo funciona.',()=>{tab='home';render();return $('main').querySelector('.homeg')}),
+  T('Un recuadro naranja va pasando por los botones, uno detrás de otro.',()=>{tab='home';render();const L=[...$('main').querySelectorAll('.homeg .tile')];let i=0;const pinta=()=>{L.forEach(e=>e.classList.remove('scanon'));L[i%L.length].classList.add('scanon');i++};pinta();TOUR.anim=setInterval(pinta,900);return $('main').querySelector('.homeg')}),
+  T(`Cuando el recuadro esté en lo que quieres, ${g}. Oirás un pitido.`,()=>{tab='home';render();const e=$('main').querySelector('.homeg .tile');e.classList.add('scanon');return e}),
+  T('Así entras en un grupo, por ejemplo Necesito. Dentro están las frases.',()=>{tab='nec';render();return $('main').querySelector('.grid')}),
+  T('Cuando eliges una frase, el comunicador la dice con tu voz.',()=>{tab='nec';render();const e=[...$('main').querySelectorAll('[data-act=say]')].find(x=>x.dataset.t===ej)||$('main').querySelector('[data-act=say]');if(e)e.classList.add('scanon');return e}),
+  hay&&T('Después, si quieres, puedes mandarla a alguien con Enviar a.',()=>{tab='nec';render();sendCard(ej);const e=$('call').querySelector('[data-act=sendpick]');if(e)e.classList.add('scanon');return $('call')}),
+  hay&&T('Eliges a la persona, dices que sí, y le llega el mensaje.',()=>{hideCall();sendTxt=ej;sendBack='home';tab='send';render();return $('main').querySelector('.grid')}),
+  T('Para volver al principio, elige Volver a Inicio.'+(S.gest==='blink'?' O cierra los ojos tres segundos.':''),()=>{hideCall();tab='nec';render();const e=$('main').querySelector('.volver');if(e)e.classList.add('scanon');return e}),
+  T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
+  T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
+  T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
+ ].filter(Boolean)}
+function tourStart(){stopAll();clearInterval(SC.timer);clearTimeout(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
+ TOUR={steps:tourSteps(),i:-1,t:null,anim:null,tab:tab};$('tour').classList.add('on');$('scanpad').classList.remove('on');tourGo(1)}
+function tourEnd(){if(!TOUR)return;clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
+ TOUR=null;$('tour').classList.remove('on');hideCall();document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));tab='home';render();window.scrollTo(0,0);scanApply()}
+function tourGo(d){if(!TOUR)return;const n=TOUR.i+d;if(n<0)return;if(n>=TOUR.steps.length)return tourEnd();
+ clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
+ document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));
+ TOUR.i=n;const st=TOUR.steps[n];const el=st.fn();window.scrollTo(0,0);
+ $('ttxt').textContent=st.t;$('tnum').textContent=(n+1)+' de '+TOUR.steps.length;
+ document.querySelector('[data-tour=next]').textContent=n===TOUR.steps.length-1?'Terminar ✓':'Siguiente ▶';
+ requestAnimationFrame(()=>{if(!TOUR)return;const r=$('tring'),b=$('tbox');
+  if(el){el.scrollIntoView({block:'nearest'});const q=el.getBoundingClientRect(),m=6;Object.assign(r.style,{left:q.left-m+'px',top:q.top-m+'px',width:q.width+2*m+'px',height:q.height+2*m+'px'});
+   const abajo=q.top+q.height/2<innerHeight/2;b.style.top=abajo?'auto':'12px';b.style.bottom=abajo?'12px':'auto';if(abajo&&q.bottom>innerHeight-200){b.style.bottom='auto';b.style.top='12px'}}
+  else{Object.assign(r.style,{left:'50%',top:'50%',width:'0px',height:'0px'});b.style.top='30%';b.style.bottom='auto'}});
+ // lo dice en voz alta y pasa solo al siguiente
+ const sig=()=>{if(TOUR&&TOUR.i===n)TOUR.t=setTimeout(()=>tourGo(1),1800)};let hecho=false;const una=()=>{if(!hecho){hecho=true;sig()}};
+ TOUR.t=setTimeout(una,Math.max(4500,st.t.length*85));
+ try{const u=new SpeechSynthesisUtterance(st.t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=S.rate||1;u.onend=()=>{clearTimeout(TOUR&&TOUR.t);una()};speechSynthesis.speak(u)}catch(e){}
+}
+$('tour').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');const k=b?b.dataset.tour:'next';if(k==='end')tourEnd();else tourGo(k==='prev'?-1:1)});
+function scanStep(){if(TOUR)return;
  if(SC.hold)return;
  if(!SC.rows.length)scanBuild();
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
@@ -591,7 +638,7 @@ function scanStay(t){
   if(vi>=0){SC.ri=vi;SC.ii=Math.max(0,SC.rows[vi].findIndex(e=>e.classList.contains('volver')||e.dataset.act==='sendpick'));SC.mode=SC.rows[vi].length>1?'item':'row';SC.loops=0;scanPaint()}else scanStep();
   SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
 }
-function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
+function scanSelect(){if(TOUR)return tourGo(1);if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
