@@ -101,13 +101,15 @@ main{padding:10px 10px calc(130px*var(--z))}
 .over.on{display:grid}
 #big{background:var(--bg)}#big p{font-size:clamp(44px,12vw,130px);font-weight:700;line-height:1.05;margin:0;overflow-wrap:anywhere}
 #big small{display:block;margin-top:24px;color:var(--mut);font-size:18px}
+#confirm{background:var(--bg);z-index:21}#confirm p{font-size:clamp(28px,7vw,60px);font-weight:800;margin:0 0 28px;overflow-wrap:anywhere}
+.cfbtns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cfbtns button{min-height:calc(140px*var(--z));font:inherit;font-size:calc(32px*var(--z));font-weight:800;border-radius:22px;border:0}.cfy{background:#1e8e3e;color:#fff}.cfn{background:#ddd;color:#111}
 #alarm{background:var(--sos);color:#fff;animation:fl .8s steps(1) infinite}
 @keyframes fl{50%{background:#7a0000}}
 #alarm p{font-size:clamp(40px,12vw,110px);font-weight:700;margin:0 0 30px}
 #alarm button{min-height:110px;min-width:260px;border-radius:22px;border:0;background:#fff;color:#000;font-size:34px;font-weight:700}
 .call{position:fixed;left:8px;right:8px;bottom:calc(110px*var(--z));z-index:7;display:none;gap:8px}
-.call.on{display:grid;grid-template-columns:1fr auto}.call.on:has(a.wa){grid-template-columns:1fr 1fr auto}
-.call a.wa{background:#25d366;color:#05371b}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.call.on{display:flex}.call.on>*{flex:1 1 0;min-width:0}.call.on>[data-act=nocall]{flex:0 0 calc(64px*var(--z))}
+.call a.wa,.call button.wa{background:#25d366;color:#05371b}.call button.wa2{background:#128c7e;color:#fff}.call button.tg{background:#229ed9;color:#fff}.call button small{display:block;font-size:calc(14px*var(--z));font-weight:600}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .call a,.call button{min-height:calc(84px*var(--z));border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:calc(22px*var(--z));text-decoration:none;border:0}
 .call a{background:#1e8e3e;color:#fff;box-shadow:0 6px 18px rgb(0 0 0/.25)}
 .call img{width:calc(44px*var(--z));height:calc(44px*var(--z));background:#fff;border-radius:50%;padding:3px}
@@ -135,6 +137,7 @@ body.scanning .scango{display:none}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
 .tile.volver{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tile.volver img{background:#fff;border-radius:50%;padding:6px}
+body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important;outline-offset:-3px}
 .masrow{margin-top:14px;text-align:center}.masbtn{font:inherit;font-size:15px;color:var(--mut);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px}.mashead{font-size:18px;margin:4px 4px 12px;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){.cur::after,#alarm,.holding::after{animation:none}}
 </style>
@@ -158,6 +161,7 @@ body.scanning .scango{display:none}
 </nav>
 <main id="main"></main>
 <div class="over" id="big"><div><p id="bigtxt"></p><small>Toca para cerrar</small></div></div>
+<div class="over" id="confirm"><div><p id="cftxt"></p><div class="cfbtns"><button class="cfy" data-act="cfyes">✓ Sí, enviar</button><button class="cfn" data-act="cfno">✕ No</button></div></div></div>
 <div class="over" id="alarm"><div><p>¡NECESITO AYUDA!</p><button data-act="stopsos">Parar</button></div></div>
 <div class="call" id="call"></div>
 <div class="toast" id="toast"></div>
@@ -298,7 +302,23 @@ async function loadFiles(files){
 }
 let callT=null;
 function hideCall(){$('call').classList.remove('on');clearTimeout(callT)}
-let lastTxt='';
+let lastTxt='',pend=null;
+const waNum=p=>{const n=(S.tel[p]||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');return n.length===9?'34'+n:n}; // móviles españoles sin prefijo
+function waOpen(kind,p,txt){location.href=`antonio-wa://${kind}/?phone=${waNum(p)}${txt?'&text='+encodeURIComponent(txt):''}`} // lo recoge el ayudante de Windows
+const TG='https://api.telegram.org/bot';
+async function tgFind(){if(!S.tgKey)return toast('Primero pon la clave del bot');
+ try{const r=await (await fetch(TG+S.tgKey+'/getUpdates')).json();if(!r.ok)return toast('La clave del bot no es válida');
+  const ch=[...r.result].reverse().map(u=>((u.message||u.my_chat_member||u.channel_post||u.edited_message||{}).chat)).find(c=>c&&(c.type==='group'||c.type==='supergroup'));
+  if(!ch)return toast('No encuentro el grupo: escribe algo en el grupo y prueba otra vez');
+  S.tgChat=ch.id;S.tgName=ch.title||'grupo';save();render();toast('Grupo «'+S.tgName+'» guardado')}catch(e){toast('No hay conexión con Telegram')}}
+async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
+ try{const r=await fetch(TG+S.tgKey+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgChat,text:'Antonio: '+txt})});
+  const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
+  return r.ok}catch(e){return false}}
+function confirmar(o){pend=o;$('cftxt').textContent=o.q;$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
+function famCard(){const c=$('call');
+ c.innerHTML=(lastTxt?`<button class="tg" data-act="tgsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="tg" data-act="tgsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000)}
 function offerCall(t){
  const p=personOf(t);if(!p)return hideCall();
  const num=(S.tel[p]||'').replace(/[^\d+]/g,'');const c=$('call');
@@ -306,10 +326,13 @@ function offerCall(t){
  if(!num)c.innerHTML=`<button data-act="tab" data-v="cfg">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  else{const wa=num.replace(/^\+/,'').replace(/^00/,''),wn=wa.length===9?'34'+wa:wa; // móviles españoles sin prefijo
   const txt=lastTxt&&!personOf(lastTxt)?lastTxt:'';
+  if(S.waHelper){c.innerHTML=(txt?`<button class="wa" data-act="wasend" data-v="${esc(p)}">Enviar WhatsApp a ${esc(p)}<small>«${esc(txt)}»</small></button>`:'')+
+   `<button class="wa2" data-act="wachat" data-v="${esc(p)}">Ver chat de ${esc(p)}<small>en WhatsApp</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+   c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000);return}
   c.innerHTML=`<a href="tel:${num}">${img('tel')}<span>Llamar a ${esc(p)}<small>${esc(S.tel[p])}</small></span></a>`+
   `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wn}${txt?'?text='+encodeURIComponent(txt):''}"><span>WhatsApp a ${esc(p)}<small>${txt?'«'+esc(txt)+'»':'Abrir el chat'}</small></span></a>`+
   `<button data-act="nocall" aria-label="No llamar">✕</button>`}
- c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan?40000:15000);
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan||S.gaze?40000:15000);
 }
 function showBig(t){$('bigtxt').textContent=t||msg;$('big').classList.add('on')}
 function sayWord(w){
@@ -323,7 +346,7 @@ function setMsg(t){msg=t;$('msg').textContent=msg;if(tab==='kb')renderSugg()}
 /* ---------- alarma ---------- */
 let actx=null,beepT=null;
 function sos(){
- $('alarm').classList.add('on');
+ $('alarm').classList.add('on');if(S.tgChat)tgSend('🆘 HA PULSADO AYUDA');
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();
   const beep=()=>{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=880;g.gain.value=.35;o.connect(g);g.connect(actx.destination);o.start();o.frequency.setValueAtTime(660,actx.currentTime+.25);o.stop(actx.currentTime+.5)};
   beep();beepT=setInterval(beep,700)}catch(e){}
@@ -344,7 +367,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 16-dic 20:45</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid">${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 17:30</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
@@ -353,7 +376,7 @@ function render(){
  const list=items(tab).map(o=>{
   let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Sí'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
   return tile(o.t,cls,edit?'rm':'say',`data-own="${o.own?1:''}" data-i="${o.i??''}"`)}).join('');
- m.innerHTML=head(c)+`<div class="grid"><button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
+ m.innerHTML=head(c)+`<div class="grid"><button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>${tab==='per'&&S.tgChat&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
 const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
@@ -403,7 +426,8 @@ function vozHTML(){
 }
 function cfgHTML(){
  return `<div class="set">
- <h3 class="cfgh">Para manejarlo sin dedo</h3> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o hacer el gesto de la cámara (ojos o cabeza). Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
+ <h3 class="cfgh">Para manejarlo sin dedo</h3>
+ <div class="row"><div><b>Modo mirada (Irisbond u otro lector de ojos)</b><small>Para tablets que se manejan mirando: el lector mueve el puntero y pulsa al fijar la mirada. Apaga el barrido y la cámara, marca en azul el botón que está mirando y evita que se pulse dos veces.</small></div>${seg('gaze',[[false,'No'],[true,'Sí']])}</div> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o hacer el gesto de la cámara (ojos o cabeza). Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, bajito, para saber cuál está iluminada.</small></div>${seg('scanRead',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
  <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
@@ -413,6 +437,10 @@ function cfgHTML(){
  <div class="row"><div style="width:100%"><b>Su voz al escribir</b><small>Clave de ElevenLabs. Se guarda solo en este móvil. Este mes: ${usoMes()} de ${S.elLim} letras${elRemote?` · cuenta: ${elRemote.used} de ${elRemote.limit}`:''}. Al llegar al tope usa la voz del móvil.</small></div>
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="elKey" value="${S.elKey?'••••••••':''}" placeholder="sk_..."></label>
  <label class="tel"><span>Tope al mes</span><input type="number" inputmode="numeric" data-el="elLim" value="${S.elLim}"></label></div>
+ <div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Solo si en este ordenador está instalado el ayudante. Así, al elegir una persona sale «Enviar WhatsApp» (pregunta antes y lo envía solo) y «Ver chat», y luego vuelve al comunicador sin tocar WhatsApp.</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}</div>
+ <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
+ <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
+ <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
  <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan solo en este dispositivo.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
@@ -428,7 +456,7 @@ function cfgHTML(){
  </details>
  <p class="hint">Todo se guarda en este móvil. Si se borran los datos del navegador, se pierden favoritas y asignaciones.</p></div>`;
 }
-function applyCfg(){const r=document.documentElement;r.style.setProperty('--z',S.z);r.classList.toggle('hc',!!S.hc);r.style.setProperty('--hold',(S.hold||1)+'ms')}
+function applyCfg(){document.body.classList.toggle('gaze',!!S.gaze);const r=document.documentElement;r.style.setProperty('--z',S.z);r.classList.toggle('hc',!!S.hc);r.style.setProperty('--hold',(S.hold||1)+'ms')}
 function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{$('main').insertAdjacentHTML('beforeend','<textarea style="width:100%;height:220px;font-size:16px;margin-top:12px">'+esc(txt)+'</textarea>');toast('Cópialo de abajo')})}
 
 /* ---------- acciones ---------- */
@@ -438,6 +466,14 @@ function act(b){
  if(a==='tab'){hideCall();if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
  tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
+ else if(a==='wasend'){const t=lastTxt;confirmar({q:`¿Enviar «${t}» a ${v} por WhatsApp?`,go:()=>{hideCall();toast('Enviando a '+v+'…');waOpen('send',v,t)}})}
+ else if(a==='wachat'){hideCall();waOpen('chat',v)}
+ else if(a==='fam')famCard()
+ else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
+ else if(a==='cfyes'){$('confirm').classList.remove('on');const o=pend;pend=null;if(o)o.go()}
+ else if(a==='cfno'){$('confirm').classList.remove('on');pend=null}
+ else if(a==='tgfind')tgFind()
+ else if(a==='tgtest')tgSend('Prueba del comunicador ✓').then(ok=>toast(ok?'✓ Prueba enviada':'No se pudo: revisa la clave y el grupo'))
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
  else if(a==='say'){if(!personOf(t))lastTxt=t;setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
  else if(a==='nocall')hideCall();
@@ -462,7 +498,7 @@ function act(b){
  else if(a==='add'){const s=msg.trim();if(!s){toast('Escribe la frase y vuelve aquí');tab='kb';render();return}
   if(tab==='fav'){if(!S.fav.includes(s))S.fav.push(s)}else(S.custom[tab]=S.custom[tab]||[]).push(s);save();toast('Frase añadida');render()}
  else if(a==='rm'){if(b.dataset.own){const i=+b.dataset.i;if(tab==='fav')S.fav.splice(i,1);else S.custom[tab].splice(i,1)}else(S.hidden[tab]=S.hidden[tab]||[]).push(t);save();render()}
- else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='edit')edit=val;else S[k]=val;save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){if(tab==='kb')render();scanApply();if(k==='scan'&&val)toast('Barrido encendido: empieza al volver a Inicio')};if(k==='gest'){camOff();blinkApply()}}
+ else if(a==='cfg'){const k=b.dataset.k;const val=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;if(k==='edit')edit=val;else S[k]=val;if(k==='gaze'&&val){S.scan=false;S.gest='no';S.guard=Math.max(S.guard,1200);if(typeof camOff==='function')camOff()}save();applyCfg();render();if(k==='scan'||k==='scanSpd'||k==='scanSimple'){if(tab==='kb')render();scanApply();if(k==='scan'&&val)toast('Barrido encendido: empieza al volver a Inicio')};if(k==='gest'){camOff();blinkApply()}}
  else if(a==='playtrozo'){stopAll();playSrc(src(v),()=>toast('No se pudo reproducir'))}
  else if(a==='copyasig'){copy(Object.entries(S.asig).filter(([f,x])=>x).map(([f,x])=>f+' = '+x).join('\n')||'Nada elegido','Copiado')}
  else if(a==='copylist')copy(allPhrases().join('\n'),'Lista copiada');
@@ -472,7 +508,8 @@ function act(b){
 const SC={mode:'row',rows:[],ri:0,ii:0,loops:0,timer:null,last:0,steps:0,paused:false};
 const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
 function scanBuild(){
- const ov=['#alarm.on','#big.on'].find(q=>document.querySelector(q));
+ const ov=['#alarm.on','#confirm.on','#big.on'].find(q=>document.querySelector(q));
+ if(ov==='#confirm.on'){SC.rows=[...document.querySelectorAll('#confirm button')].map(b=>[b]);return}
  if(ov){SC.rows=[[document.querySelector(ov+' button')||document.querySelector(ov)]];return}
  const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
@@ -553,6 +590,7 @@ function scanSelect(){if(!S.scan)return;if(SC.paused){SC.last=Date.now();return 
 }
 let scanStarted=false;
 let WL=null;async function wakeOn(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
+addEventListener('focus',()=>{if(S.scan&&!SCAN_PAUSA.includes(tab)&&!$('confirm').classList.contains('on'))scanReset()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.scan)wakeOn(true)});
 const SCAN_PAUSA=['cfg','voz','mas','his']; // pantallas del acompañante: ahí no hay barrido
 function scanApply(){
@@ -688,7 +726,7 @@ async function calibrar(){
 let down=null,last=0;
 const urgentAct=b=>['sos','stopsos'].includes(b.dataset.act);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act]');if(!b)return;down={b,x:e.clientX,y:e.clientY,t:Date.now()};if(S.hold&&!urgentAct(b))b.classList.add('holding')});
-document.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>14){down.b.classList.remove('holding');down=null}});
+document.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>(S.gaze?45:14)){down.b.classList.remove('holding');down=null}});
 document.addEventListener('pointercancel',()=>{if(down)down.b.classList.remove('holding');down=null});
 document.addEventListener('pointerup',e=>{
  if(!down)return;const d=down;down=null;d.b.classList.remove('holding');
@@ -699,7 +737,7 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('[data-act]');if(b)act(b)}});
 document.addEventListener('change',e=>{
- if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
+ if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='tgKey'){if(v&&!v.startsWith('•')){S.tgKey=v;S.tgChat=null}else if(!v){S.tgKey='';S.tgChat=null}}else if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
  if(e.target.dataset.tel){S.tel[e.target.dataset.tel]=e.target.value.trim();save();toast('Guardado');return}
  if(e.target.dataset.trozo){const f=e.target.dataset.trozo,v=e.target.value;S.asig[f]=v;save();buildVozP();loadKeys();if(v){toast('«'+v+'» ya suena con su voz');stopAll();playSrc(src(f),()=>{})}else toast('Quitado');return}
  if(e.target.id==='lotein'&&e.target.files.length){loadLote(e.target.files[0]);return}
