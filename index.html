@@ -75,7 +75,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .fired{outline:6px solid var(--acc);outline-offset:-6px}
 .hint{color:var(--mut);font-size:15px;margin:14px 2px}
-.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sgf:empty{display:none}.sgfr{border-color:#1f6feb;white-space:normal;line-height:1.1;font-size:calc(17px*var(--z))}.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sg{min-height:calc(60px*var(--z));border:2px solid var(--acc);background:var(--card);border-radius:12px;font-weight:700;font-size:calc(20px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .kb{display:grid;gap:6px}
 .tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
@@ -173,10 +173,10 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div class="call" id="call"></div>
 <div class="toast" id="toast"></div>
 <div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
-<script src="iconos.js"></script>
-<script src="voz.js"></script>
-<script src="frases.js"></script>
-<script src="etiquetas.js"></script>
+<script src="iconos.js?v=1712"></script>
+<script src="voz.js?v=1712"></script>
+<script src="frases.js?v=1712"></script>
+<script src="etiquetas.js?v=1712"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -384,9 +384,9 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:10</p>`;return}
- if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}<button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button></div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
- if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:30</p>`;return}
+ if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
+ if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
@@ -405,21 +405,62 @@ function kbRows(){if(S.scan)return kbScanRows();const k=r=>[...r].map(x=>`<butto
  return `<div class="kr">${k(KR[0])}</div><div class="kr">${k(KR[1])}</div><div class="kr">${k(KR[2])}<button class="k act w3" data-act="bk">⌫</button></div>
  <div class="kr"><button class="k act w2" data-act="key" data-v="?">¿?</button><button class="k w3" data-act="key" data-v=" ">espacio</button><button class="k act w2" data-act="del">Borrar palabra</button><button class="k act w3" data-act="sendpick">📤 Enviar a…</button></div>`}
 function renderSugg(){const e=$('sugg');if(!e)return;e.innerHTML=suggest().map(w=>`<button class="sg" data-act="sg" data-v="${esc(w)}">${esc(w)}</button>`).join('');
+ const f2=$('frs2');if(f2)f2.innerHTML=suggestPhrases().slice(0,3).map(t=>`<button class="sg sgfr" data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('');
  const f=$('frs');if(f)f.innerHTML=suggestPhrases().map(t=>`<button class="tile k-gen fr" data-act="say" data-t="${esc(t)}">${img(t)}<span>${esc(t)}</span></button>`).join('')}
 function suggestPhrases(){
- const q=norm(msg);if(q.length<2)return [];const qw=q.split(' '),lastw=qw[qw.length-1];
+ const q=norm(msg);if(q.length<1)return [];const qw=q.split(' '),lastw=qw[qw.length-1];
  const sc=t=>{const n=norm(t);if(n===q)return 0;if(n.startsWith(q))return 100;const ws=n.split(' ');let m=0;
   qw.forEach((w,i)=>{if(ws.some(x=>i===qw.length-1?x.startsWith(w):(x===w||x.startsWith(w))))m++});
   return m===qw.length?10*m:0};
- return allPhrases().map(t=>[t,sc(t)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,4).map(x=>x[0]);
+ const usadas=new Set((S.his||[]).map(x=>typeof x==='string'?x:x.t));return [...new Set([...allPhrases(),...FRASES_GEN])].map(t=>[t,sc(t)+(usadas.has(t)?5:0)+(FRASES_GEN.includes(t)?0:2)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length).slice(0,4).map(x=>x[0]);
 }
+
+/* ---------- Escritura: frases elaboradas a partir de lo que escribe ---------- */
+const PLANT={
+ 'Quiero':['agua','comer','beber','dormir','descansar','ir al baño','ver la tele','escuchar música','salir a la terraza','salir al sol','hablar contigo','ir a la cama','sentarme en la silla','un café','un zumo','una manta','que vengas','que te quedes conmigo','estar solo un rato','que me rasques','que me peines','que me afeites','ducharme','cambiarme de ropa','ver fotos','ver el fútbol','llamar a la familia','que me leas algo','más','menos','otra cosa'],
+ 'No quiero':['comer','beber','dormir','salir','la tele','música','visitas ahora','que me toques','más','eso'],
+ 'Me duele':['la cabeza','la espalda','el cuello','la tripa','el pecho','la garganta','el brazo','la pierna','el pie','la mano','los ojos','la boca','el culo','todo','aquí','mucho','un poco'],
+ 'Me pica':['la cabeza','la espalda','la cara','la nariz','el brazo','la pierna','el pie','la oreja','el ojo','todo'],
+ 'Tengo':['sed','hambre','frío','calor','sueño','miedo','flemas','pis','ganas de ir al baño','la boca seca','los pies fríos','las manos frías','fiebre','náuseas','ganas de llorar','ganas de reír','una idea'],
+ 'Necesito':['ayuda','agua','la silla','ir al baño','que me cambies de postura','aspirar','la máscara','mi medicina','una manta','que me limpies','que me subas','que me bajes','descansar','que vengas','hablar','un pañuelo'],
+ 'Estoy':['bien','mal','cansado','muy cansado','contento','triste','nervioso','incómodo','aburrido','mejor','peor','agobiado','tranquilo','mareado','enfadado','harto','feliz'],
+ 'Llama a':PEOPLE,
+ 'Dile a':PEOPLE.map(p=>p+' que venga'),
+ '¿Dónde está':PEOPLE.map(p=>p+'?').concat(['mi móvil?','el mando?','la tablet?']),
+ '¿Cuándo viene':PEOPLE.map(p=>p+'?'),
+ 'Ponme':['la máscara','la almohada','la manta','música','la tele','las gafas','crema','en la silla','de lado','boca arriba'],
+ 'Quítame':['la máscara','la manta','las gafas','los calcetines','esto'],
+ 'Pon':['la tele','música','la radio','el fútbol','las noticias','la luz','la calefacción','el aire'],
+ 'Apaga':['la tele','la luz','la música','la radio','la calefacción','el aire'],
+ 'Sube':['el volumen','la cama','la persiana','la cabeza'],
+ 'Baja':['el volumen','la cama','la persiana','la luz'],
+ 'Abre':['la ventana','la puerta','la persiana'],
+ 'Cierra':['la ventana','la puerta','la persiana'],
+ 'Te quiero':['mucho','muchísimo'],
+ 'Gracias por':['todo','venir','cuidarme','estar aquí'],
+ '¿Qué':['hora es?','día es hoy?','hay de comer?','tal estás?','pasa?','has hecho hoy?','dicen las noticias?'],
+ '¿Cómo':['estás?','está la familia?','ha ido el día?','va el fútbol?'],
+ 'Me gusta':['mucho','esto','esta canción','verte','que vengas'],
+ 'No me gusta':['esto','eso','esta postura','la comida'],
+ 'Hace':['frío','calor','buen día'],
+ 'Ven':['aquí','un momento','por favor','a verme'],
+ 'Espera':['un momento','que estoy pensando','por favor'],
+ 'Más':['despacio','alto','bajo','fuerte','suave'],
+ 'Ayúdame':['a moverme','a toser','a beber','con esto'],
+ 'Cámbiame':['de postura','de lado','la ropa','el pañal'],
+ 'Échame':['agua','crema','colonia'],
+ 'Tráeme':['agua','el móvil','la tablet','las gafas','un pañuelo']
+};
+const FRASES_GEN=(()=>{const out=[];Object.entries(PLANT).forEach(([a,L])=>L.forEach(x=>out.push((a+' '+x).replace(/\s+/g,' '))));return out})();
+const BI0={};(()=>{const add=t=>{const ws=norm(t).split(' ');for(let i=1;i<ws.length;i++){const p=ws[i-1];BI0[p]=BI0[p]||{};BI0[p][ws[i]]=(BI0[p][ws[i]]||0)+1}};FRASES_GEN.forEach(add)})();
+const WORDS_GEN=[...new Set(FRASES_GEN.join(' ').toLowerCase().replace(/[¿?¡!.,]/g,'').split(/\s+/))];
 function suggest(){
  const m=msg.match(/([^\s¿?]*)$/),part=(m?m[1]:'').toLowerCase();
  const words=msg.toLowerCase().trim().split(/\s+/);const prev=part?words[words.length-2]:words[words.length-1];
- const score=w=>(S.learn[w]||0)*3+((S.bi[prev]||{})[w]||0)*8;
- let pool=[...new Set([...Object.keys(S.learn),...WORDS])];
+ const pn=prev?norm(prev):'';const score=w=>(S.learn[w]||0)*3+((S.bi[prev]||{})[w]||0)*8+((BI0[pn]||{})[norm(w)]||0)*2;
+ let pool=[...new Set([...Object.keys(S.learn),...WORDS,...WORDS_GEN])];
  if(part)pool=pool.filter(w=>w.toLowerCase().startsWith(part)&&w.toLowerCase()!==part);
- else if(!S.bi[prev])pool=['quiero','tengo','me','estoy','no','sí','llama','por favor','gracias'];
+ else if(!S.bi[prev]&&!BI0[pn])pool=['quiero','tengo','me','estoy','no','sí','llama','por favor','gracias'];
  const idx=w=>{const i=WORDS.indexOf(w);return i<0?999:i};
  return pool.sort((a,b)=>score(b)-score(a)||idx(a)-idx(b)).slice(0,3);
 }
