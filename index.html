@@ -61,7 +61,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .tile{position:relative;min-height:calc(150px*var(--z));border:3px solid transparent;border-radius:18px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;font-weight:700;font-size:calc(19px*var(--z));line-height:1.12;overflow:hidden}
 .tile img{width:calc(78px*var(--z));height:calc(78px*var(--z))}
 .tile.cat{min-height:calc(160px*var(--z));font-size:calc(22px*var(--z))}
-.homeg{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}.homeg .tile.cat{min-height:0;font-size:calc(26px*var(--z))}.homeg .tile.cat img{width:auto;height:55%;max-width:80%}
+.homeg{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}.homeg .kbtile{grid-column:span 2;flex-direction:row;gap:16px;background:#1f6feb;color:#fff;border-color:#1f6feb}.homeg .tile.kbtile img{height:70%;width:auto}.homeg .tile.cat{min-height:0;font-size:calc(26px*var(--z))}.homeg .tile.cat img{width:auto;height:55%;max-width:80%}
 .tile.cat img{width:calc(92px*var(--z));height:calc(92px*var(--z))}
 .tile.huge{min-height:calc(230px*var(--z));font-size:calc(40px*var(--z))}
 .tile.huge img{width:calc(130px*var(--z));height:calc(130px*var(--z))}
@@ -80,7 +80,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .kb{display:grid;gap:6px}
 .tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
 .kbs{display:grid;gap:8px}.kbs .kr{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.kbs .k{min-height:calc(66px*var(--z));font-size:calc(30px*var(--z));text-transform:uppercase}
-.kbs .kr.acts{grid-template-columns:repeat(5,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc}
+.kbs .kr.acts{grid-template-columns:repeat(5,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc;color:#111315}
 .frs{margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.frs:empty{display:none}.tile.fr{min-height:calc(84px*var(--z));flex-direction:row;justify-content:flex-start;text-align:left;font-size:calc(17px*var(--z));padding:8px}.tile.fr img{width:calc(44px*var(--z));height:calc(44px*var(--z));flex:none}
 .kr{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
 .k{min-height:calc(60px*var(--z));border:2px solid var(--line);background:var(--card);border-radius:10px;font-size:calc(24px*var(--z));font-weight:700;padding:0}
@@ -190,9 +190,9 @@ const CATS=[
 const MAS=['fav','his','voz','cfg']; // para el acompañante, fuera del inicio
 const NOHOME=['kb']; // ya está en la barra de abajo
 const BASE={
- nec:['Tengo sed','Tengo hambre','Quiero ir al baño','Necesito ir a la silla','Cámbiame de postura','Tengo flemas','Limpiar la saliva','Limpiar máscara','Limpiar la boca','Limpiar la cara','Limpiar los ojos','Antibiótico','Ponme la almohada','Súbeme a la silla','Quiero salir al sol','Tengo frío','Tengo calor','Quiero descansar','Súbeme la cama','Bájame la cama','Ponme la mascarilla','Quítame la mascarilla','Ráscame, por favor','Apaga la luz','Enciende la tele','Cambia de canal','Quiero salir','Cárgame el móvil','Abre la ventana'],
+ nec:['Tengo sed','Tengo hambre','Quiero ir al baño','Necesito ir a la silla','Cámbiame de postura','Tengo flemas','Limpiar la saliva','Limpiar máscara','Limpiar la boca','Limpiar la cara','Limpiar los ojos','Antibiótico','Ponme la almohada','Súbeme a la silla','Quiero salir al sol','Tengo frío','Tengo calor','Quiero descansar','Súbeme la cama','Bájame la cama','Ponme la mascarilla','Quítame la mascarilla','Ráscame, por favor','Apaga la luz','Enciende la tele','Cambia de canal','Quiero salir','Cárgame el móvil','Abre la ventana','Agárrame los huevos'],
  dol:['Me duele','Me cuesta respirar','Me duele la cabeza','Me duele la espalda','Me duelen las piernas','Me duelen los brazos','Me duele el cuello','Me duele la garganta','Me duele la tripa','Me pica','Tengo calambres','Estoy incómodo','Un poco de dolor','Bastante dolor','Mucho dolor','Llama al médico'],
- sino:['Sí','No','No sé','Quizá','Espera','Repite, por favor','Más despacio','Ya está','Gracias','Por favor','Otra vez','Para'],
+ sino:['Perfectus','No','No sé','Quizá','Espera','Repite, por favor','Más despacio','Ya está','Gracias','Por favor','Otra vez','Para'],
  emo:['Estoy bien','Estoy cansado','Estoy contento','Estoy triste','Tengo miedo','Estoy nervioso','Estoy aburrido','Estoy enfadado','Te quiero','Gracias por todo','Quiero estar solo','Quiero compañía','Me hace gracia','Estoy agobiado'],
  humor:['Iros a tomar por culo','Mamá, déjame en paz','¡Qué pesados sois!','Déjame, que estoy viendo la tele','No me hagas reír, que no puedo','Eso no te lo crees ni tú','Vaya careto traes hoy','¿Y tú quién eres?','Calla, que me duermes','Sigo siendo el más guapo','Ya te vale','Anda ya','Ni de coña','Tú flipas','A mí no me la das','Dejadme dormir, coño','Qué payaso eres'],
  per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero ver a mi familia','¿Quién viene hoy?','¿Cuándo vienes?','Quiero hablar contigo']};
@@ -384,15 +384,15 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 18:50</p>`;return}
- if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:10</p>`;return}
+ if(tab==='home'){m.innerHTML=`<div class="grid homeg">${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}<button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button></div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
  if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
  if(tab==='his'){m.innerHTML=head(c)+(S.his.length?`<div class="grid">${S.his.map(t=>tile(t,'k-gen','say')).join('')}</div>`:'<p class="hint">Aquí saldrán las últimas frases dichas.</p>');return}
  const list=items(tab).map(o=>{
-  let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Sí'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
+  let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Perfectus'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
   return tile(o.t,cls,edit?'rm':'say',`data-own="${o.own?1:''}" data-i="${o.i??''}"`)}).join('');
  m.innerHTML=head(c)+`<div class="grid"><button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>${tab==='per'&&S.tgChat&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
