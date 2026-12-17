@@ -173,10 +173,10 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div class="call" id="call"></div>
 <div class="toast" id="toast"></div>
 <div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
-<script src="iconos.js?v=1712"></script>
-<script src="voz.js?v=1712"></script>
-<script src="frases.js?v=1712"></script>
-<script src="etiquetas.js?v=1712"></script>
+<script src="iconos.js?v=1720"></script>
+<script src="voz.js?v=1720"></script>
+<script src="frases.js?v=1720"></script>
+<script src="etiquetas.js?v=1720"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -223,6 +223,8 @@ let vozKeys=new Set(VOZ_P.keys()),dbp=null,player=null;
 const db=()=>dbp||(dbp=new Promise((ok,ko)=>{try{const r=indexedDB.open('antonio-voz',1);r.onupgradeneeded=()=>r.result.createObjectStore('aud');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}));
 const tx=(m,f)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('aud',m),st=t.objectStore('aud');const r=f(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error)}));
 const loadKeys=()=>tx('readonly',st=>st.getAllKeys()).then(k=>{vozKeys=new Set([...VOZ_P.keys(),...(k||[])]);render()}).catch(()=>{vozKeys=new Set(VOZ_P.keys());render()});
+/* v6: borra una sola vez las frases escritas que se guardaron con la voz anterior (no toca grabaciones subidas) */
+(function(){try{if(localStorage.getItem('antonio-voz-ver')==='v6')return;tx('readwrite',st=>{const c=st.openCursor();c.onsuccess=()=>{const r=c.result;if(!r)return;const v=r.value;if(v&&!(typeof File!=='undefined'&&v instanceof File)&&/mpeg|mp3/.test(v.type||''))r.delete();r.continue()};return c}).then(()=>{localStorage.setItem('antonio-voz-ver','v6');loadKeys()}).catch(()=>{})}catch(e){}})();
 function stopAll(){try{speechSynthesis.cancel()}catch(e){}try{if(lowSrc){lowSrc.stop();lowSrc=null}}catch(e){}if(player){player.pause();if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);player=null}}
 function playSrc(u,fallback){ // con Web Audio si ya está desbloqueado: así suena aunque se elija con los ojos y no con un toque
  const html=()=>{player=new Audio(u);player.play().catch(fallback)};
@@ -237,7 +239,7 @@ function robot(t){
  try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=S.rate;speechSynthesis.speak(u)}catch(e){showBig(t)}
 }
 /* ---------- su voz también al escribir (ElevenLabs) con tope de caracteres ---------- */
-const EL_VOICE='34OWpHSE2pL2OQniRK9g';
+const EL_VOICE='HpYVECoNAJzokPbZ5I8O';
 const mes=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)};
 const usoMes=()=>S.elUso[mes()]||0;
 let elRemote=null;
@@ -256,7 +258,7 @@ async function elSay(t){
  try{
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);
   const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${EL_VOICE}?output_format=mp3_44100_64`,{method:'POST',signal:ctl.signal,headers:{'xi-api-key':S.elKey,'Content-Type':'application/json'},
-   body:JSON.stringify({text:txt,model_id:'eleven_multilingual_v2',language_code:'es',voice_settings:{stability:0.9,similarity_boost:1,style:0,use_speaker_boost:true}})});
+   body:JSON.stringify({text:txt,model_id:'eleven_multilingual_v2',language_code:'es',voice_settings:{stability:0.35,similarity_boost:0.95,style:0.3,use_speaker_boost:true}})});
   clearTimeout(to);
   if(!r.ok){if(r.status===401||r.status===429||r.status===402)toast('Su voz no disponible ahora: uso la del móvil');elCheck();return false}
   const b=await r.blob();S.elUso[mes()]=usoMes()+txt.length;save();if(elRemote)elRemote.used+=txt.length;
@@ -384,7 +386,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 20:50</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 17-dic 21:25 · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
