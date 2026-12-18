@@ -450,13 +450,15 @@ function dlogHTML(){const L=S.dolLog||[];if(!L.length)return '<p class="hint">Aq
 
 /* ---------- ocio: radio, música, vídeos y fotos ---------- */
 const RADIOS_DEF=`Cadena SER | https://playerservices.streamtheworld.com/api/livestream-redirect/CADENASER.mp3
-COPE | https://flucast-b02-01.flumotion.com/cope/net1.mp3
-Radio Nacional | https://rtvelivestream.rtve.es/rtvesec/rne/rne_r1_main.m3u8
-Onda Cero | https://atres-live.ondacero.es/live/ondacero/master.m3u8
+COPE | https://net1-cope-rrcast.flumotion.com/cope/net1-low.mp3
+Radio Nacional | https://dispatcher.rndfnk.com/crtve/rne1/mad/mp3/high
+Onda Cero | https://atres-live.ondacero.es/live/ondacero/bitrate_1.m3u8
+Radio Marca | https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOMARCA_NACIONAL_SC
 ♪ Cadena Dial | https://playerservices.streamtheworld.com/api/livestream-redirect/CADENADIAL.mp3
 ♪ LOS40 Classic | https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSIC.mp3
 ♪ Cadena 100 | https://cadena100-cope-rrcast.flumotion.com/cope/cadena100.mp3
-♪ Rock FM | https://rockfm-cope-rrcast.flumotion.com/cope/rockfm.mp3`;
+♪ Rock FM | https://rockfm-cope-rrcast.flumotion.com/cope/rockfm.mp3
+♪ Radio Clásica | https://dispatcher.rndfnk.com/crtve/rnerc/main/mp3/high`;
 const lineas=t=>String(t||'').split('\n').map(l=>{const i=l.indexOf('|');if(i<0)return null;const n=l.slice(0,i).trim(),u=l.slice(i+1).trim();return n&&/^https:\/\//.test(u)?{n:n.replace(/^♪\s*/,''),m:/^♪/.test(n),u}:null}).filter(Boolean);
 const radios=()=>lineas(S.radios==null?RADIOS_DEF:S.radios);
 let RADIO=null,radioN='',duckT=null;
