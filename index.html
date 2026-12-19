@@ -166,7 +166,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 .tile.on{outline:6px solid var(--ocib);outline-offset:-6px}
 #ocioBar{display:none;gap:6px;align-items:center;margin-top:8px;background:var(--ocib);color:#fff;border-radius:14px;padding:5px 5px 5px 12px;font-weight:800;font-size:calc(17px*var(--z))}
 #ocioBar.on{display:flex}#ocioBar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ocioBar button{min-height:calc(52px*var(--z));min-width:calc(56px*var(--z));border:0;border-radius:12px;background:#fff;color:#111;font-weight:800;padding:0 12px}
+#ocioBar button{min-height:calc(64px*var(--z));min-width:calc(64px*var(--z));font-size:calc(20px*var(--z));border:0;border-radius:12px;background:#fff;color:#111;font-weight:800;padding:0 12px}
 #fotos,#video{position:fixed;inset:0;z-index:22;background:#000;display:none;flex-direction:column}
 #fotos.on,#video.on{display:flex}
 #fotos img{flex:1;min-height:0;width:100%;object-fit:contain}
@@ -189,7 +189,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
       <button class="tb noscan" data-act="show"><img alt="" data-i="show">Grande</button>
     </div>
   </div>
-  <div id="ocioBar"><span id="ociotxt"></span><button data-act="ociovol" data-v="-1" aria-label="Bajar volumen">🔉</button><button data-act="ociovol" data-v="1" aria-label="Subir volumen">🔊</button><button data-act="ociostop">■ Parar</button></div>
+  <div id="ocioBar"><span id="ociotxt"></span><button data-act="ociovol" data-v="-1" aria-label="Bajar volumen">🔉</button><button data-act="ociovol" data-v="1" aria-label="Subir volumen">🔊</button><button data-act="ociostop" style="background:#111;color:#fff;border:3px solid #fff">■ Apagar radio</button></div>
 </div>
 <nav class="bar" aria-label="Botones principales">
   <button class="sos" data-act="sos" aria-label="Pedir ayuda"><img alt="" data-i="sos">AYUDA</button>
@@ -516,7 +516,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 18-dic · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 19-dic · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -814,16 +814,18 @@ function tourSteps(){
   hay&&T('Eliges a la persona, dices que sí, y le llega el mensaje.',()=>{hideCall();sendTxt=ej;sendBack='home';tab='send';render();return $('main').querySelector('.grid')}),
   T('Para volver al principio, elige Volver a Inicio.'+(S.gest==='blink'?' O cierra los ojos tres segundos.':''),()=>{hideCall();tab='nec';render();const e=$('main').querySelector('.volver');if(e)e.classList.add('scanon');return e}),
   T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
+  T('En Ocio puedes poner la radio. Para apagarla, elige el botón Apagar radio, arriba en rosa. Sale en todas las pantallas mientras suena.',()=>{tab='ocio';render();$('ociotxt').textContent='📻 '+(radioN||'Cadena SER');$('ocioBar').classList.add('on');return $('ocioBar').querySelector('[data-act=ociostop]')}),
   T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
 function tourStart(){stopAll();clearInterval(SC.timer);clearTimeout(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  TOUR={steps:tourSteps(),i:-1,t:null,anim:null,tab:tab};$('tour').classList.add('on');$('scanpad').classList.remove('on');tourGo(1)}
-function tourEnd(){if(!TOUR)return;clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
+function tourEnd(){if(!TOUR)return;if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent='📻 '+radioN;clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
  TOUR=null;$('tour').classList.remove('on');hideCall();document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));tab='home';render();window.scrollTo(0,0);scanApply()}
 function tourGo(d){if(!TOUR)return;const n=TOUR.i+d;if(n<0)return;if(n>=TOUR.steps.length)return tourEnd();
  clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
  document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));
+ if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent='📻 '+radioN;
  TOUR.i=n;const st=TOUR.steps[n];const el=st.fn();window.scrollTo(0,0);
  $('ttxt').textContent=st.t;$('tnum').textContent=(n+1)+' de '+TOUR.steps.length;
  document.querySelector('[data-tour=next]').textContent=n===TOUR.steps.length-1?'Terminar ✓':'Siguiente ▶';
