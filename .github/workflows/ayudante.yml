@@ -1,0 +1,28 @@
+name: Ayudante en Windows
+on:
+  push:
+    paths: ['ayudante/**', 'index.html', 'pruebas/windows/**', '.github/workflows/ayudante.yml']
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ${{ matrix.so }}
+    strategy:
+      fail-fast: false
+      matrix:
+        so: [windows-2022, windows-2025]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - shell: powershell
+        run: .\pruebas\windows\preparar.ps1
+      - run: node pruebas/windows/prueba.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ matrix.so }}
+          path: capturas
