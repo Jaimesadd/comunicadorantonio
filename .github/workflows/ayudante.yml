@@ -12,6 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         so: [windows-2022, windows-2025]
+        parte: ['1', '2']
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,8 +22,11 @@ jobs:
       - shell: powershell
         run: .\pruebas\windows\preparar.ps1
       - run: node pruebas/windows/prueba.mjs
+        env:
+          PARTE: ${{ matrix.parte }}
+          FOTOS: ${{ matrix.so == 'windows-2025' && '1' || '' }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: capturas-${{ matrix.so }}
+          name: capturas-${{ matrix.so }}-${{ matrix.parte }}
           path: capturas

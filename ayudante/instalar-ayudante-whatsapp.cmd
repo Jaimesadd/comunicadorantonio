@@ -234,7 +234,8 @@ function Leer-Cajas($h) {
                 if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pat)) { $t = $pat.Current.Value }
                 if (-not $t -and $e.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pat)) { $t = $pat.DocumentRange.GetText(5000) }
             } catch { continue }
-            $sal += @{ el = $e; texto = [string]$t }
+            $n = ''; try { $n = [string]$e.Current.Name } catch { }
+            $sal += @{ el = $e; texto = [string]$t; nombre = $n }
         }
     } catch { }
     return , $sal
@@ -253,12 +254,17 @@ function Pulsar-BotonEnviar($h) {
 function Pulsar-Intro($h, $caja) {
     # Intro solo si WhatsApp esta delante y el cursor esta en la casilla
     try {
-        if (-not [Ayu.Ven]::Activar($h)) { return $false }
-        $caja.el.SetFocus(); Start-Sleep -Milliseconds 150
-        if (-not (Esta-Delante $h) -or -not $caja.el.Current.HasKeyboardFocus) { return $false }
+        if (-not [Ayu.Ven]::Activar($h)) { Registrar 'Intro: WhatsApp no pasa delante'; return $false }
+        $foco = $false
+        for ($i = 0; $i -lt 12 -and -not $foco; $i++) {
+            if ($i % 4 -eq 0) { $caja.el.SetFocus() }
+            Start-Sleep -Milliseconds 150
+            $foco = $caja.el.Current.HasKeyboardFocus
+        }
+        if (-not (Esta-Delante $h) -or -not $foco) { Registrar "Intro: no se pulsa (delante=$(Esta-Delante $h) foco=$foco)"; return $false }
         [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
         return $true
-    } catch { return $false }
+    } catch { Registrar ('Intro: ' + $_.Exception.Message); return $false }
 }
 function Buscar-Problema($h) {
     try {
@@ -272,62 +278,78 @@ function Buscar-Problema($h) {
 }
 
 # ---------- enviar comprobando ----------
-function Enviar-Mensaje($t) {
-    $quiero = Limpiar-Texto $t.text
-    if (-not (Hay-Internet)) { return @('fallo', 'sin_internet') }
-    Poner-Trabajo $t.id 'abriendo'
-    Abrir-Enlace ('whatsapp://send?phone=' + $t.phone + '&text=' + [Uri]::EscapeDataString($t.text))
-    $fin = (Get-Date).AddSeconds($ESPERA_CHAT); $h = [IntPtr]::Zero; $caja = $null; $mezcla = $false; $vista = $false; $activada = $false; $vuelta = 0
+$script:Resto = ''   # texto de un envio que fallo y que puede seguir en alguna casilla
+function Abrir-Texto([string]$tel, [string]$texto, $fin) {
+    # abre el chat con el texto y espera a verlo en la casilla
+    $quiero = Limpiar-Texto $texto
+    Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($texto))
+    $h = [IntPtr]::Zero; $mezcla = $false; $vista = $false; $activada = $false; $vuelta = 0
     while ((Get-Date) -lt $fin) {
         $h = Ventana-WA
         if ($h -ne [IntPtr]::Zero) {
             if (-not $activada) { $activada = [Ayu.Ven]::Activar($h) }
-            $mezcla = $false
-            foreach ($c in (Leer-Cajas $h)) {
+            $mezcla = $false; $cajas = @(Leer-Cajas $h)
+            foreach ($c in $cajas) {
                 $vista = $true; $x = Limpiar-Texto $c.texto
-                if ($x -eq $quiero) { $caja = $c } elseif ($x -and $x.Contains($quiero)) { $mezcla = $true }
+                if ($x -eq $quiero) { return @{ h = $h; caja = $c; cajas = $cajas.Count } }
+                if ($x -and $x.Contains($quiero)) { $mezcla = $true }
             }
-            if ($caja) { break }
-            if (++$vuelta % 8 -eq 0) { $p = Buscar-Problema $h; if ($p) { return @('fallo', $p) } }
+            if (++$vuelta % 8 -eq 0) { $p = Buscar-Problema $h; if ($p) { return @{ motivo = $p } } }
         }
         Start-Sleep -Milliseconds 350
     }
-    if ($h -eq [IntPtr]::Zero) { return @('fallo', 'no_abre') }
-    if (-not $caja) {
-        $p = Buscar-Problema $h
-        if ($p) { return @('fallo', $p) }
-        if ($mezcla) { return @('fallo', 'borrador') }
-        if ($vista) { return @('fallo', 'chat_no_carga') }
-        return @('fallo', 'no_veo')
+    if ($h -eq [IntPtr]::Zero) { return @{ motivo = 'no_abre' } }
+    $p = Buscar-Problema $h
+    if ($p) { return @{ motivo = $p } }
+    if ($mezcla) { return @{ motivo = 'borrador' } }
+    if ($vista) { return @{ motivo = 'chat_no_carga' } }
+    return @{ motivo = 'no_veo' }
+}
+function Enviar-Mensaje($t) {
+    $quiero = Limpiar-Texto $t.text
+    if (-not (Hay-Internet)) { return @('fallo', 'sin_internet') }
+    Poner-Trabajo $t.id 'abriendo'
+    $fin = (Get-Date).AddSeconds($ESPERA_CHAT)
+    # Si ese mismo texto ya estaba en una casilla (de un envio que fallo, quiza a OTRA persona),
+    # primero se abre el chat bueno con una marca unica. Verla prueba que el chat ha cambiado.
+    $h = Ventana-WA; $viejo = $script:Resto -eq $quiero
+    if (-not $viejo -and $h -ne [IntPtr]::Zero) { $viejo = (Estado-Caja $h $quiero).estado -eq 'dentro' }
+    $script:Resto = $quiero
+    if ($viejo) {
+        $m = Abrir-Texto $t.phone ('(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')') $fin
+        if ($m.motivo) { return @('fallo', $m.motivo) }
     }
+    $a = Abrir-Texto $t.phone $t.text $fin
+    if ($a.motivo) { return @('fallo', $a.motivo) }
+    $h = $a.h
     Poner-Trabajo $t.id 'enviando'
     $pulsado = $false
     foreach ($modo in 'boton', 'intro', 'boton') {
         # solo se reintenta si el texto SIGUE en la casilla, o sea, si no ha salido
-        $e = Estado-Caja $h $quiero
-        if ($e.estado -eq 'fuera' -and $pulsado) { return @('enviado', '') }
+        $e = Estado-Caja $h $quiero $a
         if ($e.estado -ne 'dentro') { break }
         if ($modo -eq 'boton') { $ok = Pulsar-BotonEnviar $h } else { $ok = Pulsar-Intro $h $e.caja }
         if (-not $ok) { continue }
         $pulsado = $true
         $f2 = (Get-Date).AddSeconds($ESPERA_SALIDA)
-        do { Start-Sleep -Milliseconds 250; $e = Estado-Caja $h $quiero } while ($e.estado -ne 'fuera' -and (Get-Date) -lt $f2)
-        if ($e.estado -eq 'fuera') { return @('enviado', '') }
+        do { Start-Sleep -Milliseconds 250; $e = Estado-Caja $h $quiero $a } while ($e.estado -ne 'fuera' -and (Get-Date) -lt $f2)
+        if ($e.estado -eq 'fuera') { break }
     }
-    $e = Estado-Caja $h $quiero
-    if ($e.estado -eq 'dentro') { return @('fallo', 'no_sale') }
-    if ($e.estado -eq 'fuera' -and $pulsado) { return @('enviado', '') }
-    if ($pulsado) { return @('duda', '') }
-    return @('fallo', 'no_sale')
+    $e = Estado-Caja $h $quiero $a
+    if ($e.estado -eq 'fuera' -and $pulsado) { $script:Resto = ''; return @('enviado', '') }
+    if ($e.estado -eq 'dentro' -or -not $pulsado) { return @('fallo', 'no_sale') }
+    return @('duda', '')
 }
-function Estado-Caja($h, [string]$quiero) {
-    # dentro = el texto sigue sin salir; fuera = hay casilla y ya no lo tiene; nose = no se ve ninguna casilla
-    $hay = $false
-    foreach ($c in (Leer-Cajas $h)) {
-        $hay = $true; $x = Limpiar-Texto $c.texto
+function Estado-Caja($h, [string]$quiero, $antes = $null) {
+    # dentro = el texto sigue sin salir; fuera = la casilla del chat esta y ya no lo tiene; nose = no se ve esa casilla
+    $cajas = @(Leer-Cajas $h); $misma = $false
+    foreach ($c in $cajas) {
+        $x = Limpiar-Texto $c.texto
         if ($x -and $x.Contains($quiero)) { return @{ estado = 'dentro'; caja = $c } }
+        if ($antes -and $antes.caja.nombre -and $c.nombre -eq $antes.caja.nombre) { $misma = $true }
     }
-    if ($hay) { return @{ estado = 'fuera' } }
+    # no basta con ver otra casilla (la de buscar): tiene que seguir la del chat
+    if ($cajas.Count -and ($misma -or ($antes -and $cajas.Count -ge $antes.cajas))) { return @{ estado = 'fuera' } }
     return @{ estado = 'nose' }
 }
 
