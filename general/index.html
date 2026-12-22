@@ -175,6 +175,22 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 .ovbtns button{min-height:calc(84px*var(--z));border:0;border-radius:18px;font:inherit;font-weight:800;font-size:calc(26px*var(--z));background:#fff;color:#111}
 .ovbtns .cerrar{background:#c8102e;color:#fff}
 #sosinfo{display:block;font-size:clamp(18px,4vw,28px);margin:-14px 0 26px;font-weight:700}
+/* WhatsApp dentro del comunicador (22-dic) */
+#waBar{display:none;gap:6px;align-items:center;margin-top:8px;background:#128c7e;color:#fff;border-radius:14px;padding:5px 5px 5px 12px;font-weight:800;font-size:calc(17px*var(--z))}
+#waBar.on{display:flex}#waBar.mal{background:#b3261e}#waBar.bien{background:#1e7b34}
+#watxt{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#wabtns{display:flex;gap:6px;flex:none}
+#waBar button{min-height:calc(64px*var(--z));min-width:calc(64px*var(--z));font-size:calc(20px*var(--z));border:0;border-radius:12px;background:#fff;color:#111;font-weight:800;padding:0 16px}
+#wam{position:fixed;inset:0;z-index:19;background:var(--bg);display:none;flex-direction:column;gap:12px;padding:14px}
+#wam.on{display:flex}
+#wam h1{margin:0;font-size:calc(28px*var(--z));display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}#wam h1 small{font-size:calc(17px*var(--z));color:var(--mut);font-weight:400}
+#wamt{flex:1;min-height:0;overflow:auto;background:var(--card);border:4px solid #128c7e;border-radius:20px;padding:14px 20px;font-weight:700;line-height:1.2;white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(20px,3vw,34px)}
+#wamt.m{font-size:clamp(26px,4.4vw,52px)}#wamt.g{font-size:clamp(34px,6.5vw,84px)}#wamt p{margin:0 0 .5em}
+.wamb{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(210px*var(--z)),1fr));gap:10px}
+.wamb button{min-height:min(calc(116px*var(--z)),15vh);border-radius:18px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:calc(23px*var(--z));line-height:1.1;padding:4px 8px}
+.wamb .r{background:#25d366;border-color:#128c7e;color:#05371b}.wamb .s{background:var(--sos);border-color:var(--sos);color:#fff}.wamb .c{background:var(--ink);color:var(--bg);border-color:var(--ink)}.wamb .n{background:#ddd;color:#111;min-height:calc(150px*var(--z));font-size:calc(34px*var(--z))}
+#wam.espera .wamb{opacity:.45}#wam .av{margin:0;font-weight:700;color:var(--mut)}
+#wam.cd .wamb{order:1}#wam.cd #wamt{order:2;display:grid;place-items:center;text-align:center} /* «No enviar» arriba: abajo sigue la mirada que eligió la respuesta */
+@media(min-width:700px){.side{grid-template-columns:calc(78px*var(--z)) repeat(2,calc(76px*var(--z)))}}
 @media(prefers-reduced-motion:reduce){.cur::after,#alarm,.holding::after{animation:none}}
 </style>
 </head>
@@ -190,6 +206,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
     </div>
   </div>
   <div id="ocioBar"><span id="ociotxt"></span><button data-act="ociovol" data-v="-1" aria-label="Bajar volumen">🔉</button><button data-act="ociovol" data-v="1" aria-label="Subir volumen">🔊</button><button data-act="ociostop" style="background:#111;color:#fff;border:3px solid #fff">■ Apagar radio</button></div>
+  <div id="waBar"><span id="watxt" role="status"></span><span id="wabtns"></span></div>
 </div>
 <nav class="bar" aria-label="Botones principales">
   <button class="sos" data-act="sos" aria-label="Pedir ayuda"><img alt="" data-i="sos">AYUDA</button>
@@ -202,6 +219,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div class="over" id="confirm"><div><p id="cftxt"></p><div class="cfbtns"><button class="cfy" data-act="cfyes">✓ Sí, enviar</button><button class="cfn" data-act="cfno">✕ No</button></div></div></div>
 <div class="over" id="alarm"><div><p>¡NECESITO AYUDA!</p><small id="sosinfo"></small><button data-act="stopsos">Parar</button></div></div>
 <div class="call" id="call"></div>
+<div id="wam" role="dialog" aria-label="Mensaje de WhatsApp"></div>
 <div id="fotos"><img id="fotoimg" alt="Foto de la familia"><div class="ovbtns"><button data-act="foto" data-v="-1">◀ Anterior</button><button data-act="foto" data-v="1">Siguiente ▶</button><button class="cerrar" data-act="fotoclose">✕ Cerrar</button></div></div>
 <div id="video"><div class="ovbtns" style="grid-template-columns:1fr"><button class="cerrar" data-act="videoclose">✕ Cerrar el vídeo</button></div><iframe id="vidframe" title="Vídeo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
 <div class="toast" id="toast"></div>
@@ -233,7 +251,7 @@ const BASE={
  cui:['Cámbiame de postura','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Colócame la cabeza','Estírame las piernas','Muéveme los brazos','Necesito aspirar','Tengo flemas','Ajústame la mascarilla','Me hace daño la mascarilla','Se escapa aire de la mascarilla','Revisa el respirador','Me falta el aire','Tengo calor','Tengo frío','Tápame','Destápame','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ráscame la cabeza','Ráscame la nariz','Límpiame los ojos','Mójame los labios','Sécame el sudor','Ponme crema','Sube la persiana','Baja la persiana'],
  ocio:['Pon la tele','Pon el fútbol','Pon las noticias','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Léeme algo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara cuidador que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elVoice:'',nombre:'',people:null,elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elVoice:'',nombre:'',people:null,elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
@@ -349,7 +367,6 @@ let callT=null;
 function hideCall(){$('call').classList.remove('on');clearTimeout(callT)}
 let lastTxt='',pend=null;
 const waNum=p=>{const n=(S.tel[p]||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');return n.length===9?'34'+n:n}; // móviles españoles sin prefijo
-function waOpen(kind,p,txt){location.href=`antonio-wa://${kind}/?phone=${waNum(p)}${txt?'&text='+encodeURIComponent(txt):''}`} // lo recoge el ayudante de Windows
 const TG='https://api.telegram.org/bot';
 async function tgFind(){if(!S.tgKey)return toast('Primero pon la clave del bot');
  try{const r=await (await fetch(TG+S.tgKey+'/getUpdates')).json();if(!r.ok)return toast('La clave del bot no es válida');
@@ -369,8 +386,8 @@ function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall
 function sendTo(p,t){S.sendUse=S.sendUse||{};S.sendUse[p]=(S.sendUse[p]||0)+1;save();
  const fin=()=>{tab=sendBack;render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,150)};
  if(p==='Familia'){tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'));return fin()}
- toast('Enviando a '+p+'…');fin();
- if(S.waHelper)waOpen('send',p,t);else location.href=`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`}
+ fin();
+ if(S.waHelper)waEnviar(p,waNum(p),t);else location.href=`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`}
 function famCard(){const c=$('call');
  c.innerHTML=(lastTxt?`<button class="tg" data-act="tgsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="tg" data-act="tgsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000)}
@@ -398,11 +415,140 @@ function sayWord(w){
 }
 function setMsg(t){msg=t;$('msg').textContent=msg;if(tab==='kb')renderSugg()}
 
+/* ---------- WhatsApp: envío comprobado, leer y responder (con el ayudante de la tablet) ---------- */
+const WH='http://localhost:47813'; // el ayudante, en este mismo aparato
+const WA_RESP='Sí\nNo\nLuego te digo\nTe quiero\nGracias';
+const WA_POR={sin_internet:'no hay internet',numero:'ese número no tiene WhatsApp',sin_sesion:'WhatsApp no está conectado al móvil',no_abre:'WhatsApp no se abre',chat_no_carga:'el chat no ha cargado',borrador:'había otro texto a medias en ese chat',no_veo:'no puedo comprobar WhatsApp',no_sale:'WhatsApp no lo ha enviado',telefono:'el teléfono no es válido',error:'ha fallado el ayudante'};
+let waHay=null,waInfo={},waFallos=0,waSes='',waN=0,waSt=null,waStT=null,waMal=[],waTo=null,waConv=null,waLock=0,waPick=false,waCd=null,waCdT=null,waMute={},waChain=Promise.resolve(),waBtnPrev='';
+const waEspera=ms=>new Promise(r=>setTimeout(r,ms));
+async function wh(ruta,datos,ms){const c=new AbortController(),to=setTimeout(()=>c.abort(),ms||3000);
+ try{const r=await fetch(WH+ruta,Object.assign({signal:c.signal,cache:'no-store'},datos?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(datos)}:{}));return await r.json()}catch(e){return null}finally{clearTimeout(to)}}
+const waId=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
+const waRescan=()=>{if(S.scan&&!SCAN_PAUSA.includes(tab))setTimeout(scanReset,150)};
+function waBar(){ // una sola franja arriba: primero los fallos, luego el envío, la respuesta a medias, los mensajes sin leer y los avisos
+ const b=(a,l,v)=>`<button data-act="${a}"${v!=null?` data-v="${esc(v)}"`:''}>${l}</button>`;let c='',t='',h='';
+ const U=waSinLeer();
+ if(waMal.length){const x=waMal[0];c='mal';if(x.duda){t=`⚠ No sé si ha salido «${x.t}» para ${x.p}. Mira el chat antes de repetirlo.`;h=b('wavermal','Ver chat')+b('waok','✕')}else{t=`⚠ No se ha enviado «${x.t}» a ${x.p}: ${WA_POR[x.m]||'ha fallado'}.`;h=b('waretry','Reintentar')+b('waok','✕')}}
+ else if(waSt){c=waSt.ok?'bien':'';t=waSt.ok?`✓ Enviado a ${waSt.p}: «${waSt.t}»`:`Enviando a ${waSt.p}: «${waSt.t}»…`}
+ else if(waTo){t='Respondiendo a '+waTo.n;h=b('waenviar','✓ Enviar')+b('wadejar','✕')}
+ else if(U.length){const m=U[0],k=waClave(m);t=`💬 ${waNombre(m)}: ${m.x}`;h=b('waopen',U.length>1?`Leer (${U.length})`:'Leer',k)}
+ else if(S.waHelper&&S.waV2&&waHay===false&&!waMute.ay){c='mal';t='El ayudante de WhatsApp está parado: no llegan mensajes.';h=b('waarranca','Arrancar')+b('wamute','✕','ay')}
+ else if(S.waHelper&&waHay&&waInfo.whatsapp===false&&!waMute.wa){c='mal';t='WhatsApp está cerrado: no llegan mensajes.';h=b('waabrir','Abrir')+b('wamute','✕','wa')}
+ else if(S.waHelper&&waHay&&['denegado','error'].includes(waInfo.avisos)&&!waMute.av){c='mal';t='Falta un permiso de Windows para leer los mensajes (Ajustes).';h=b('wamute','✕','av')}
+ const e=$('waBar');e.className=c;e.classList.toggle('on',!!t);if($('watxt').textContent!==t)$('watxt').textContent=t;
+ if(waBtnPrev!==h){waBtnPrev=h;$('wabtns').innerHTML=h;if(tab==='home')requestAnimationFrame(fitHome);waRescan()}}
+/* enviar: el ayudante comprueba que ha salido; el mismo id nunca se envía dos veces */
+function waEnviar(p,tel,t){waChain=waChain.then(()=>waEnviar1(p,tel,t)).catch(()=>{});return waChain}
+async function waEnviar1(p,tel,t){
+ clearTimeout(waStT);waSt={p,t};waBar();const id=waId(),fin=(m,duda)=>{waSt=null;waMal.push({p,tel,t,m,duda});beep(300,350,0.16);waBar()};
+ let r=await wh('/enviar',{id,phone:tel,text:t});
+ if(r&&!r.ok)return fin('telefono');
+ let visto=!!r;if(!r)location.href=`antonio-wa://send/?phone=${tel}&text=${encodeURIComponent(t)}&id=${id}`; // ayudante parado: este enlace lo arranca con el mismo id
+ const t0=Date.now();
+ while(Date.now()-t0<(visto?100000:30000)){await waEspera(500);const q=await wh('/trabajo?id='+id);if(!q||!q.ok)continue;
+  if(q.estado==='desconocido'){if(visto)return fin('',true);continue}
+  visto=true;
+  if(q.estado==='enviado'){waSt={p,t,ok:1};beep(880,140,0.14);waBar();waStT=setTimeout(()=>{if(waSt&&waSt.ok){waSt=null;waBar()}},6000);return}
+  if(q.estado==='fallo')return fin(q.motivo);
+  if(q.estado==='duda')return fin('',true)}
+ fin('',true)}
+async function waChat(tel){const id=waId();if(!await wh('/chat',{id,phone:tel}))location.href=`antonio-wa://chat/?phone=${tel}&id=${id}`}
+/* mensajes recibidos */
+const waTel=p=>waNum(p).length>=9?waNum(p):'';
+const waSolo=t=>String(t).replace(/\D/g,'');
+function waQuien(de){ // solo si es seguro: nombre igual, mismo número o ya indicado por el acompañante
+ const n=norm(de),a=S.waN&&Object.prototype.hasOwnProperty.call(S.waN,n)?S.waN[n]:null;if(a&&PEOPLE.includes(a))return a;
+ if(/^\+?[\d\s()-]{9,}$/.test(de)){const d=waSolo(de);return PEOPLE.find(p=>waTel(p)&&waTel(p).slice(-9)===d.slice(-9))||null}
+ return PEOPLE.find(p=>norm(p)===n)||null}
+function waDest(m){ // a quién se responde: {n,tel,priv} o null si no se sabe
+ const p=waQuien(m.de);if(p)return {n:p,tel:waTel(p)};
+ if(/^\+?[\d\s()-]{9,}$/.test(m.de)){const d=waSolo(m.de);return {n:m.de,tel:d.length===9?'34'+d:d}}
+ const g=waGrupo(m),q=g&&waQuien(g);return q?{n:q,tel:waTel(q),priv:1}:null}
+function waGrupo(m){if(waQuien(m.de))return null;const g=m.x.match(/^([^:\n]{1,40}): /);return g?g[1].replace(/^~\s*/,''):null}
+const waNombre=m=>waQuien(m.de)||m.de;
+const waClave=m=>waNombre(m);
+const waMs=()=>S.waMsgs||[];
+const waSinLeer=()=>{const v=new Set();return waMs().filter(m=>!m.l&&!v.has(waClave(m))&&v.add(waClave(m)))}; // uno por persona, el más antiguo primero
+function waLibre(){return !document.hidden&&!TOUR&&!waSt&&!waMal.length&&!waTo&&!document.querySelector('#alarm.on,#confirm.on,#fotos.on,#video.on,#big.on,#calib.on,#call.on,#wam.on')&&!['kb','send','dolq','wam',...SCAN_PAUSA].includes(tab)}
+function waRecibe(L){const ya=new Set(S.waSeen||[]),pri=!S.waSeen,ah=Date.now();let nuevos=[];
+ L.forEach(m=>{if(ya.has(m.k))return;ya.add(m.k);if(pri&&ah-m.t>6e5)return;nuevos.push({k:m.k,de:String(m.de),x:String(m.texto),t:m.t})}); // la primera vez no saca mensajes viejos
+ S.waSeen=[...ya].slice(-300);if(nuevos.length)S.waMsgs=[...waMs(),...nuevos].slice(-60);
+ if(L.length||pri)save();if(!nuevos.length)return;
+ beep(660,120,0.14);setTimeout(()=>beep(880,160,0.14),170);if(tab==='wam')render();
+ if(waConv){if(!waCd){const y=$('wamt').scrollTop;waPinta();$('wamt').scrollTop=y;waRescan()}} // más de la misma persona, o el botón «Siguiente»
+ else{const f=nuevos.find(m=>ah-m.t<6e5);if(f&&waLibre())waAbre(waClave(f))}
+ if(S.waLee&&!document.querySelector('#alarm.on')&&!TOUR)nuevos.forEach(m=>waOir([m],nuevos[0]===m));
+ waBar()}
+async function waTick(){let ms=3000;
+ if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
+  if(r&&r.ok){waFallos=0;waHay=true;ms=1500;waInfo=r;waSes=r.sesion;waN=r.n;if(!S.waV2){S.waV2=1;save();if(tab==='cfg')render()}
+   if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;waRecibe(r.mensajes||[])}
+  else if(++waFallos>=3){waHay=false;ms=8000}
+  waBar()}
+ setTimeout(waTick,ms)}
+function waOir(L,corta=true){if(corta)stopAll();duck();let ant='';L.forEach(m=>{const g=waGrupo(m),q=waNombre(m),tx=m.x.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu,' ').replace(/https?:\/\/\S+/g,'un enlace').trim()||'un emoji';
+  if(q!==ant)robot(g?`En ${q}`:`${q} dice`);ant=q;(tx.match(/[^.!?\n]{1,160}(?:[.!?\n]+|\s|$)|\S{1,160}/g)||[tx]).forEach(x=>x.trim()&&robot(x.trim()))})} // a trozos: Chrome corta las frases muy largas
+function waAbre(k){hideCall();waConv=k;waPick=false;waPinta();waRescan()}
+function waLeidos(){const L=waMs().filter(m=>waClave(m)===waConv),n=L.filter(m=>!m.l);return n.length?n:L.slice(-4)}
+function waPinta(){const L=waLeidos(),m=L[L.length-1];if(!m)return waCierra();const e=$('wam'),d=waDest(m),g=waGrupo(m);
+ const largo=L.reduce((n,x)=>n+x.x.length,0),b=(a,l,v,c='')=>`<button class="${c}" data-act="${a}"${v!=null?` data-v="${esc(v)}"`:''}>${l}</button>`;
+ const otros=waSinLeer().filter(x=>waClave(x)!==waConv);let bt='',av='';
+ if(waCd)bt=b('wacancel','✕ No enviar',null,'n');
+ else if(waPick){av='¿Quién es? Se recuerda para siempre.';const n=norm(m.de);bt=[...PEOPLE].sort((x,y)=>n.startsWith(norm(y)+' ')-n.startsWith(norm(x)+' ')).map(p=>b('waes',esc(p),p)).join('')+b('wapick','Atrás',null,'c')}
+ else{if(d&&d.tel)bt=waRespuestas().map(t=>b('waresp',esc(t),t,'r')).join('')+b('waesc','⌨ Escribir',null,'r');
+  if(d&&!d.tel)av=`Para responder, falta el teléfono de ${d.n} en Ajustes.`;else if(d&&d.priv)av=`Es un grupo: la respuesta le llega solo a ${d.n}, en privado.`;else if(!d&&g)av='Es un grupo: aquí solo se puede leer.';else if(!d)bt+=b('wapick','👤 ¿Quién es?');
+  bt+=b('waoir','🔊 Oír');bt+=otros.length?b('wasig',`Siguiente (${otros.length})`,null,'c'):'';bt+=b('wacerrar','✕ Cerrar',null,'c')+b('sos','🆘 AYUDA',null,'s')}
+ const hr=t=>new Date(t).toLocaleString('es-ES',Date.now()-t>432e5?{weekday:'short',hour:'2-digit',minute:'2-digit'}:{hour:'2-digit',minute:'2-digit'});
+ e.innerHTML=`<h1>💬 ${esc(waNombre(m))} <small>${esc(hr(m.t))}</small></h1><div id="wamt" class="${largo<70?'g':largo<260?'m':''}">${waCd?`<p id="wacd"></p>`:L.map(x=>`<p>${esc(x.x)}</p>`).join('')}</div>${av?`<p class="av">${esc(av)}</p>`:''}<div class="wamb">${bt}</div>`;
+ e.classList.add('on');e.classList.toggle('cd',!!waCd);
+ const T=$('wamt');if(!waCd&&T.scrollHeight>T.clientHeight+4)e.querySelector('.wamb').insertAdjacentHTML('beforeend',b('wabaja','▼ Seguir leyendo'));
+ waLock=Date.now()+1200;e.classList.add('espera');clearTimeout(waPinta.t);waPinta.t=setTimeout(()=>e.classList.remove('espera'),1200); // un momento sin botones: que no se pulse sin querer al aparecer
+ if(waCd){waLock=0;e.classList.remove('espera');waCdTxt()}}
+const waRespuestas=()=>String(S.waResp==null?WA_RESP:S.waResp).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8);
+const waCdTxt=()=>{const x=$('wacd');if(x&&waCd)x.textContent=`Enviando «${waCd.t}» a ${waCd.d.n} en ${waCd.n}…`};
+function waMarca(k){waMs().forEach(m=>{if(waClave(m)===k)m.l=1});save()}
+function waCierra(){clearInterval(waCdT);waCd=null;if(waConv)waMarca(waConv);waConv=null;waPick=false;$('wam').classList.remove('on');if(tab==='wam')render();waBar();waRescan()}
+function waResponde(t){const L=waLeidos(),d=L.length&&waDest(L[L.length-1]);if(!d||!d.tel)return; // una mirada para responder y 4 segundos para echarse atrás
+ waCd={t,d,n:4};waPinta();waRescan();clearInterval(waCdT);waCdT=setInterval(()=>{if($('alarm').classList.contains('on')){clearInterval(waCdT);waCd=null;waPinta();return}
+  if(--waCd.n>0)return waCdTxt();const x=waCd;waCierra();waEnviar(x.d.n,x.d.tel,x.t)},1000)}
+function waAct(a,v){
+ if(['waresp','waesc','wapick','waes','wasig','wacerrar','waoir','wabaja'].includes(a)&&Date.now()<waLock)return;
+ if(a==='waopen')waAbre(v);
+ else if(a==='waresp')waResponde(v);
+ else if(a==='wacancel'){clearInterval(waCdT);waCd=null;waPinta();waRescan()}
+ else if(a==='waoir')waOir(waLeidos());
+ else if(a==='wabaja'){const T=$('wamt');if(T.scrollTop+T.clientHeight>=T.scrollHeight-4)T.scrollTop=0;else T.scrollTop+=T.clientHeight*.8}
+ else if(a==='wapick'){waPick=!waPick;waPinta();waRescan()}
+ else if(a==='waes'){const m=waLeidos().pop();S.waN=S.waN||{};S.waN[norm(m.de)]=v;save();waConv=v;waPick=false;waPinta();waRescan()}
+ else if(a==='wasig'){const o=waSinLeer().find(m=>waClave(m)!==waConv);waMarca(waConv);if(o)waAbre(waClave(o));else waCierra()}
+ else if(a==='wacerrar')waCierra();
+ else if(a==='waesc'){const d=waDest(waLeidos().pop());waCierra();waTo=d;if(msg)setMsg('');tab='kb';render();window.scrollTo(0,0);waBar();if(S.scan)scanApply()}
+ else if(a==='waenviar'){const t=msg.trim(),d=waTo;if(!t)return toast('Primero escribe la respuesta');confirmar({q:`¿Enviar «${t}» a ${d.n} por WhatsApp?`,go:()=>{learn(t);waTo=null;setMsg('');tab='home';render();window.scrollTo(0,0);waEnviar(d.n,d.tel,t);if(S.scan)scanApply()}})}
+ else if(a==='wadejar'){waTo=null;waBar()}
+ else if(a==='waretry'){const x=waMal.shift();waBar();if(x)waEnviar(x.p,x.tel,x.t)}
+ else if(a==='wavermal'){const x=waMal.shift();waBar();if(x)waChat(x.tel)}
+ else if(a==='waok'){waMal.shift();waBar()}
+ else if(a==='wamute'){waMute[v]=1;waBar()}
+ else if(a==='waarranca'){location.href='antonio-wa://abrir/';toast('Arrancando el ayudante…')}
+ else if(a==='waabrir'){wh('/abrir',{id:waId()});toast('Abriendo WhatsApp…')}
+ else if(a==='warespsave'){S.waResp=$('warespin').value;save();toast(waRespuestas().length+' respuestas guardadas')}
+ else if(a==='waolvida'){S.waN={};save();render();toast('Nombres olvidados')}
+ else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
+function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
+ return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
+function waCfg(){const e=!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+ const n=Object.entries(S.waN||{});
+ return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, y enseña aquí los mensajes que llegan. Hay que instalarlo una vez en la tablet.</small>${e?`<small style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small>`:''}</div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
+ <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="../ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
+ ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
+ <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}`:''}</div>`}
+
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 function sos(){
  if($('alarm').classList.contains('on'))return;
+ if(waCd){clearInterval(waCdT);waCd=null;waPinta()}
  hideCall();ocioPausa();$('alarm').classList.add('on');sosEnviado=false;sosT.forEach(clearTimeout);sosT=[];
  try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
  // sirena fuerte: sube y baja de tono
@@ -520,6 +666,7 @@ function render(){
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
+ if(tab==='wam'){m.innerHTML=waLista();return}
  if(tab==='dolq'){m.innerHTML=dolEscala();return}
  if(tab==='dlog'){m.innerHTML=head(c)+dlogHTML();return}
  if(['radio','mus','vid'].includes(tab)){const o=ocioLista(tab);m.innerHTML=`<div class="head"><h1>${img(o.n)}${esc(o.n)}</h1></div>`+o.h;return}
@@ -530,7 +677,7 @@ function render(){
   let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Sí'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
   return tile(o.t,cls,edit?'rm':'say',`data-own="${o.own?1:''}" data-i="${o.i??''}"`)}).join('');
  const volver=`<button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>`;
- m.innerHTML=(tab==='dol'&&!edit?`<div class="head"><h1>${img('dol')}Dolor · ¿dónde le duele?</h1></div>${dolMapa(volver)}<h2 class="sub">Otras frases de dolor</h2><div class="grid">`:head(c)+`<div class="grid">${volver}`)+`${tab==='ocio'&&!edit?ocioHTML():''}${tab==='per'&&S.tgChat&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
+ m.innerHTML=(tab==='dol'&&!edit?`<div class="head"><h1>${img('dol')}Dolor · ¿dónde le duele?</h1></div>${dolMapa(volver)}<h2 class="sub">Otras frases de dolor</h2><div class="grid">`:head(c)+`<div class="grid">${volver}`)+`${tab==='ocio'&&!edit?ocioHTML():''}${tab==='per'&&S.waHelper&&!edit?`<button class="tile k-per" data-act="tab" data-v="wam"><span style="font-size:calc(56px*var(--z));line-height:1.1">💬</span><span>Mensajes de WhatsApp</span></button>`:''}${tab==='per'&&S.tgChat&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
 const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
@@ -664,7 +811,7 @@ function cfgHTML(){
  <div class="row"><div style="width:100%"><b>Frases con inteligencia artificial (Claude)</b><small>Al escribir, propone frases nuevas pensadas para él. Necesita internet y una clave de la API de Anthropic (console.anthropic.com › API keys). Se guarda solo en este dispositivo. ${S.aiKey?'Clave puesta ✓':'Sin clave: usa solo las frases de la app.'}</small></div>
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
  ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.5 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-5','Opus 5.5'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
- <div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Solo si en este ordenador está instalado el ayudante. Así, al elegir una persona sale «Enviar WhatsApp» (pregunta antes y lo envía solo) y «Ver chat», y luego vuelve al comunicador sin tocar WhatsApp.</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}</div>
+ ${waCfg()}
  <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
  <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
@@ -691,11 +838,12 @@ function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Pr
 function act(b){
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
- if(a==='tab'){hideCall();if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
+ if(a.startsWith('wa')&&!['wasend','wachat'].includes(a))waAct(a,v);
+ else if(a==='tab'){hideCall();if(v!=='kb'&&waTo){waTo=null;waBar()}if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
  tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
- else if(a==='wasend'){const t=lastTxt;confirmar({q:`¿Enviar «${t}» a ${v} por WhatsApp?`,go:()=>{hideCall();toast('Enviando a '+v+'…');waOpen('send',v,t)}})}
- else if(a==='wachat'){hideCall();waOpen('chat',v)}
+ else if(a==='wasend'){const t=lastTxt;confirmar({q:`¿Enviar «${t}» a ${v} por WhatsApp?`,go:()=>{hideCall();waEnviar(v,waNum(v),t)}})}
+ else if(a==='wachat'){hideCall();waChat(waNum(v))}
  else if(a==='fam')famCard()
  else if(a==='tour')tourStart();
  else if(a==='sendpick'){const tt=t||msg.trim();if(!tt)return toast('Primero di o escribe algo');if(!t&&tab==='kb'&&tt!==lastTxt)learn(tt);hideCall();sendTxt=tt;sendBack=tab==='send'?'home':tab;tab='send';render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,120)}
@@ -756,14 +904,15 @@ function act(b){
 const SC={mode:'row',rows:[],ri:0,ii:0,loops:0,timer:null,last:0,steps:0,paused:false};
 const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
 function scanBuild(){
- const ov=['#alarm.on','#confirm.on','#fotos.on','#video.on','#big.on'].find(q=>document.querySelector(q));
- if(['#confirm.on','#fotos.on','#video.on'].includes(ov)){SC.rows=[...document.querySelectorAll(ov+' button')].map(b=>[b]);return}
+ const ov=['#alarm.on','#confirm.on','#wam.on','#fotos.on','#video.on','#big.on'].find(q=>document.querySelector(q));
+ if(['#confirm.on','#wam.on','#fotos.on','#video.on'].includes(ov)){SC.rows=[...document.querySelectorAll(ov+' button')].map(b=>[b]);return}
  if(ov){SC.rows=[[document.querySelector(ov+' button')||document.querySelector(ov)]];return}
  const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
  const call=[...document.querySelectorAll('#call.on [data-act], #call.on a')];if(call.length)rows.unshift(call);
  const ob=[...document.querySelectorAll('#ocioBar.on [data-act]')];if(ob.length)rows.unshift(ob);
+ const wb=[...document.querySelectorAll('#waBar.on [data-act]')];if(wb.length)rows.unshift(wb);
  if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
@@ -819,6 +968,7 @@ function tourSteps(){
   T('Para volver al principio, elige Volver a Inicio.'+(S.gest==='blink'?' O cierra los ojos tres segundos.':''),()=>{hideCall();tab='nec';render();const e=$('main').querySelector('.volver');if(e)e.classList.add('scanon');return e}),
   T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
   T('En Ocio puedes poner la radio. Para apagarla, elige el botón Apagar radio, arriba en rosa. Sale en todas las pantallas mientras suena.',()=>{tab='ocio';render();$('ociotxt').textContent='📻 '+(radioN||'Cadena SER');$('ocioBar').classList.add('on');return $('ocioBar').querySelector('[data-act=ociostop]')}),
+  S.waHelper&&T('Cuando te escriban por WhatsApp, verás el mensaje en grande. Puedes oírlo y responder con un botón.',()=>{tab='per';render();return $('main').querySelector('[data-v=wam]')}),
   T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
@@ -984,7 +1134,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
    if(!BL.ready&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
    const h=Math.min(1,(held-ms)/Math.max(500,HOME_MS-ms));camSt(h>0.15?'Inicio…':'Abre: elige',h);gestProg(1);
    if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);
-    hideCall();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
+    hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
   }
  }else{
   if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;BL.cool=now+700;camFlash();pick()}}
@@ -1037,7 +1187,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();
+applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();
 }
 </script>
 </body>
