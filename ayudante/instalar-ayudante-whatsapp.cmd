@@ -238,7 +238,7 @@ function Leer-Cajas($h) {
             $sal += @{ el = $e; texto = [string]$t; nombre = $n }
         }
     } catch { }
-    return , $sal
+    return $sal   # quien la usa la mete en @( )
 }
 function Pulsar-BotonEnviar($h) {
     try {
