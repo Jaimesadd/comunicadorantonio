@@ -435,6 +435,7 @@ function waBar(){ // una sola franja arriba: primero los fallos, luego el envío
  else if(S.waHelper&&S.waV2&&waHay===false&&!waMute.ay){c='mal';t='El ayudante de WhatsApp está parado: no llegan mensajes.';h=b('waarranca','Arrancar')+b('wamute','✕','ay')}
  else if(S.waHelper&&waHay&&waInfo.whatsapp===false&&!waMute.wa){c='mal';t='WhatsApp está cerrado: no llegan mensajes.';h=b('waabrir','Abrir')+b('wamute','✕','wa')}
  else if(S.waHelper&&waHay&&['denegado','error'].includes(waInfo.avisos)&&!waMute.av){c='mal';t='Falta un permiso de Windows para leer los mensajes (Ajustes).';h=b('wamute','✕','av')}
+ const we=$('waest');if(we)we.textContent=waEstado().replace(/&amp;/g,'&');
  const e=$('waBar');e.className=c;e.classList.toggle('on',!!t);if($('watxt').textContent!==t)$('watxt').textContent=t;
  if(waBtnPrev!==h){waBtnPrev=h;$('wabtns').innerHTML=h;if(tab==='home')requestAnimationFrame(fitHome);waRescan()}}
 /* enviar: el ayudante comprueba que ha salido; el mismo id nunca se envía dos veces */
@@ -536,9 +537,10 @@ function waAct(a,v){
  else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
-function waCfg(){const e=!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+function waCfg(){const e=waEstado();
  const n=Object.entries(S.waN||{});
- return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, y enseña aquí los mensajes que llegan. Hay que instalarlo una vez en la tablet.</small>${e?`<small style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small>`:''}</div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
+ return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, y enseña aquí los mensajes que llegan. Hay que instalarlo una vez en la tablet.</small><small id="waest" style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
  <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
  <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}`:''}</div>`}
@@ -670,7 +672,7 @@ function render(){
  if(tab==='dolq'){m.innerHTML=dolEscala();return}
  if(tab==='dlog'){m.innerHTML=head(c)+dlogHTML();return}
  if(['radio','mus','vid'].includes(tab)){const o=ocioLista(tab);m.innerHTML=`<div class="head"><h1>${img(o.n)}${esc(o.n)}</h1></div>`+o.h;return}
- if(tab==='cfg'){m.innerHTML=head(c)+cfgHTML();return}
+ if(tab==='cfg'){const d=m.querySelector('details.more'),ab=!!(d&&d.open);m.innerHTML=head(c)+cfgHTML();if(ab)m.querySelector('details.more').open=true;return} // que «Más ajustes» no se cierre al guardar algo
  if(tab==='voz'){m.innerHTML=head(c)+vozHTML();return}
  if(tab==='his'){m.innerHTML=head(c)+(S.his.length?`<div class="grid">${S.his.map(t=>tile(t,'k-gen','say')).join('')}</div>`:'<p class="hint">Aquí saldrán las últimas frases dichas.</p>');return}
  const list=items(tab).map(o=>{
