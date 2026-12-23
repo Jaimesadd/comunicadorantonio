@@ -228,6 +228,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <script src="voz.js?v=1812"></script>
 <script src="frases.js?v=1812"></script>
 <script src="etiquetas.js?v=1812"></script>
+<script src="panel.js?v=2312"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -257,7 +258,11 @@ if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='home',msg='',edit=false;
-const PEOPLE=['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Jaime'];
+const PER0=['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Jaime'];
+const PEOPLE=Array.isArray(S.per)&&S.per.length?S.per.slice():PER0.slice(); // S.per: solo si se cambian desde el panel
+const pIco=()=>PEOPLE.forEach(p=>{if(!IM[p])IM[p]=IM['Tonino']});pIco(); // persona nueva: dibujo de persona
+// los nombres salen de PEOPLE; Jaime ya tiene su botón «Llama a Jaime»
+const basePer=()=>[...PEOPLE.filter(p=>p!=='Jaime'),...BASE.per.filter(t=>!PER0.includes(t)&&(t!=='Llama a Jaime'||PEOPLE.includes('Jaime')))];
 const personOf=t=>{const n=norm(t);return PEOPLE.find(p=>{const q=norm(p);return n===q||n==='llama a '+q||n==='llama al '+q})};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -377,7 +382,7 @@ async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
  try{const r=await fetch(TG+S.tgKey+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgChat,text:'Antonio: '+txt})});
   const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
   return r.ok}catch(e){return false}}
-function confirmar(o){pend=o;$('cftxt').textContent=o.q;$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
+function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('.cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
 const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
 function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall();
@@ -545,6 +550,63 @@ function waCfg(){const e=waEstado();
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
  <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}`:''}</div>`}
 
+/* ---------- panel de administrador: recoge los cambios que Jaime hace desde su ordenador ----------
+   Si no hay internet o el panel falla, el comunicador sigue igual con lo último guardado en este aparato. */
+const PK='antonio.panel',PV='23-dic';
+let panUso=0,panSt='',panSha=null,panUlt='',panT=0,panOcup=false,panTO=null;
+const panLee=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
+const panCats=()=>CATS.filter(c=>BASE[c.id]).map(c=>({id:c.id,n:c.n,b:c.id==='per'?basePer().filter(t=>!PEOPLE.includes(t)):BASE[c.id]}));
+const lin=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function panEstado(){const l={per:PEOPLE.slice(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
+ Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});
+ return PANEL.limpio({l,tel:S.tel})}
+function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
+ const dif=k=>JSON.stringify(a.l[k]||[])!==JSON.stringify(n.l[k]||[]);
+ if(dif('per')&&n.l.per.length){S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
+ if(dif('fav'))S.fav=n.l.fav;
+ ['radios','musica','videos','waResp'].forEach(k=>{if(dif(k))S[k]=n.l[k].join('\n')});
+ Object.keys(BASE).forEach(c=>{if(dif('c:'+c))S.custom[c]=n.l['c:'+c];if(dif('h:'+c))S.hidden[c]=n.l['h:'+c]});
+ if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel}
+const panVacio=()=>!Object.values(S.tel).some(Boolean)&&!Object.values(S.custom).some(L=>L.length)&&!Object.values(S.hidden).some(L=>L.length)&&!S.musica&&!S.videos;
+// nunca cambiar los botones mientras los está usando: ni con algo abierto, ni dentro de una lista
+const panQuieto=()=>!document.querySelector('.over.on,#wam.on,#fotos.on,#video.on,#call.on')&&!TOUR&&!edit&&!waCd&&!waTo&&(['home','kb','mas','his'].includes(tab)||Date.now()-panUso>300000)&&tab!=='cfg'&&tab!=='voz';
+const panPinta=()=>{if(!['home','kb','mas','his'].includes(tab)){render();waRescan()}}; // en Inicio no cambia nada: mejor no mover los botones que mira
+async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!navigator.onLine)return;panOcup=true;
+ try{
+  if(S.panRev==null){ // primera vez, o se borraron los datos de este aparato: recuperar la última copia
+   if(panVacio()){const L=await PANEL.aparatos(c);const o=L.find(x=>x.id===c.id)||L.sort((x,y)=>(y.n===c.n)-(x.n===c.n)||y.t-x.t)[0];
+    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel});S.panRev=o.rev||0;save();panPinta()}}
+   if(S.panRev==null){S.panRev=0;save()}}
+  const aj=await PANEL.leer(c,'ajustes.json');const P=PANEL.pendientes(aj&&aj.d,S.panRev);
+  if(P.length){if(!panQuieto()){panSt='Hay cambios esperando: se aplicarán al volver a Inicio';return}
+   const a=panEstado();let n=a;P.forEach(x=>{n=PANEL.aplicar(n,x.ops);
+    x.ops.filter(o=>PANEL.vale(o)&&o[1]==='per').forEach(o=>{const v=o[0]==='='?o[3]:null; // nombres de WhatsApp ya reconocidos
+     if(o[0]!=='+')Object.keys(S.waN||{}).forEach(k=>{if(S.waN[k]===o[2]){if(v)S.waN[k]=v;else delete S.waN[k]}})})});
+   panPon(a,n);S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
+  const st=panEstado(),h=JSON.stringify([st,S.panRev]);
+  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,rev:S.panRev,st,cats:panCats()};
+   if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
+   try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
+   panUlt=h;panT=Date.now()}
+  panSt='✓ Conectado. Última comprobación: '+hora()}
+ catch(e){panSt=e.estado===401||e.estado===403||e.estado===404?'⚠ La llave ya no vale: hay que conectar otra vez desde el panel. Lo guardado aquí sigue funcionando.':'Sin conexión con el panel. Lo guardado aquí sigue funcionando.'}
+ finally{panOcup=false;const e=$('panest');if(e)e.textContent=panSt;clearTimeout(panTO);panTO=setTimeout(panTick,60000)}}
+function panEnlace(t){const c=window.PANEL&&PANEL.descifra(t);if(!c)return toast('Ese enlace no es del panel');
+ const v=panLee();if(v&&v.r===c.r&&v.t===c.t){toast('Este aparato ya está conectado al panel');return panTick()}
+ confirmar({q:'¿Conectar este aparato con el panel de administrador?',si:'✓ Sí, conectar',go:async()=>{
+  toast('Conectando…');try{await PANEL.comprobar(c)}catch(e){return toast(e.estado===0?'Sin internet: prueba otra vez':'No se ha podido conectar: '+e.message)}
+  const u=navigator.userAgent,n=/Windows/.test(u)?'Tablet Windows':/iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':'Otro aparato';
+  const mismo=v&&v.r===c.r; // llave nueva para el mismo almacén: sigue siendo el mismo aparato
+  try{localStorage.setItem(PK,JSON.stringify({...c,id:mismo?v.id:waId(),n:mismo?v.n:n,alta:mismo?v.alta:Date.now()}))}catch(e){return toast('No se ha podido guardar')}
+  if(!mismo){delete S.panRev;save()}panSha=null;panUlt='';toast('✓ Conectado al panel');if(tab==='cfg')render();panTick()}})}
+function panQuitar(){localStorage.removeItem(PK);delete S.panRev;save();panSt='';panSha=null;panUlt='';render();toast('Desconectado del panel')}
+function panCfg(){const c=panLee();
+ return `<div class="row"><div style="width:100%"><b>Panel de administrador</b><small>Para cambiar teléfonos, personas, frases y enlaces desde otro ordenador. Se conecta una sola vez con el enlace que da el panel.</small><small id="panest" style="color:var(--ink);font-weight:700;margin-top:6px">${c?esc(panSt||'Conectado. Comprobando…'):'Sin conectar.'}</small></div>
+ ${c?'<div class="seg"><button data-act="panoff">Desconectar</button></div>':'<label class="tel"><span>Enlace</span><input type="text" autocomplete="off" id="panin" placeholder="Pega aquí el enlace del panel"></label><div class="seg"><button data-act="pansave">Conectar</button></div>'}</div>`}
+function panHash(){if(!/panel=/.test(location.hash))return;const h=location.hash;history.replaceState(null,'',location.pathname+location.search);panEnlace(h)} // que la llave no se quede en la barra
+function panArranca(){addEventListener('hashchange',panHash);addEventListener('online',()=>setTimeout(panTick,2000));addEventListener('storage',e=>{if(e.key===PK){panSha=null;panUlt='';panTick()}});
+ panHash();panTO=setTimeout(panTick,4000);setInterval(()=>{if(!panOcup&&/esper/i.test(panSt)&&panQuieto())panTick()},5000)}
+
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
@@ -652,7 +714,7 @@ function ocioCfg(){return `<div class="row"><div style="width:100%"><b>Ocio: rad
  <div class="seg" style="margin-top:8px"><label class="file">Añadir fotos<input type="file" id="fotosin" accept="image/*" multiple></label><button data-act="fotosdel">Borrar todas las fotos</button></div></div></div>`}
 
 /* ---------- pantallas ---------- */
-function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[];return [...(BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own]}
+function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[];return [...(id==='per'?basePer():BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own]}
 function tile(t,cls,act,extra=''){
  return `<button class="tile ${cls}" data-act="${act}" data-t="${esc(t)}" ${extra}>${vozKeys.has(norm(t))?`<span class="mic" aria-label="con su voz">${img('voz')}</span>`:''}${img(t)}<span>${esc(t)}</span>${edit&&act==='rm'?'<span class="x" aria-hidden="true">✕</span>':''}</button>`;
 }
@@ -664,7 +726,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 22-dic · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 23-dic · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -764,7 +826,7 @@ function suggest(){ // aprende las palabras que más usa y cuáles suele poner d
  const words=msg.toLowerCase().replace(/[¿?¡!.,]/g,' ').trim().split(/\s+/).filter(Boolean);const prev=part?words[words.length-2]:words[words.length-1];const prev2=part?words[words.length-3]:words[words.length-2];
  const pn=prev?norm(prev):'';const tri=(S.tri||{})[prev2+' '+prev]||{},now=Date.now(),LT=S.lt||{};
  const score=w=>(S.learn[w]||0)*3+((S.bi[prev]||{})[w]||0)*8+(tri[w]||0)*14+((BI0[pn]||{})[norm(w)]||0)*2+(LT[w]&&now-LT[w]<7*864e5?4:0);
- let pool=[...new Set([...Object.keys(S.learn),...WORDS,...WORDS_GEN])];
+ let pool=[...new Set([...Object.keys(S.learn),...PEOPLE,...WORDS,...WORDS_GEN])];
  if(part)pool=pool.filter(w=>norm(w).startsWith(pn0)&&w.toLowerCase()!==part); // sin tildes: «rapi» también encuentra «rápido»
  else if(!S.bi[prev]&&!BI0[pn]&&!Object.keys(tri).length)pool=[...new Set(['quiero','tengo','me','estoy','no','sí','llama','por favor','gracias',...Object.keys(S.learn).sort((a,b)=>S.learn[b]-S.learn[a]).slice(0,6)])];
  else pool=pool.filter(w=>score(w)>0);
@@ -813,9 +875,10 @@ function cfgHTML(){
  <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
  <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
- <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan solo en este dispositivo.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
+ <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  ${ocioCfg()}
+ ${panCfg()}
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
  <div class="row"><div><b>Alto contraste</b><small>Negro y amarillo</small></div>${seg('hc',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
@@ -827,13 +890,14 @@ function cfgHTML(){
  <div class="row"><div><b>Modo editar frases</b><small>Para quitar frases</small></div>${seg('edit',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Probar voz del móvil</b><small>${voice?esc(voice.name):'Buscando voz en español…'}</small></div><div class="seg"><button data-act="test">▶</button></div></div>
  </details>
- <p class="hint">Todo se guarda en este móvil. Si se borran los datos del navegador, se pierden favoritas y asignaciones.</p></div>`;
+ <p class="hint">Todo se guarda en este aparato. Si se borran los datos del navegador, ${panLee()?'los teléfonos, las personas, las frases y los enlaces se recuperan conectando otra vez el panel; lo demás se pierde':'se pierden los teléfonos, las frases añadidas y los ajustes'}.</p></div>`;
 }
 function applyCfg(){document.body.classList.toggle('gaze',!!S.gaze);const r=document.documentElement;r.style.setProperty('--z',S.z);r.classList.toggle('hc',!!S.hc);r.style.setProperty('--hold',(S.hold||1)+'ms')}
 function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{$('main').insertAdjacentHTML('beforeend','<textarea style="width:100%;height:220px;font-size:16px;margin-top:12px">'+esc(txt)+'</textarea>');toast('Cópialo de abajo')})}
 
 /* ---------- acciones ---------- */
 function act(b){
+ panUso=Date.now();
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a.startsWith('wa')&&!['wasend','wachat'].includes(a))waAct(a,v);
@@ -849,6 +913,8 @@ function act(b){
  else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
  else if(a==='cfyes'){$('confirm').classList.remove('on');const o=pend;pend=null;if(o)o.go()}
  else if(a==='cfno'){$('confirm').classList.remove('on');pend=null}
+ else if(a==='pansave')panEnlace(($('panin')||{}).value||'')
+ else if(a==='panoff'){if(b.dataset.sure)panQuitar();else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Desconectar'},3000)}}
  else if(a==='tgfind')tgFind()
  else if(a==='tgtest')tgSend('Prueba del comunicador ✓').then(ok=>toast(ok?'✓ Prueba enviada':'No se pudo: revisa la clave y el grupo'))
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
@@ -859,7 +925,7 @@ function act(b){
  else if(a==='copylote')copy(lote(loteSel).map(x=>(/[?]$/.test(x)?x:x.replace(/[.!¡]+$/,'')+'.')+' <break time="2.0s" />').join('\n'),'Texto del lote copiado');
  else if(a==='telpaste'){const txt=($('telpaste')||{}).value||'';let ok=[],bad=[];
   txt.split(/\n/).forEach(l=>{const m=l.match(/^\s*([^:=\-–\d]+?)\s*[:=\-–]?\s*(\+?[\d][\d\s.]{5,})\s*$/);if(!m){if(l.trim())bad.push(l.trim());return}
-   const n=norm(m[1]);const p=PEOPLE.find(x=>{const q=norm(x);return q===n||q+'s'===n||q+'es'===n||n.startsWith(q)});
+   const n=norm(m[1]);const p=PEOPLE.find(x=>norm(x)===n)||PEOPLE.find(x=>{const q=norm(x);return q+'s'===n||q+'es'===n||n.startsWith(q+' ')}); // «Anabel» no es «Ana»
    if(p){S.tel[p]=m[2].trim();ok.push(p)}else bad.push(m[1].trim())});
   save();render();toast(ok.length+' números guardados'+(bad.length?' · No reconocidos: '+bad.join(', '):''))}
  else if(a==='test')robot('Hola, soy Antonio');
@@ -1185,7 +1251,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();
+applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();panArranca();
 }
 </script>
 </body>

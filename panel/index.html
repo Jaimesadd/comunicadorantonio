@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Panel del comunicador</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f6f8,#14171c);--card:light-dark(#fff,#1e232b);--ink:light-dark(#1a1f27,#eceff4);--mut:light-dark(#5b6573,#a3adbb);--line:light-dark(#d9dee6,#343c48);--az:light-dark(#0b5bd3,#6ea8ff);--rojo:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1e7b34,#6fd388);--av:light-dark(#fff4d6,#3b3117)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:110px}
+main,header{max-width:860px;margin:0 auto;padding:0 20px}header{padding-top:26px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:26px 0 4px}p{margin:6px 0 12px}small,.mut{color:var(--mut)}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer}button:hover{border-color:var(--az)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--az);outline-offset:1px}
+.pri{background:var(--az);border-color:var(--az);color:light-dark(#fff,#0b1220);font-weight:650}button:disabled{opacity:.5;cursor:default}
+.sin{border-color:transparent;background:none;color:var(--az);padding:8px 10px}.quita{color:var(--rojo)}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 11px;min-width:0}
+input[aria-invalid=true]{border-color:var(--rojo)}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:18px}
+nav button{border:0;background:none;border-radius:0;padding:10px 14px;border-bottom:3px solid transparent}nav [aria-selected=true]{border-color:var(--az);font-weight:650}
+.fila{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fila>.x{flex:1;min-width:0;overflow-wrap:anywhere}.fila .tel{width:190px}.fila.off .x{text-decoration:line-through;color:var(--mut)}
+.nuevo{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}.nuevo input{flex:1 1 200px}
+.est{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.est b{display:block}.est>div{flex:1 1 320px}
+.av{background:var(--av)}.ok{color:var(--ok)}.mal{color:var(--rojo);min-height:1.4em}
+.pie{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px}.pie>div{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pie span{flex:1}
+ol{padding-left:22px}ol li{margin:0 0 20px}li input{width:100%;margin-top:6px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);max-width:640px;width:calc(100% - 32px);padding:22px}dialog::backdrop{background:rgb(0 0 0/.5)}
+dialog ul{max-height:45vh;overflow:auto;padding-left:20px}dialog iframe{width:100%;aspect-ratio:16/9;border:0;background:#000;border-radius:8px}.bot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+a{color:var(--az)}
+@media(max-width:560px){.fila{flex-wrap:wrap}.fila>.x{flex-basis:100%}.fila .tel{flex:1}}
+</style>
+</head>
+<body>
+<header><h1>Panel del comunicador</h1><div id="est"></div></header>
+<main id="m"></main>
+<div class="pie" id="pie" hidden><div><span id="pietxt" role="status"></span><button data-a="deshacer">Deshacer lo último</button><button class="pri" data-a="revisar">Revisar y enviar</button></div></div>
+<dialog id="d"></dialog>
+<script src="../panel.js?v=2312"></script>
+<script>
+{
+const P=window.PANEL,$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K='antonio.panel.admin',KB='antonio.panel.borrador',KD='antonio.panel.aparato',ALM='antonio-ajustes';
+const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},pon=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let C=lee(K,null),B=lee(KB,[]),AJ=null,DEV=[],dev=null,base=null,tab='per',cat='nec',fallo='',sel=lee(KD,''),cargado=false,enviando=false;
+const ver=()=>P.aplicar(base,B);
+const hace=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'ahora mismo':m<60?`hace ${m} minutos`:m<2880?`hace ${Math.round(m/60)} ${Math.round(m/60)===1?'hora':'horas'}`:`hace ${Math.round(m/1440)} días`};
+const motivo=e=>e.estado===0?'No hay conexión con GitHub. Comprueba tu internet.':e.estado===401?'La llave no es válida o ha caducado.':e.estado===403?'La llave no tiene permiso para escribir en el almacén, o GitHub pide esperar unos minutos.':e.estado>0&&e.estado!==404?'GitHub ha respondido con un error ('+e.estado+'). Prueba otra vez.':e.message;
+async function cargar(){if(!C)return;try{const a=await P.leer(C,'ajustes.json'),L=await P.aparatos(C);AJ=a;DEV=L.sort((x,y)=>y.t-x.t);dev=DEV.find(x=>x.id===sel)||DEV.find(x=>x.n==='Tablet Windows')||DEV[0]||null;base=dev?P.aplicar(dev.st,P.pendientes(a&&a.d,dev.rev).flatMap(x=>x.ops)):null;fallo='';cargado=true}catch(e){fallo=motivo(e)}}
+/* ---------- pantallas ---------- */
+const TABS=[['per','Personas y teléfonos'],['fr','Frases'],['yt','YouTube y radio'],['wa','Respuestas de WhatsApp'],['con','Conexión']];
+function pinta(){pintaEst();pintaPie();const m=$('m');
+ if(!C)return m.innerHTML=alta();
+ if(!cargado&&!fallo)return m.innerHTML='';
+ if(!dev&&tab!=='con')tab='con';
+ m.innerHTML=`<nav role="tablist">${TABS.filter(t=>dev||t[0]==='con').map(([k,n])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</nav>`+({per:personas,fr:frases,yt:enlaces,wa:respuestas,con:conexion}[tab])()}
+function pintaEst(){const e=$('est');if(!C)return e.innerHTML='<p class="mut">Cambia desde aquí los teléfonos, las personas, las frases y los enlaces de Antonio.</p>';
+ if(fallo)return e.innerHTML=`<div class="est av"><div><b>⚠ ${esc(fallo)}</b><small>Lo que hayas escrito aquí no se pierde. El comunicador de Antonio sigue funcionando.</small></div><button data-a="recargar">Probar otra vez</button></div>`;
+ if(!cargado)return e.innerHTML='<div class="est"><div>Conectando…</div></div>';
+ if(!dev)return e.innerHTML='<div class="est av"><div><b>Falta conectar la tablet</b><small>Copia el enlace de abajo y ábrelo una vez en la tablet de Antonio.</small></div></div>';
+ const n=P.pendientes(AJ&&AJ.d,dev.rev).length,viejo=Date.now()-dev.t>4*36e5;
+ e.innerHTML=`<div class="est${n?' av':''}"><div>${n?`<b>⏳ Enviado. ${esc(dev.n)}: aún no lo ha recogido</b><small>Lo recogerá sola cuando tenga internet y Antonio no la esté usando. Puedes cerrar esta página.</small>`:`<b class="ok">✓ ${esc(dev.n)}: tiene todo lo que has enviado</b>`}<small>Última señal: ${hace(dev.t)}${viejo?'. Puede estar apagada, sin internet o con el comunicador cerrado':''}. Versión ${esc(dev.ver||'?')}.</small></div>${DEV.length>1?`<label><small>Aparato</small> <select id="sel">${DEV.map(x=>`<option value="${esc(x.id)}" ${x===dev?'selected':''}>${esc(x.n)}, ${hace(x.t)}</option>`).join('')}</select></label>`:''}</div>${DEV.length>1?'<small>Los cambios llegan a todos los aparatos conectados. Aquí ves lo que tiene el elegido.</small>':''}`}
+function pintaPie(){$('pie').hidden=!B.length||!dev;$('pietxt').textContent=B.length===1?'1 cambio sin enviar':B.length+' cambios sin enviar'}
+function alta(){return `<h2>Primera vez</h2><p>Son tres pasos y se hacen una sola vez. Los teléfonos se guardan en un almacén privado de tu cuenta de GitHub, no en la página pública.</p><ol>
+<li><b>Crea el almacén privado.</b><br>Abre <a target="_blank" rel="noopener" href="https://github.com/new?name=${ALM}&visibility=private">esta página de GitHub</a>, comprueba que pone «Private» y pulsa «Create repository».</li>
+<li><b>Crea la llave.</b><br>Abre <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Comunicador+Antonio&contents=write&expires_in=none">esta otra página</a>. En «Repository access» elige «Only select repositories» y marca solo <b>${ALM}</b>. Comprueba que en «Expiration» pone «No expiration», pulsa «Generate token» y copia la llave. No se la envíes a nadie.</li>
+<li><b>Pégala aquí.</b><label><input id="llave" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Llave"></label>
+<label style="display:block;margin-top:10px"><small>Almacén</small><input id="repo" autocomplete="off" value="Jaimesadd/${ALM}"></label></li></ol>
+<p class="mal" id="er" role="alert"></p><button class="pri" data-a="entrar">Entrar</button>`}
+function personas(){const s=ver();return `<h2>Personas y teléfonos</h2><p class="mut">Cada persona tiene su botón en «Personas». Con teléfono, Antonio puede llamarla y escribirle por WhatsApp.</p>
+${s.l.per.map(p=>`<div class="fila"><div class="x">${esc(p)}</div><input class="tel" type="tel" data-tel="${esc(p)}" value="${esc(s.tel[p]||'')}" placeholder="Sin teléfono" aria-label="Teléfono de ${esc(p)}"><button class="sin" data-a="cambiar" data-k="per" data-v="${esc(p)}">Cambiar nombre</button><button class="sin quita" data-a="quitar" data-k="per" data-v="${esc(p)}">Quitar</button></div>`).join('')}
+<form class="nuevo" data-k="per"><input name="x" maxlength="40" placeholder="Nombre" aria-label="Nombre de la persona nueva"><input name="tel" type="tel" placeholder="Teléfono (se puede dejar vacío)" aria-label="Teléfono de la persona nueva"><button>Añadir persona</button></form><p class="mal" id="er" role="alert"></p>`}
+const fila=(k,x,t)=>`<div class="fila"><div class="x">${t||esc(x)}</div><button class="sin" data-a="cambiar" data-k="${k}" data-v="${esc(x)}">Cambiar</button><button class="sin quita" data-a="quitar" data-k="${k}" data-v="${esc(x)}">Quitar</button></div>`;
+function frases(){const s=ver(),cs=[...(dev.cats||[]).filter(c=>c&&Array.isArray(c.b)),{id:'fav',n:'Favoritas',b:[]}];const c=cs.find(x=>x.id===cat)||cs[0];cat=c.id;const k=cat==='fav'?'fav':'c:'+cat,h=s.l['h:'+cat]||[];
+return `<h2>Frases</h2><p><label>Apartado <select id="cat">${cs.map(x=>`<option value="${esc(x.id)}" ${x===c?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label></p>
+<form class="nuevo" data-k="${k}"><input name="x" maxlength="200" placeholder="Frase nueva" aria-label="Frase nueva"><button>Añadir frase</button></form><p class="mal" id="er" role="alert"></p>
+${(s.l[k]||[]).map(x=>fila(k,x)).join('')}
+${c.b.length?`<h2>De serie</h2><p class="mut">Estas no se borran: se ocultan y puedes volver a ponerlas.</p>${c.b.map(x=>{const o=h.includes(x);return `<div class="fila${o?' off':''}"><div class="x">${esc(x)}</div><button class="sin" data-a="${o?'mostrar':'ocultar'}" data-v="${esc(x)}">${o?'Volver a poner':'Ocultar'}</button></div>`}).join('')}`:''}`}
+const parte=x=>{const i=x.indexOf('|');return i<0?{n:x,u:''}:{n:x.slice(0,i).trim(),u:x.slice(i+1).trim()}};
+function bloque(k,t,ay,ej,L){return `<h2>${t}</h2><p class="mut">${ay}</p>${L.map(x=>{const o=parte(x);return `<div class="fila"><div class="x">${esc(o.n)}<br><small>${esc(o.u)}</small></div><button class="sin" data-a="probar" data-k="${k}" data-v="${esc(o.u)}">Probar</button><button class="sin" data-a="cambiar" data-k="${k}" data-v="${esc(x)}">Cambiar</button><button class="sin quita" data-a="quitar" data-k="${k}" data-v="${esc(x)}">Quitar</button></div>`}).join('')}
+<form class="nuevo" data-k="${k}"><input name="x" maxlength="60" placeholder="Nombre del botón" aria-label="Nombre del botón"><input name="u" maxlength="300" placeholder="${ej}" aria-label="Enlace"><button>Añadir</button></form><p class="mal" data-er="${k}" role="alert"></p>`}
+function enlaces(){const l=ver().l;return bloque('videos','Vídeos de YouTube','Pega el enlace de un vídeo o de una lista. Pulsa «Probar» antes de enviarlo: algunos vídeos no se dejan ver fuera de YouTube.','https://www.youtube.com/watch?v=…',l.videos||[])+bloque('musica','Música de YouTube','Canciones o listas. Salen en Ocio, dentro de Música.','https://www.youtube.com/playlist?list=…',l.musica||[])+bloque('radios','Emisoras de radio','Hace falta el enlace directo de la emisión. Si el nombre empieza por ♪, sale en Música.','https://…',l.radios||[])}
+function respuestas(){const L=ver().l.waResp||[];return `<h2>Respuestas rápidas de WhatsApp</h2><p class="mut">Salen debajo de cada mensaje que recibe. Se ven las 8 primeras.</p>${L.map(x=>fila('waResp',x)).join('')}<form class="nuevo" data-k="waResp"><input name="x" maxlength="80" placeholder="Respuesta nueva" aria-label="Respuesta nueva"><button>Añadir</button></form><p class="mal" id="er" role="alert"></p>`}
+function conexion(){return `<h2>Conectar la tablet de Antonio</h2><p>Se hace una vez. Copia el enlace y ábrelo en la tablet <b>con el mismo navegador donde usa el comunicador</b>. Preguntará si quieres conectar: hay que elegir «Sí, conectar».</p>
+<p><button class="pri" data-a="copiar">Copiar el enlace para la tablet</button> <span id="cop" class="ok" role="status"></span></p>
+<p class="mut">Si el comunicador se abre desde un icono propio, pega el enlace dentro de él, en Más opciones › Ajustes › Más ajustes › Panel de administrador.</p>
+<p class="mut">El enlace lleva tu llave dentro. Envíaselo solo a quien esté con la tablet y borra después el mensaje.</p>
+<h2>Este ordenador</h2><p class="mut">Almacén: ${esc(C.r)}</p><button class="quita" data-a="salir">Quitar la llave de este ordenador</button>
+<p class="mut">Para retirar el acceso de todos, borra la llave en <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">GitHub</a>. La tablet seguirá funcionando con lo último que tenga.</p>`}
+/* ---------- cambios ---------- */
+const NOMK={per:'Personas',fav:'Favoritas',radios:'Radio',musica:'Música',videos:'Vídeos',waResp:'Respuestas'};
+const nomK=k=>NOMK[k]||((dev.cats||[]).find(c=>c.id===k.slice(2))||{n:k}).n;
+const cuenta=o=>{const v=x=>`«${esc(parte(x).n)}»`;return o[0]==='tel'?(o[2]?`Teléfono de <b>${esc(o[1])}</b>: ${esc(o[2])}`:`Quitar el teléfono de <b>${esc(o[1])}</b>`):/^h:/.test(o[1])?`${nomK(o[1])}: ${o[0]==='+'?'ocultar':'volver a poner'} ${v(o[2])}`:o[0]==='='?`${nomK(o[1])}: ${v(o[2])} pasa a ser <b>${v(o[3])}</b>`+(parte(o[3]).u?` <small>${esc(parte(o[3]).u)}</small>`:''):`${nomK(o[1])}: ${o[0]==='+'?'añadir':'quitar'} ${v(o[2])}`+(o[0]==='+'&&parte(o[2]).u?` <small>${esc(parte(o[2]).u)}</small>`:'')};
+function haz(...ops){if(!ops.every(P.vale))return 'Eso no se puede guardar. Revisa que no sea demasiado largo.';
+ if(enviando)return 'Espera a que termine el envío.';
+ for(const o of ops){const u=B[B.length-1];if(o[0]==='tel'&&u&&u[0]==='tel'&&u[1]===o[1])B.pop();if(o[0]!=='tel'||(base.tel[o[1]]||'')!==o[2]||B.some(x=>x[1]==='per'))B.push(o)}
+ pon(KB,B);pinta();return ''}
+const tel=t=>{const n=String(t).trim().replace(/[\s().-]/g,'').replace(/^00/,'+');if(!n)return {n:''};
+ if(!P.TEL.test(n))return {e:'Ese teléfono no parece correcto. Ejemplo: 610 000 000, o +33… si es de otro país.'};
+ if(!n.startsWith('+')&&n.length===9&&!/^[6789]/.test(n))return {e:'Los teléfonos españoles empiezan por 6, 7, 8 o 9.'};
+ if(!n.startsWith('+')&&n.length!==9&&!/^34[6789]\d{8}$/.test(n))return {e:'Si es de otro país, empieza por + y el prefijo. Si es español, tiene 9 cifras.'};return {n}};
+const nac=n=>n.replace(/^\+?34(?=\d{9}$)/,'').replace(/^\+/,'');
+function link(k,n,u){n=n.replace(/\|/g,' ').trim();u=u.trim();if(!n||!u)return {e:'Hacen falta el nombre y el enlace.'};
+ if(!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:/i,'https:');let U;try{U=new URL(u)}catch(e){return {e:'Ese enlace no es válido.'}}
+ if(/\s/.test(u)||!U.hostname.includes('.'))return {e:'Ese enlace no es válido.'};
+ if(k!=='radios'){const y=P.ytId(u);if(!y.v&&!y.l)return {e:'Ese enlace no es de un vídeo ni de una lista de YouTube.'}}return {x:n+' | '+u}}
+function valor(k,f){ // comprueba lo escrito y devuelve {x} o {e}
+ const s=ver(),L=s.l[k]||[],x=f.x.replace(/\s+/g,' ').trim(),igual=(a,b)=>P.norm(a)===P.norm(b),o=f.antes;
+ if(!x)return {e:'Está vacío.'};
+ if(k==='per'){if(!P.norm(x))return {e:'Ese nombre no vale.'};if(igual(x,'familia'))return {e:'«Familia» ya es el grupo de avisos. Usa otro nombre.'};if(s.l.per.some(p=>p!==o&&igual(p,x)))return {e:'Ya hay una persona con ese nombre. Pon algo que las distinga, como el apellido.'};return {x}}
+ if(['videos','musica','radios'].includes(k)){const r=link(k,x,f.u);if(r.e)return r;if(L.some(y=>y!==o&&igual(parte(y).n,parte(r.x).n)))return {e:'Ya hay un botón con ese nombre.'};return r}
+ const c=/^c:/.test(k)&&(dev.cats.find(y=>'c:'+y.id===k)||{b:[]}).b;
+ if(L.some(y=>y!==o&&igual(y,x))||(c&&c.some(y=>igual(y,x))))return {e:'Esa frase ya está en este apartado.'};return {x}}
+function dlg(h,al){const d=$('d');d.innerHTML=h;d.onclose=()=>{d.innerHTML=''};d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>d.close());if(al)al(d);d.showModal()}
+const errEn=(k,t)=>{const e=document.querySelector(`[data-er="${k}"]`)||$('er');if(e)e.textContent=t};
+function revisar(){const s=ver(),av=[];const v={};
+ s.l.per.forEach(p=>{const n=s.tel[p];if(!n)return;const q=nac(n.replace(/[^\d+]/g,''));if(v[q])av.push(`${esc(v[q])} y ${esc(p)} tienen el mismo teléfono.`);v[q]=p;if(/^[89]\d{8}$/.test(q)&&B.some(o=>o[0]==='tel'&&o[1]===p))av.push(`El teléfono de ${esc(p)} es un fijo: normalmente no tendrá WhatsApp.`)});
+ dlg(`<h2 style="margin-top:0">Vas a enviar</h2><ul>${B.map(o=>`<li>${cuenta(o)}</li>`).join('')}</ul>${av.length?`<p><b>⚠ Revisa esto</b><br>${av.join('<br>')}</p>`:''}<p class="mal" id="der" role="alert"></p><div class="bot"><button data-c>Seguir editando</button><button class="quita" id="desc">Descartar todo</button><button class="pri" id="env">Enviar a Antonio</button></div>`,d=>{
+  d.querySelector('#desc').onclick=e=>{if(!e.target.dataset.s){e.target.dataset.s=1;e.target.textContent='¿Seguro? Pulsa otra vez';return}B=[];pon(KB,B);d.close();pinta()};
+  d.querySelector('#env').onclick=enviar})}
+async function enviar(){if(enviando||!B.length)return;enviando=true;const b=$('env'),ops=B.slice(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);if(b){b.disabled=true;b.textContent='Enviando…'}
+ let er=null;for(let i=0;i<4;i++){try{const a=await P.leer(C,'ajustes.json'),d=(a&&a.d)||{v:1,rev:0,cambios:[]};
+   if(!d.cambios.some(x=>x.id===id)){const m=Math.max(d.rev||0,...DEV.map(x=>x.rev||0));d.rev=m+1;d.cambios=[...d.cambios,{rev:d.rev,id,t:Date.now(),ops}].slice(-2000);await P.escribir(C,'ajustes.json',d,a&&a.sha,'Cambios desde el panel')}
+   er=null;break}catch(e){er=e;if(![0,409,422].includes(e.estado))break;await new Promise(r=>setTimeout(r,700*(i+1)))}} // 409: alguien ha escrito a la vez; se vuelve a leer y se repite
+ enviando=false;
+ if(er){const x=$('der');if(x)x.textContent='No se ha enviado. '+motivo(er)+' Tus cambios siguen aquí.';if(b){b.disabled=false;b.textContent='Enviar a Antonio'}return}
+ B=[];pon(KB,B);$('d').close();await cargar();pinta()}
+/* ---------- acciones ---------- */
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.k;if(!k)return;const r=valor(k,{x:f.x.value,u:f.u?f.u.value:''});if(r.e)return errEn(k,r.e);
+ const ops=[['+',k,r.x]];if(k==='per'){const t=tel(f.tel.value);if(t.e)return errEn(k,t.e);if(t.n)ops.push(['tel',r.x,t.n])}
+ const er=haz(...ops);if(er)return errEn(k,er);const n=document.querySelector(`form[data-k="${k}"] input`);if(n)n.focus()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='sel'){sel=t.value;pon(KD,sel);cargar().then(pinta)}
+ else if(t.id==='cat'){cat=t.value;pinta()}
+ else if(t.dataset.tel){const r=tel(t.value);if(r.e){t.setAttribute('aria-invalid','true');return errEn('per',t.dataset.tel+': '+r.e)}const er=haz(['tel',t.dataset.tel,r.n]);if(er)errEn('per',er)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,k=b.dataset.k;
+ if(a==='tab'){tab=v;pinta()}
+ else if(a==='recargar'){await cargar();pinta()}
+ else if(a==='entrar'){const c={t:$('llave').value.trim(),r:$('repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'')},er=t=>$('er').textContent=t;
+  if(!/^[\w-]{10,}$/.test(c.t))return er('Pega la llave completa.');if(!/^[\w.-]+\/[\w.-]+$/.test(c.r))return er('El almacén se escribe así: usuario/nombre.');
+  b.disabled=true;er('Comprobando…');
+  try{await P.comprobar(c);const a=await P.leer(c,'ajustes.json');if(!a)await P.escribir(c,'ajustes.json',{v:1,rev:0,cambios:[]},null,'Almacén del comunicador')}catch(x){b.disabled=false;return er(motivo(x))} // así se comprueba también que puede escribir
+  C=c;pon(K,C);await cargar();tab=dev?'per':'con';pinta()}
+ else if(a==='quitar'){const n=parte(v).n;dlg(`<p>¿Quitar «${esc(n)}»${k==='per'?' y su teléfono':''}?</p><div class="bot"><button data-c>No</button><button class="quita" id="si">Sí, quitar</button></div>`,d=>d.querySelector('#si').onclick=()=>{d.close();haz(['-',k,v])})}
+ else if(a==='ocultar')haz(['+','h:'+cat,v]);
+ else if(a==='mostrar')haz(['-','h:'+cat,v]);
+ else if(a==='cambiar'){const en=['videos','musica','radios'].includes(k),o=parte(v);dlg(`<form method="dialog" id="fc"><label>${en?'Nombre del botón':k==='per'?'Nombre':'Texto'}<br><input name="x" style="width:100%" maxlength="200" value="${esc(en?o.n:v)}"></label>${en?`<label style="display:block;margin-top:10px">Enlace<br><input name="u" style="width:100%" maxlength="300" value="${esc(o.u)}"></label>`:''}<p class="mal" role="alert"></p><div class="bot"><button type="button" data-c>Cancelar</button><button class="pri">Guardar</button></div></form>`,d=>{d.querySelector('form').onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const f=ev.target,r=valor(k,{x:f.x.value,u:f.u?f.u.value:'',antes:v}),er=r.e||(r.x===v?'':haz(['=',k,v,r.x]));if(er)f.querySelector('.mal').textContent=er;else d.close()}})}
+ else if(a==='probar'){if(k==='radios')dlg(`<p>Si no suena en unos segundos, ese enlace no sirve.</p><audio controls autoplay src="${esc(v)}" style="width:100%"></audio><div class="bot"><button data-c>Cerrar</button></div>`);
+  else{const y=P.ytId(v);dlg(`<iframe allow="autoplay; encrypted-media" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(y.v||'videoseries')}?rel=0${y.l?'&list='+encodeURIComponent(y.l):''}" title="Prueba del vídeo"></iframe><p class="mut">Así lo verá Antonio. Si aquí no se ve, elige otro vídeo.</p><div class="bot"><button data-c>Cerrar</button></div>`)}}
+ else if(a==='deshacer'){if(enviando)return;B.pop();pon(KB,B);pinta()}
+ else if(a==='revisar')revisar();
+ else if(a==='copiar'){const u=new URL('../',location.href).href.split('#')[0]+'#panel='+P.codigo(C);try{await navigator.clipboard.writeText(u);$('cop').textContent='✓ Copiado'}catch(x){dlg(`<p>Copia este enlace:</p><input readonly style="width:100%" value="${esc(u)}" onfocus="this.select()"><div class="bot"><button data-c>Cerrar</button></div>`)}}
+ else if(a==='salir'){dlg(`<p>¿Quitar la llave de este ordenador? Para volver a entrar tendrás que pegarla otra vez${B.length?', y se perderán los cambios sin enviar':''}. La tablet sigue conectada.</p><div class="bot"><button data-c>No</button><button class="quita" id="si">Sí, quitar</button></div>`,d=>d.querySelector('#si').onclick=()=>{[K,KB,KD].forEach(x=>localStorage.removeItem(x));C=null;B=[];dev=base=AJ=null;DEV=[];cargado=false;d.close();pinta()})}});
+/* refresco: solo el estado de arriba mientras se escribe, para no borrar lo que haya a medias */
+setInterval(async()=>{if(!C||document.hidden||enviando||$('d').open)return;const antes=JSON.stringify([base,dev&&dev.id]);await cargar();if($('d').open||enviando)return;pintaEst();
+ const f=document.activeElement,escribe=f&&/^(INPUT|SELECT)$/.test(f.tagName)||[...document.querySelectorAll('.nuevo input')].some(i=>i.value);if(JSON.stringify([base,dev&&dev.id])!==antes&&!escribe)pinta()},20000);
+addEventListener('beforeunload',e=>{if(enviando)e.preventDefault()});
+if(!P)$('m').innerHTML='<p>No se ha podido cargar el panel. Recarga la página.</p>';else{pinta();cargar().then(()=>{if(C)pinta()})}
+}
+</script>
+</body>
+</html>
