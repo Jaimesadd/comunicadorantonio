@@ -579,8 +579,10 @@ const panPinta=()=>{if(!['home','kb','mas','his'].includes(tab)){render();waResc
 // cambiar el tamaño mueve los botones, y actualizar vacía la pantalla: solo si lleva un rato sin usarlo
 const panLibre=()=>panQuieto()&&!RADIO&&!msg.trim()&&(tab==='home'?Date.now()-panUso>20000:Date.now()-panUso>300000);
 const PUB=Date.parse(document.lastModified)||0,CARGA=Date.now();let panCfgE=false,panAv='',panFm=0,panFl=0;
+// ¿puede sonar esta página recién abierta sin que nadie toque la pantalla? Se comprueba al abrir; ante la duda, no
+let SUENA=false;try{const a=new (window.AudioContext||window.webkitAudioContext)();a.resume().catch(()=>{});setTimeout(()=>{SUENA=a.state==='running'&&!!navigator.userActivation&&!navigator.userActivation.hasBeenActive;a.close();panUlt=''},1500)}catch(e){}
 async function panRecarga(){if(!S.panRec)return;
- if(camOn()){panAv='camara';return} // con la cámara, tras recargar no suena hasta que alguien toca la pantalla
+ if(camOn()&&!SUENA){panAv='camara';return} // con la cámara, si el navegador pide un toque para sonar, tras recargar se quedaría sin voz
  if(!panLibre()){panAv='uso';return}
  try{const u=location.pathname+location.search,r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;const h=await r.text();if(!/<\/html>\s*$/.test(h)||!h.includes(KEY))throw 0;
   for(const m of h.matchAll(/<script src="([\w./?=-]+)"/g)){const x=await fetch(new URL(m[1],location.href),{cache:'reload'});if(!x.ok)throw 0;await x.arrayBuffer()}} // todo descargado antes de soltar lo que funciona
@@ -608,7 +610,7 @@ async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!naviga
   try{await panFotos(c)}catch(e){if(e&&e.estado!=null)throw e} // sin sitio para fotos: lo demás sigue
   await panRecarga();
   const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze,BAT&&[Math.ceil(BAT.level*10),BAT.charging],!!(S.tgKey&&S.tgChat)]);
-  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,bat:batEst(),rev:S.panRev,st,cats:panCats()};
+  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,cam:camOn()?(SUENA?'suena':'muda'):'',bat:batEst(),rev:S.panRev,st,cats:panCats()};
    if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
    try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
    panUlt=h;panT=Date.now()}
@@ -1175,16 +1177,17 @@ async function camLoad(){
    BL.m=m;BL.fs=fs;const safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
    if(safari)BL.fl=await camModel(m,fs,false);else try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
   return true}catch(e){console.error(e);return false}}
+let GEST0=false; // ¿elegía ya con la cámara al abrir la página?
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
  if(SCAN_PAUSA.includes(tab)||BL.run||BL.busy)return;
  BL.busy=true;
  try{
-  toast('Preparando la cámara…');const v=$('blinkcam');
+  if(!BL.ret)toast('Preparando la cámara…');const v=$('blinkcam');
   const ok=await camLoad();if(!ok)throw BL.err;
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
-  BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
+  BL.ret=false;BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
@@ -1195,7 +1198,10 @@ async function blinkApply(){
     {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
      if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}}
    requestAnimationFrame(loop)};loop();
- }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
+ }catch(e){console.error(e);if(!BL.ret)toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');
+  camOff();BL.busy=false;
+  if(GEST0){BL.ret=true;$('camst').classList.add('on');camSt('Sin cámara: reintentando');clearTimeout(BL.rt);BL.rt=setTimeout(blinkApply,10000)} // ya la usaba al abrir: no quitarle su forma de elegir por un fallo pasajero
+  else{S.gest='no';save();render()}}
  BL.busy=false;
 }
 function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect()}
@@ -1289,7 +1295,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
+GEST0=camOn();applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
 }
 </script>
 </body>
