@@ -481,7 +481,7 @@ function waRecibe(L){const ya=new Set(S.waSeen||[]),pri=!S.waSeen,ah=Date.now();
  if(S.waLee&&!document.querySelector('#alarm.on')&&!TOUR)nuevos.forEach(m=>waOir([m],nuevos[0]===m));
  waBar()}
 async function waTick(){let ms=3000;
- if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
+ if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}&camara=${!S.scan||!S.gest||S.gest==='no'?'no':S.gest==='up'?'up':'ojos'}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
   if(r&&r.ok){waFallos=0;waHay=true;ms=1500;waInfo=r;waSes=r.sesion;waN=r.n;if(!S.waV2){S.waV2=1;save();if(tab==='cfg')render()}
    if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;waRecibe(r.mensajes||[])}
   else if(++waFallos>=3){waHay=false;ms=8000}
@@ -537,14 +537,14 @@ function waAct(a,v){
  else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
-const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.1?'⚠ Hay uno nuevo, con el botón «Volver»: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.2?'⚠ Hay uno nuevo, para volver aquí desde otros programas: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
 function waCfg(){const e=waEstado();
  const n=Object.entries(S.waN||{});
  return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, y enseña aquí los mensajes que llegan. Hay que instalarlo una vez en la tablet.</small><small id="waest" style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
  <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="../ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
  <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}
- <div><b>Sitio del botón «Volver»</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp.</small></div>${seg('volver',[['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
+ <div><b>Sitio del botón «Volver»</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Si se elige con la cámara, no hace falta pulsarlo: se vuelve ${S.gest==='up'?'mirando arriba':'cerrando los ojos'} 3 segundos. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp.</small></div>${seg('volver',[['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
 
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
@@ -972,7 +972,7 @@ function tourSteps(){
   T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
   T('En Ocio puedes poner la radio. Para apagarla, elige el botón Apagar radio, arriba en rosa. Sale en todas las pantallas mientras suena.',()=>{tab='ocio';render();$('ociotxt').textContent='📻 '+(radioN||'Cadena SER');$('ocioBar').classList.add('on');return $('ocioBar').querySelector('[data-act=ociostop]')}),
   S.waHelper&&T('Cuando te escriban por WhatsApp, verás el mensaje en grande. Puedes oírlo y responder con un botón.',()=>{tab='per';render();return $('main').querySelector('[data-v=wam]')}),
-  S.waHelper&&T('Si sales a WhatsApp, a YouTube o a otro programa, verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.',()=>{tab='home';render();return null}),
+  S.waHelper&&T('Si sales a WhatsApp, a YouTube o a otro programa, '+(S.scan&&S.gest&&S.gest!=='no'?(S.gest==='up'?'mira hacia arriba':'cierra los ojos')+' tres segundos y vuelves aquí.':'verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.'),()=>{tab='home';render();return null}),
   T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
@@ -1077,6 +1077,28 @@ async function camLoad(){
    BL.m=m;BL.fs=fs;const safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
    if(safari)BL.fl=await camModel(m,fs,false);else try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
   return true}catch(e){console.error(e);return false}}
+function camPaso(now,fuente,v){ // mira un fotograma: dentro del comunicador se elige; fuera, solo se puede volver
+ const fuera=document.hidden||!!(S.waHelper&&waHay&&waInfo.fuera);
+ if(fuera!==BL.fuera){BL.fuera=fuera;BL.ea=0;BL.ready=false;BL.armed=false;gestProg(null);v.classList.remove('shut')} // al entrar o salir, primero tiene que abrir los ojos
+ try{const r=BL.fl.detectForVideo(fuente,now),ve=!!(r.faceLandmarks&&r.faceLandmarks.length);
+  if(fuera&&S.waHelper&&now-(BL.lat||-9999)>2000){BL.lat=now;wh('/ojos',{ve})} // el ayudante sabe así que la cámara le sigue viendo
+  if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!fuera||now-BL.lost>400)BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
+  else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}
+   if(fuera)eyeFuera(r,now);else{nodStep(r,now,v);eyeStep(r,now,v)}}
+  BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
+  if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}
+}
+async function camOculta(){ // con otro programa delante el navegador para el bucle normal: aquí manda cada fotograma de la cámara
+ if(BL.oculta||!BL.run||!document.hidden||!S.waHelper||!BL.stream||!window.MediaStreamTrackProcessor)return;
+ BL.oculta=true;let l=null;
+ try{l=new MediaStreamTrackProcessor({track:BL.stream.getVideoTracks()[0]}).readable.getReader();
+  const c=document.createElement('canvas'),x=c.getContext('2d');let ult=0;
+  while(BL.run&&document.hidden){const {done,value:f}=await l.read();if(done)break;const now=performance.now();
+   try{if(now-ult<80)continue;ult=now;c.width=320;c.height=Math.round(320*f.displayHeight/f.displayWidth);x.drawImage(f,0,0,c.width,c.height)}finally{f.close()}
+   camPaso(now,c,$('blinkcam'))}
+ }catch(e){console.error(e)}
+ if(l)l.cancel().catch(()=>{});BL.oculta=false}
+document.addEventListener('visibilitychange',()=>camOculta());
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
@@ -1090,13 +1112,8 @@ async function blinkApply(){
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
-   if(now-lastT>=50&&v.readyState>=2){lastT=now;try{const r=BL.fl.detectForVideo(v,now);
-    if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
-    else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}}
-    if(r.faceLandmarks&&r.faceLandmarks.length)
-    {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
-     if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}}
-   requestAnimationFrame(loop)};loop();
+   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;camPaso(now,v,v)}
+   requestAnimationFrame(loop)};loop();camOculta();
  }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
  BL.busy=false;
 }
@@ -1123,12 +1140,26 @@ const HOME_MS=3000; // ojos cerrados 3 s: volver a Inicio
 const EYE_MS={blink:{1:350,2:600,3:1000},up:{1:250,2:450,3:800}},EYE_TH={blink:0.45,up:0.35};
 function eyeVal(r,G){const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;
  return G==='blink'?(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2:(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2}
-function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
- const G=S.gest;if(G!=='blink'&&G!=='up')return;
+function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arriba»
  const x=eyeVal(r,G),cal=S.eyeCal&&S.eyeCal[G];
  if(BL.eb==null)BL.eb=cal?cal.o:Math.min(x,0.3);
- const top=cal?cal.c:1;  // nivel de «ojos cerrados» o «mirando arriba» medido al calibrar
- const rel=Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th=cal?0.5:EYE_TH[G],ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
+ const top=cal?cal.c:1;  // nivel medido al calibrar
+ return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
+const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
+function aInicio(){if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
+ hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
+function eyeFuera(r,now){ // en otro programa: ojos cerrados (o mirando arriba) 3 s = volver al comunicador. Un parpadeo corto no hace nada
+ const G=S.gest==='up'?'up':'blink',{x,cal,rel,th}=eyeRel(r,G);
+ if(rel>th){if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
+  if(!BL.ready&&now-BL.ea>=1200){BL.ready=true;beep(700,120,0.16)}   // «te estoy viendo, sigue»
+  if(now-BL.ea>=HOME_MS){BL.armed=false;BL.ready=false;BL.ea=0;beep(330,300,0.18);volverAqui()}
+ }else{BL.ea=0;BL.ready=false;if(rel<th*0.7)BL.armed=true;eyeReposo(x,cal)}
+}
+async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;
+ try{aInicio();for(let i=0;i<8;i++){const r=await wh('/volver',{});if(r&&r.ok){waInfo.fuera=false;break}await waEspera(700)}}finally{BL.volviendo=false}}
+function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
+ const G=S.gest;if(G!=='blink'&&G!=='up')return;
+ const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(rel>th){
   if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
@@ -1137,14 +1168,13 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
   else{ // ya vale para elegir: al abrir los ojos se elige; si sigue hasta 3 s, vuelve a Inicio
    if(!BL.ready&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
    const h=Math.min(1,(held-ms)/Math.max(500,HOME_MS-ms));camSt(h>0.15?'Inicio…':'Abre: elige',h);gestProg(1);
-   if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);
-    hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
+   if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);aInicio()}
   }
  }else{
   if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;BL.cool=now+700;camFlash();pick()}}
   BL.ea=0;v.classList.remove('shut');
   if(rel<th*0.7)BL.armed=true;
-  if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // sin calibrar: se adapta a cómo tiene los ojos en reposo
+  eyeReposo(x,cal);
   camSt((G==='blink'?'Ojos ':'Mirada ')+Math.round(x*100)+'%',rel/th*0.5);
  }
 }

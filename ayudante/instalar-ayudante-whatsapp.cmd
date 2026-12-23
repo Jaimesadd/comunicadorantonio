@@ -27,7 +27,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.1'
+$VERSION_AY = '2.2'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -40,6 +40,8 @@ $RX_OJOS    = 'Hiru|Irisbond|OSKOL'   # el programa de la mirada
 $ESPERA_CHAT   = 45    # segundos: WhatsApp puede tardar mucho si estaba cerrado
 $ESPERA_SALIDA = 5     # segundos que espera a que la casilla se vacie tras enviar
 $VOLVER_SOLO   = 120   # segundos sin actividad en «Ver chat» para volver solo
+$SIN_CAMARA    = 60    # si elige con la camara y deja de funcionar estando fuera, vuelve solo
+$SIN_CARA      = 300   # si funciona, pero no le ve la cara
 
 function Registrar([string]$t) {
     try {
@@ -71,6 +73,11 @@ $S = [hashtable]::Synchronized(@{
     error    = ''
     latido   = [DateTime]::UtcNow   # ultima vuelta del bucle principal: el guardian lo mira
     volver   = 'ad'   # esquina del boton Volver (a/b = arriba/abajo, d/i = derecha/izquierda)
+    camara   = 'no'   # como elige: no, ojos (cerrarlos) o up (mirar arriba). Lo dice el comunicador
+    ojosEn   = [DateTime]::MinValue   # ultima vez que la camara miraba estando fuera
+    ojosVe   = [DateTime]::MinValue   # ... y le veia la cara
+    pedirVolver = $false   # ha cerrado los ojos 3 segundos
+    fuera    = $false      # el comunicador no esta delante
 })
 
 function Poner-Trabajo([string]$id, [string]$estado, [string]$motivo = '') {
@@ -111,7 +118,13 @@ $CODIGO_SERVIDOR = {
                     if ($q.QueryString['sesion'] -ne $S.sesion) { $desde = 0 }
                     $lista = @($S.mensajes.ToArray() | Where-Object { $_.n -gt $desde })
                     $vo = [string]$q.QueryString['volver']; if ($vo -match '^[ab][di]$') { $S.volver = $vo }
-                    $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista }
+                    $ca = [string]$q.QueryString['camara']; if ($ca -match '^(no|ojos|up)$') { $S.camara = $ca }
+                    $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; fuera = $S.fuera; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista }
+                }
+                elseif ($q.HttpMethod -eq 'POST' -and $ruta -eq '/volver') { $S.pedirVolver = $true; $sal = @{ ok = $true } }
+                elseif ($q.HttpMethod -eq 'POST' -and $ruta -eq '/ojos') {
+                    $S.ojosEn = Get-Date; if ($d.ve) { $S.ojosVe = $S.ojosEn }
+                    $sal = @{ ok = $true }
                 }
                 elseif ($ruta -eq '/trabajo') {
                     $t = $S.trabajos[[string]$q.QueryString['id']]
@@ -376,7 +389,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -399,6 +412,14 @@ function Poner-Boton {
     $b.Font = New-Object System.Drawing.Font 'Segoe UI', ([single]([Math]::Min($r.Height * 0.34, $r.Width * 0.16))), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
     # recien aparecido no hace caso: quiza ya estaba mirando ahi
     $b.Add_Click({ if ($script:Boton -and -not $script:QuitarEn -and ((Get-Date) - $script:BotonDesde).TotalMilliseconds -gt 800) { $script:PedirVolver = $true } })
+    # recuerda en el propio boton que tambien puede volver sin pulsarlo
+    $b.Add_Paint({ param($quien, $e)
+        if ($S.camara -eq 'no' -or $quien.Text -notlike '*Volver') { return }
+        $txt = 'o cierra los ojos 3 s'; if ($S.camara -eq 'up') { $txt = 'o mira arriba 3 s' }
+        $al = [int]($quien.Height * 0.3); $le = New-Object System.Drawing.Font 'Segoe UI', ([single][Math]::Min($quien.Height * 0.16, $quien.Width * 0.08)), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+        [System.Windows.Forms.TextRenderer]::DrawText($e.Graphics, $txt, $le, (New-Object System.Drawing.Rectangle 0, ($quien.Height - $al - 4), $quien.Width, $al), $quien.ForeColor)
+        $le.Dispose()
+    })
     $f.Controls.Add($b); $f.Show(); $f.Bounds = $r
     $script:Boton = $f; $script:BotonDesde = Get-Date
 }
@@ -535,6 +556,17 @@ function Destapar-Comunicador($com) {
         [Ayu.Ven]::Minimizar($x); Start-Sleep -Milliseconds 300
     }
 }
+function Sin-Ojos {
+    # elige con la camara y la camara no le ve: no podria volver, asi que se vuelve solo.
+    # No si alguien esta usando el raton, la pantalla o el teclado.
+    if ($S.camara -eq 'no' -or -not $script:Boton -or $script:EsperaAbrir -gt (Get-Date)) { return $false }
+    $quieto = [Ayu.Ven]::Inactivo(); $ya = Get-Date
+    foreach ($x in @($S.ojosEn, $SIN_CAMARA, 'la camara no funciona'), @($S.ojosVe, $SIN_CARA, 'la camara no ve la cara')) {
+        $desde = $x[0]; foreach ($o in $script:BotonDesde, $script:UltSolo) { if ($o -gt $desde) { $desde = $o } }
+        if ($quieto -gt $x[1] -and ($ya - $desde).TotalSeconds -gt $x[1]) { $script:UltSolo = $ya; Registrar ('Vuelve solo: ' + $x[2]); return $true }
+    }
+    return $false
+}
 function Volver-Ahora {
     $script:PedirVolver = $false
     Texto-Boton 'Volviendo…'
@@ -566,6 +598,12 @@ function Volver-Ahora {
 }
 function Vigilar-Boton {
     $ya = Get-Date
+    if ($S.pedirVolver) {
+        # ha vuelto con los ojos. Si el comunicador ya esta delante no se toca nada
+        $S.pedirVolver = $false
+        if ($script:Boton -or -not (Es-Comunicador ([Ayu.Ven]::GetForegroundWindow()))) { Registrar 'Volver con los ojos'; $script:PedirVolver = $true }
+    }
+    elseif (Sin-Ojos) { $script:PedirVolver = $true }
     if ($script:QuitarEn) { if ($ya -ge $script:QuitarEn) { Quitar-Boton }; return }
     if ($script:EsperaAbrir -gt $ya) {
         $script:PedirVolver = $false
@@ -726,7 +764,7 @@ function Hacer-Trabajo($t) {
 }
 
 function Bucle-Principal {
-    $ultAv = [DateTime]::MinValue; $ultRev = [DateTime]::MinValue; $ultPrep = Get-Date; $volver = $S.volver
+    $ultAv = [DateTime]::MinValue; $ultRev = [DateTime]::MinValue; $ultPrep = Get-Date; $volver = $S.volver; $camara = $S.camara
     while (-not $S.fin) {
         $S.latido = [DateTime]::UtcNow
         $t = $null
@@ -735,6 +773,8 @@ function Bucle-Principal {
         # un fallo del boton no puede parar los mensajes, ni al reves
         try { Vigilar-ArranqueWA } catch { $script:AbreWA = $null; Registrar ('Arranque: ' + $_.Exception.Message) }
         try { Vigilar-Boton } catch { Registrar ('Boton: ' + $_.Exception.Message); try { Quitar-Boton } catch { }; Start-Sleep -Milliseconds 500 }
+        $S.fuera = [bool]$script:Boton -and -not $script:QuitarEn
+        if ($S.camara -ne $camara) { $camara = $S.camara; if ($script:Boton) { $script:Boton.Controls[0].Invalidate() }; try { [IO.File]::WriteAllText((Join-Path $CARPETA 'camara.txt'), $camara) } catch { } }
         if ($S.volver -ne $volver) { $volver = $S.volver; try { [IO.File]::WriteAllText((Join-Path $CARPETA 'volver.txt'), $volver) } catch { } }
         $ya = Get-Date
         if (($ya - $ultAv).TotalSeconds -ge 1.5) {
@@ -857,6 +897,7 @@ else {
         Registrar "Arranca v$VERSION_AY"
         Cargar-Windows
         try { $v = [IO.File]::ReadAllText((Join-Path $CARPETA 'volver.txt')).Trim(); if ($v -match '^[ab][di]$') { $S.volver = $v } } catch { }
+        try { $v = [IO.File]::ReadAllText((Join-Path $CARPETA 'camara.txt')).Trim(); if ($v -match '^(no|ojos|up)$') { $S.camara = $v } } catch { }
         Leer-Conocido
         Iniciar-Servidor
         Preparar-Avisos
