@@ -783,7 +783,7 @@ function Mirar-Llamada {
         $c = $script:Mirada[$k]
         if (-not $c -or $ya -ge $c.toca) {
             $r = [Diagnostics.Stopwatch]::StartNew()
-            try { $m = Mirar-Ventana $v ([bool]$script:Chats[$k]) } catch { if ($c) { $c.toca = $ya.AddMilliseconds(500) }; if ($c -and $c.m.estado -ne 'nada') { $mejor = $c.m }; continue }
+            try { $m = Mirar-Ventana $v ([bool]$script:Chats[$k]) } catch { if ($script:Aviso -ne "$_") { $script:Aviso = "$_"; Registrar "Vigia, ventana: $_ (linea $($_.InvocationInfo.ScriptLineNumber): $($_.InvocationInfo.Line.Trim()))" }; if ($c) { $c.toca = $ya.AddMilliseconds(500) }; if ($c -and $c.m.estado -ne 'nada') { $mejor = $c.m }; continue }
             # la ventana de los chats es grande: se mira menos, para no gastar la tablet
             $c = @{ m = $m; toca = $ya.AddMilliseconds([Math]::Min(6000, [Math]::Max(300, $r.ElapsedMilliseconds * 15))) }
             $script:Mirada[$k] = $c

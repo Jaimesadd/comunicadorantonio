@@ -189,6 +189,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 #ll.on{display:flex}#ll p{margin:0;text-align:center;font-weight:800;font-size:clamp(30px,6vw,72px);line-height:1.15;overflow-wrap:anywhere}#ll p small{display:block;font-size:clamp(17px,2.4vw,28px);font-weight:600;color:var(--mut);margin-top:10px}
 #llops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(230px*var(--z))),1fr));gap:28px}
 #llops button{min-height:min(calc(190px*var(--z)),30vh);border:3px solid var(--line);border-radius:22px;font:inherit;font-weight:800;font-size:clamp(24px,3.4vw,42px);line-height:1.1;background:var(--card);color:var(--ink);padding:8px}
+@media(max-width:699px){#llops{gap:18px}#llops button{min-height:15vh}}
 #llops .si{background:#1e7b34;border-color:#1e7b34;color:#fff}#llops .no{background:#c8102e;border-color:#c8102e;color:#fff}#ll.espera #llops{opacity:.45}
 .call button.ll{background:#1e7b34;color:#fff}
 #wam{position:fixed;inset:0;z-index:19;background:var(--bg);display:none;flex-direction:column;gap:12px;padding:14px}
