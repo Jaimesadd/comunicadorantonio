@@ -282,7 +282,7 @@ BASE.per=[...PEOPLE,...BASE.per];
 const personOf=t=>{const n=norm(t);return PEOPLE.find(p=>{const q=norm(p);return n===q||n==='llama a '+q||n==='llama al '+q})};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+const toast=(t,ms)=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms>0?ms:1800)};
 document.querySelectorAll('img[data-i]').forEach(i=>{const s=ico(i.dataset.i);if(s)i.src=s;else i.remove()});
 
 /* ---------- voz ---------- */
@@ -427,7 +427,11 @@ function sendTo(p,t){S.sendUse=S.sendUse||{};S.sendUse[p]=(S.sendUse[p]||0)+1;sa
  const fin=()=>{tab=sendBack;render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,150)};
  if(p==='Familia'){tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'));return fin()}
  fin();
- if(S.waHelper)waEnviar(p,waNum(p),t);else location.href=`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`}
+ if(S.waHelper)waEnviar(p,waNum(p),t);else abreFuera(`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`)}
+/* abre WhatsApp en otra pestaña: el comunicador nunca se cierra. En el móvil, el enlace abre la aplicación */
+function abreFuera(u){let v=null;try{v=window.open(u,'_blank')}catch(e){}if(v){try{v.opener=null}catch(e){}return}
+ if(/Android|iPhone|iPad/.test(navigator.userAgent)){location.href=u;return}
+ toast('El navegador no deja abrir WhatsApp sin tocar la pantalla. Hace falta el ayudante de WhatsApp',6000)}
 function famCard(){const c=$('call');
  c.innerHTML=(lastTxt?`<button class="tg" data-act="tgsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="tg" data-act="tgsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000)}
@@ -761,7 +765,8 @@ function fitHome(){const g=document.querySelector('.homeg');if(!g)return;
  g.style.height=Math.max(330,innerHeight-top-bar-extra)+'px'}
 addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
-function render(){
+function render(){pinta();scanSigue()}
+function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
  if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión general 19-dic</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
@@ -1019,6 +1024,13 @@ function scanBuild(){
  if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
+/* si los botones se han vuelto a dibujar (acaban de cargar las voces, cambia un ajuste…), el recuadro sigue en el mismo sitio y no en un botón que ya no está */
+function scanSigue(){if(TOUR||!S.scan||!SC.timer||SCAN_PAUSA.includes(tab)||!SC.rows.flat().some(e=>!e.isConnected))return;
+ const fila=(SC.rows[SC.ri]||[]).map(elSig).join(),uno=SC.rows[SC.ri]&&SC.rows[SC.ri][SC.ii]?elSig(SC.rows[SC.ri][SC.ii]):'';
+ scanBuild();const ri=SC.rows.findIndex(r=>r.map(elSig).join()===fila);if(ri<0)return scanReset();
+ SC.ri=ri;const ii=SC.rows[ri].findIndex(e=>elSig(e)===uno);SC.ii=Math.max(0,ii);
+ document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));if(SC.paused)return;
+ (SC.mode==='row'?SC.rows[ri]:[SC.rows[ri][SC.ii]]).forEach(e=>e.classList.add('scanon'))}
 function scanPaint(){SC.marca=scanSig();
  document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  const row=SC.rows[SC.ri];if(!row)return;
@@ -1148,7 +1160,7 @@ function scanSelect(t0,sig){if(!TOUR&&S.scan){const gesto=sig!=null,ahora=scanSi
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
  const el=row[SC.mode==='row'?0:SC.ii];
  const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
- if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();setTimeout(()=>{location.href=h},150)}}
+ if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();if(/^https?:/.test(h))abreFuera(h);else setTimeout(()=>{location.href=h},150)}}
  if(clave&&tab===tabAntes&&!personOf(clave)){setTimeout(()=>scanStay(clave),120);return} // se queda en la frase elegida
  // si ha elegido una persona, scanReset empieza por Llamar / WhatsApp
  setTimeout(scanReset,120);
