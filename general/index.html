@@ -1110,10 +1110,10 @@ async function blinkApply(){
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
   BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
-  let lastT=0;
+  let lastT=0;delete BL.foto;const llega=()=>{if(!BL.run)return;BL.foto=performance.now();v.requestVideoFrameCallback(llega)};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(llega); // cuándo llegó la última imagen
   const loop=()=>{if(!BL.run)return;const now=performance.now();
-   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;if(v.currentTime!==BL.ct){BL.ct=v.currentTime;BL.ctT=now}
-    if(now-BL.ctT>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
+   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;const pista=BL.stream&&BL.stream.getVideoTracks()[0];
+    if(!pista||pista.readyState!=='live'||now-BL.foto>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
     else camPaso(now,v,v)}
    requestAnimationFrame(loop)};loop();camOculta();
  }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
