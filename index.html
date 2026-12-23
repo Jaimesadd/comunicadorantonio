@@ -140,6 +140,7 @@ body.scanning .scango{display:none}
 .masrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.scango{font:inherit;font-size:15px;font-weight:700;color:#fff;background:#ff7a00;border:0;border-radius:999px;padding:8px 16px}
 #blinkcam{position:fixed;right:6px;top:92px;width:72px;height:96px;object-fit:cover;border-radius:10px;border:3px solid #888;z-index:26;display:none;transform:scaleX(-1);pointer-events:none}
 #blinkcam.on{display:block}#blinkcam.shut{border-color:#ff7a00}#blinkcam.ok{border-color:#1fbf4a;border-width:6px}
+#mudo{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:32;display:none;border:4px solid #fff;border-radius:16px;background:#b3261e;color:#fff;font:inherit;font-weight:800;font-size:calc(24px*var(--z));min-height:calc(72px*var(--z));padding:8px 24px;max-width:94vw;box-shadow:0 4px 18px #0008}#mudo.on{display:block}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;margin-top:28px}
@@ -223,11 +224,12 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div id="fotos"><img id="fotoimg" alt="Foto de la familia"><div class="ovbtns"><button data-act="foto" data-v="-1">◀ Anterior</button><button data-act="foto" data-v="1">Siguiente ▶</button><button class="cerrar" data-act="fotoclose">✕ Cerrar</button></div></div>
 <div id="video"><div class="ovbtns" style="grid-template-columns:1fr"><button class="cerrar" data-act="videoclose">✕ Cerrar el vídeo</button></div><iframe id="vidframe" title="Vídeo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
 <div class="toast" id="toast"></div>
+<button id="mudo" type="button">🔇 No tiene sonido. Toca aquí una vez</button>
 <div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
 <script src="iconos.js?v=1812"></script>
 <script src="dibujos.js?v=2312"></script>
 <script src="voz.js?v=1812"></script>
-<script src="frases.js?v=1812"></script>
+<script src="frases.js?v=2312"></script>
 <script src="etiquetas.js?v=1812"></script>
 <script src="panel.js?v=2312b"></script>
 <script>
@@ -253,8 +255,9 @@ const BASE={
  cui:['Cámbiame de postura','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Colócame la cabeza','Estírame las piernas','Muéveme los brazos','Necesito aspirar','Tengo flemas','Ajústame la mascarilla','Me hace daño la mascarilla','Se escapa aire de la mascarilla','Revisa el respirador','Me falta el aire','Tengo calor','Tengo frío','Tápame','Destápame','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ráscame la cabeza','Ráscame la nariz','Límpiame los ojos','Mójame los labios','Sécame el sudor','Ponme crema','Sube la persiana','Baja la persiana'],
  ocio:['Pon la tele','Pon el fútbol','Pon las noticias','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Léeme algo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-6',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
+if(S.aiModel==='claude-opus-5-5')S.aiModel='claude-opus-5-6'; // quien tenía el Opus anterior pasa al nuevo
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -285,10 +288,10 @@ const tx=(m,f)=>db().then(d=>new Promise((ok,ko)=>{const t=d.transaction('aud',m
 const loadKeys=()=>tx('readonly',st=>st.getAllKeys()).then(k=>{vozKeys=new Set([...VOZ_P.keys(),...(k||[])]);render()}).catch(()=>{vozKeys=new Set(VOZ_P.keys());render()});
 /* v6: borra una sola vez las frases escritas que se guardaron con la voz anterior (no toca grabaciones subidas) */
 (function(){try{if(localStorage.getItem('antonio-voz-ver')==='v6')return;tx('readwrite',st=>{const c=st.openCursor();c.onsuccess=()=>{const r=c.result;if(!r)return;const v=r.value;if(v&&!(typeof File!=='undefined'&&v instanceof File)&&/mpeg|mp3/.test(v.type||''))r.delete();r.continue()};return c}).then(()=>{localStorage.setItem('antonio-voz-ver','v6');loadKeys()}).catch(()=>{})}catch(e){}})();
-function stopAll(){try{speechSynthesis.cancel()}catch(e){}try{if(lowSrc){lowSrc.stop();lowSrc=null}}catch(e){}if(player){player.pause();if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);player=null}}
+function stopAll(){try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}try{if(lowSrc){lowSrc.stop();lowSrc=null}}catch(e){}if(player){player.pause();if(player.src.startsWith('blob:'))URL.revokeObjectURL(player.src);player=null}}
 function playSrc(u,fallback){ // con Web Audio si ya está desbloqueado: así suena aunque se elija con los ojos y no con un toque
- const html=()=>{player=new Audio(u);player.play().catch(fallback)};
- if(typeof ACX!=='undefined'&&ACX&&ACX.state==='running'){playWA(u,1).then(ok=>{if(!ok)html()});return}
+ const html=()=>{player=new Audio(u);player.play().then(suenaHtml).catch(e=>{if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')mudo();else fallback()})};
+ if(typeof ACX!=='undefined'&&ACX&&ACX.state==='running'){playWA(u,1,html).then(ok=>{if(!ok)html()});return}
  html()}
 function playVoz(k,fallback){if(VOZ_P.has(k))return playSrc(VOZ_P.get(k),fallback);tx('readonly',st=>st.get(k)).then(b=>{if(!b)return fallback();playSrc(URL.createObjectURL(b),fallback)}).catch(fallback)}
 let voice=null;
@@ -296,7 +299,7 @@ const pickVoice=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>x.lang=
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 function robot(t){
  if(!('speechSynthesis' in window)){showBig(t);return}
- try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=S.rate;speechSynthesis.speak(u)}catch(e){showBig(t)}
+ try{const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';if(voice)u.voice=voice;u.rate=S.rate;u.onerror=e=>{if(e.error==='not-allowed')mudo()};speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){showBig(t)}
 }
 /* ---------- su voz también al escribir (ElevenLabs) con tope de caracteres ---------- */
 const EL_VOICE='HpYVECoNAJzokPbZ5I8O';
@@ -326,10 +329,27 @@ async function elSay(t){
   playSrc(URL.createObjectURL(b),()=>robot(t));return true;
  }catch(e){return false}
 }
+/* frases en dos partes («Me duele la mano. Un 7 de 10.»): si están grabadas las dos, suenan seguidas con su voz */
+function trozos(t){const p=t.split(/\.\s*/).map(norm).filter(Boolean);return p.length>1&&p.every(k=>VOZ_P.has(k))?p.map(k=>VOZ_P.get(k)):null}
+function playTrozos(L,fallback){
+ const html=()=>{const p=player=new Audio(L[0]);let i=0;p.onended=()=>{if(player===p&&++i<L.length){p.src=L[i];p.play().catch(()=>{})}};
+  p.play().then(suenaHtml).catch(e=>{if(e&&e.name==='AbortError')return;if(e&&e.name==='NotAllowedError')mudo();else fallback()})};
+ if(!ACX||ACX.state!=='running')return html();
+ const n=++SAYN;Promise.all(L.map(waBuf)).then(B=>{if(n!==SAYN)return;
+  const sr=B[0].sampleRate,hueco=Math.round(sr*.18),tot=B.reduce((a,b)=>a+b.length+hueco,0),J=ACX.createBuffer(1,tot,sr);let x=0;B.forEach(b=>{J.getChannelData(0).set(b.getChannelData(0),x);x+=b.length+hueco});
+  suena(J,1,html)}).catch(html)}
+/* el navegador no deja sonar hasta que alguien toca la pantalla (al elegir con la cámara no hay toque): avisar siempre, nunca quedarse mudo sin decirlo */
+let SAYN=0,DICHO='',DICHOT=0;
+function mudo(){$('mudo').classList.add('on')}
+function sonoYa(decir){if(!$('mudo').classList.contains('on'))return;$('mudo').classList.remove('on');if(decir&&DICHO&&Date.now()-DICHOT<60000&&!$('alarm').classList.contains('on'))say(DICHO)}
+function suenaHtml(){if(ACX&&ACX.state!=='running')ACX.resume();sonoYa()} // si ya deja sonar, fuera el aviso
+function miraSonido(){audioCtx();const h=[82,73,70,70,68,3,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,32,3,0,0]; // prueba con una décima de silencio
+ const a=new Audio('data:audio/wav;base64,'+btoa(String.fromCharCode(...h,...Array(800).fill(128))));a.play().then(suenaHtml).catch(e=>{if(e&&e.name==='NotAllowedError')mudo()})}
 function say(t){
- t=(t||'').trim();if(!t)return;duck();
+ t=(t||'').trim();if(!t)return;duck();DICHO=t;DICHOT=Date.now();SAYN++;
  S.his=[t,...S.his.filter(x=>x!==t)].slice(0,30);save();stopAll();
  if(S.useVoz&&vozKeys.has(norm(t)))return playVoz(norm(t),()=>robot(t));
+ const tz=S.useVoz&&trozos(t);if(tz)return playTrozos(tz,()=>robot(t));
  if(S.useVoz&&S.elKey){elSay(t).then(ok=>{if(!ok)robot(t)});return}
  robot(t);
 }
@@ -800,7 +820,7 @@ function aiPrompt(texto){const usa=(S.his||[]).slice(0,12).join(' | ');
 async function aiFetch(texto){
  const k=S.aiModel+'|'+texto;if(aiCache.has(k))return aiCache.get(k);
  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':S.aiKey,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true','anthropic-beta':'server-side-fallback-2026-07-01'},
-  body:JSON.stringify({model:S.aiModel||'claude-opus-5-5',max_tokens:2000,output_config:{effort:'low'},fallbacks:'default',messages:[{role:'user',content:aiPrompt(texto)}]})});
+  body:JSON.stringify({model:S.aiModel||'claude-opus-5-6',max_tokens:2000,output_config:{effort:'low'},fallbacks:'default',messages:[{role:'user',content:aiPrompt(texto)}]})});
  if(r.status===401||r.status===403){toast('La clave de Claude no es válida');return null}
  if(!r.ok)return null;const j=await r.json();if(j.stop_reason==='refusal')return null;
  const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
@@ -902,7 +922,7 @@ function cfgHTML(){
  <div class="row"><div><b>Modo mirada (Irisbond u otro lector de ojos)</b><small>Para tablets que se manejan mirando: el lector mueve el puntero y pulsa al fijar la mirada. Apaga el barrido y la cámara, marca en azul el botón que está mirando y evita que se pulse dos veces.</small></div>${seg('gaze',[[false,'No'],[true,'Sí']])}</div> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o hacer el gesto de la cámara (ojos o cabeza). Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, bajito, para saber cuál está iluminada.</small></div>${seg('scanRead',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
- <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
+ <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. Con los ojos cerrados o mirando arriba 3 segundos vuelve a Inicio. En Ajustes y Más opciones la cámara descansa: pruébalo desde Inicio. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
  ${S.gest==='blink'||S.gest==='up'?`<div class="row"><div><b>Calibrar sus ojos</b><small>Tarda 6 segundos. Primero Antonio mira la pantalla con los ojos abiertos; luego, cuando suene, los cierra (o mira arriba si usa «Mirar arriba»). Así la app aprende cómo son sus ojos y falla mucho menos.${S.eyeCal&&S.eyeCal[S.gest==='up'?'up':'blink']?' ✓ Ya calibrado.':''}</small></div><div class="seg"><button data-act="calib">Calibrar</button></div></div>`:''}
  ${S.gest&&S.gest!=='no'?`<div class="row"><div><b>Cuánto tiene que durar o moverse</b><small>Si elige sin querer, pon «Más». Si le cuesta, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>`:''}
  <details class="more"><summary>Más ajustes</summary>
@@ -911,7 +931,7 @@ function cfgHTML(){
  <label class="tel"><span>Tope al mes</span><input type="number" inputmode="numeric" data-el="elLim" value="${S.elLim}"></label></div>
  <div class="row"><div style="width:100%"><b>Frases con inteligencia artificial (Claude)</b><small>Al escribir, propone frases nuevas pensadas para él. Necesita internet y una clave de la API de Anthropic (console.anthropic.com › API keys). Se guarda solo en este dispositivo. ${S.aiKey?'Clave puesta ✓':'Sin clave: usa solo las frases de la app.'}</small></div>
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
- ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.5 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-5','Opus 5.5'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
+ ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.6 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-6','Opus 5.6'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
  ${waCfg()}
  <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo, y la tablet avisa si se queda con poca batería. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
@@ -1034,15 +1054,19 @@ function scanPaint(){
 }
 /* sonido del barrido con Web Audio: se desbloquea con el primer toque y luego puede sonar solo */
 let ACX=null;const BUFS=new Map();let lowSrc=null;
-function audioUnlock(){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();if(ACX.state!=='running')ACX.resume();const b=ACX.createBuffer(1,1,22050),s=ACX.createBufferSource();s.buffer=b;s.connect(ACX.destination);s.start(0)}catch(e){}
+function audioCtx(){if(!ACX)try{const c=ACX=new (window.AudioContext||window.webkitAudioContext)();c.onstatechange=()=>{if(c===ACX&&c.state==='running')setTimeout(sonoYa,0,S.scan)}}catch(e){}return ACX}
+function audioUnlock(){try{audioCtx();if(ACX.state!=='running')ACX.resume();const b=ACX.createBuffer(1,1,22050),s=ACX.createBufferSource();s.buffer=b;s.connect(ACX.destination);s.start(0)}catch(e){}
  try{if('speechSynthesis' in window&&!audioUnlock.sp){audioUnlock.sp=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
 async function waBuf(u){let buf=BUFS.get(u);if(buf)return buf;let ab;
  if(u.startsWith('data:')){const bin=atob(u.slice(u.indexOf(',')+1)),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);ab=arr.buffer}
  else ab=await (await fetch(u)).arrayBuffer();
  buf=await new Promise((ok,ko)=>{const r=ACX.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko)});if(u.startsWith('data:'))BUFS.set(u,buf);return buf}
-async function playWA(u,vol){
- try{const buf=await waBuf(u);if(lowSrc)try{lowSrc.stop()}catch(e){}
-  const s=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=vol;s.buffer=buf;s.connect(g);g.connect(ACX.destination);s.start(0);lowSrc=s;return true}catch(e){return false}}
+function suena(buf,vol,otra){ // si el altavoz cambia o el equipo despierta, a veces el motor de sonido se queda parado: se nota y se prueba de otra forma
+ if(lowSrc)try{lowSrc.stop()}catch(e){}
+ const c=ACX,s=c.createBufferSource(),g=c.createGain();g.gain.value=vol;s.buffer=buf;s.connect(g);g.connect(c.destination);s.start(0);lowSrc=s;const t=c.currentTime;
+ setTimeout(()=>{if(lowSrc!==s||c!==ACX||c.currentTime>t)return;lowSrc=null;ACX=null;try{c.close()}catch(e){}audioCtx();if(otra)otra()},500)}
+async function playWA(u,vol,otra){
+ const n=SAYN;try{const buf=await waBuf(u);if(n===SAYN)suena(buf,vol,otra);return true}catch(e){return false}}
 async function playLow(u){
  if(!ACX||ACX.state!=='running')return false;
  try{let buf=BUFS.get(u);if(!buf){const bin=atob(u.slice(u.indexOf(',')+1)),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);const ab=arr.buffer;buf=await new Promise((ok,ko)=>{const r=ACX.decodeAudioData(ab,ok,ko);if(r&&r.then)r.then(ok,ko)});BUFS.set(u,buf)}
@@ -1050,6 +1074,7 @@ async function playLow(u){
   const s=ACX.createBufferSource(),g=ACX.createGain();g.gain.value=0.45;s.buffer=buf;s.connect(g);g.connect(ACX.destination);s.start(0);lowSrc=s;return true}catch(e){return false}
 }
 let AUD_WAS=false;document.addEventListener('pointerdown',()=>{AUD_WAS=!!(ACX&&ACX.state==='running');audioUnlock()},true);document.addEventListener('keydown',audioUnlock,true);
+$('mudo').addEventListener('click',()=>{audioUnlock();sonoYa(true)});
 function scanSay(e){
  if(!S.scanRead)return;
  const t=(e.dataset.t||e.getAttribute('aria-label')||e.textContent||'').replace(/[✕▶]/g,'').trim();if(!t)return;
@@ -1147,7 +1172,7 @@ const SCAN_PAUSA=['cfg','voz','mas','his','dlog']; // pantallas del acompañante
 function scanApply(){
  const on=!!S.scan&&!SCAN_PAUSA.includes(tab);$('scanstop').classList.toggle('on',on);wakeOn(!!S.scan);document.body.classList.toggle('scanning',!!S.scan);$('scanpad').classList.toggle('on',on);$('scanbadge').classList.toggle('on',on);
  clearInterval(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
- if(on){scanStarted=true;setTimeout(scanReset,150);if(!(ACX&&ACX.state==='running'))$('scanbadge').textContent='Toca una vez para activar el sonido'} // empieza siempre; el sonido, al primer toque
+ if(on){scanStarted=true;setTimeout(scanReset,150);if(!(ACX&&ACX.state==='running'))miraSonido()} // empieza siempre; el sonido, al primer toque
  if(typeof BL!=='undefined'){if(!on)camOff();else if(camOn()&&!BL.run)blinkApply()}
 }
 let padDown=0,padHold=null;
@@ -1195,10 +1220,11 @@ async function blinkApply(){
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
   BL.ret=false;BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
+  if($('mudo').classList.contains('on'))miraSonido(); // con la cámara en marcha algunos navegadores ya dejan sonar
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
    if(now-lastT>=50&&v.readyState>=2){lastT=now;try{const r=BL.fl.detectForVideo(v,now);
-    if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
+    if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
     else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}}
     if(r.faceLandmarks&&r.faceLandmarks.length)
     {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
@@ -1233,13 +1259,23 @@ const HOME_MS=3000; // ojos cerrados 3 s: volver a Inicio
 const EYE_MS={blink:{1:350,2:600,3:1000},up:{1:250,2:450,3:800}},EYE_TH={blink:0.45,up:0.35};
 function eyeVal(r,G){const c=(r.faceBlendshapes&&r.faceBlendshapes[0]||{}).categories||[];const g=n=>(c.find(x=>x.categoryName===n)||{}).score||0;
  return G==='blink'?(g('eyeBlinkLeft')+g('eyeBlinkRight'))/2:(g('eyeLookUpLeft')+g('eyeLookUpRight'))/2}
-function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
- const G=S.gest;if(G!=='blink'&&G!=='up')return;
+function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arriba»
  const x=eyeVal(r,G),cal=S.eyeCal&&S.eyeCal[G];
  if(BL.eb==null)BL.eb=cal?cal.o:Math.min(x,0.3);
- const top=cal?cal.c:1;  // nivel de «ojos cerrados» o «mirando arriba» medido al calibrar
- const rel=Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th=cal?0.5:EYE_TH[G],ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
- if(rel>th){
+ const top=cal?cal.c:1;  // nivel medido al calibrar
+ return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
+const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
+function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, un fotograma suelto con los ojos «abiertos» no corta la cuenta
+ if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;return true}
+ if(!BL.ea)return false;
+ BL.dip=BL.dip||now;return ++BL.dipN<2||now-BL.dip<120}
+function aInicio(){if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
+ $('big').classList.remove('on');videoClose();fotosClose(); // vuelve de verdad: cierra también lo que haya abierto encima (la alarma no)
+ hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);toast('Inicio');setTimeout(scanReset,150)}
+function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
+ const G=S.gest;if(G!=='blink'&&G!=='up')return;
+ const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
+ if(eyeSigue(rel,th,now)){
   if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
@@ -1247,14 +1283,13 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
   else{ // ya vale para elegir: al abrir los ojos se elige; si sigue hasta 3 s, vuelve a Inicio
    if(!BL.ready&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
    const h=Math.min(1,(held-ms)/Math.max(500,HOME_MS-ms));camSt(h>0.15?'Inicio…':'Abre: elige',h);gestProg(1);
-   if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);
-    hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
+   if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);aInicio()}
   }
  }else{
   if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;BL.cool=now+700;camFlash();pick()}}
   BL.ea=0;v.classList.remove('shut');
   if(rel<th*0.7)BL.armed=true;
-  if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03; // sin calibrar: se adapta a cómo tiene los ojos en reposo
+  eyeReposo(x,cal);
   camSt((G==='blink'?'Ojos ':'Mirada ')+Math.round(x*100)+'%',rel/th*0.5);
  }
 }
