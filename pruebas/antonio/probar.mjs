@@ -65,7 +65,8 @@ async dia3(){ // escribir letra a letra
  for(const l of 'no'){let e=await A.elige(new RegExp('^'+l+'$'),{max:process.env.CI?120:60});if(!e.ok){nota(false,`No puede escribir la «${l}»`,e.vistas.slice(0,30));break}
   const v=await A.ve();if(v.caja.length>1||v.mensaje.slice(-1).toLowerCase()!==l){e=await A.elige(new RegExp('^'+l+'$'),{max:process.env.CI?80:40})}}
  await espera(500);let v=await A.ve();nota(v.mensaje==='no','Escribe «no» letra a letra con los ojos',v.mensaje);
- const e=await A.elige(/🔊 Hablar/,{max:process.env.CI?120:60});if(e.ok){let v=await A.ve();if(v.caja.length!==1||true){const d=await A.reloj(),f=await A.elige(/^🔊 Hablar$/,{max:20});const o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(await A.oido(e.desde)))}}
+ const e=await A.elige(/🔊 Hablar/,{max:process.env.CI?120:60});if(e.ok){await A.elige(/^🔊 Hablar$/,{max:20}); // primero la fila, luego el botón
+  let o=[];for(let i=0;i<20&&!o.length;i++){o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');if(!o.length)await espera(200)}nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(o))}
  const x=await cierra3(A);nota(x.ve.titulo==='Inicio','Sale de Escribir cerrando los ojos 3 segundos',x.ve.titulo);await A.fin()},
 async dia4(){ // la alarma
  const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);const e=await paso(A,'Pedir ayuda');
@@ -81,7 +82,7 @@ async dia5(){ // radio y WhatsApp que llega
  e=await paso(A,/Apagar radio/);if(e.ok)nota(!await A.mira(()=>document.getElementById('ocioBar').classList.contains('on')),'La apaga con los ojos');
  await cierra3(A);A.mundo.n=1;A.mundo.mensajes.push({n:1,k:'k1',de:'Aida',texto:'Hola tío, ¿quieres que vaya esta tarde?',t:Date.now()});await espera(3500);
  let v=await A.ve();nota(v.encima==='wam','Un WhatsApp nuevo sale en grande',v.titulo);
- if(v.encima){e=await paso(A,'Sí');e=await paso(A,/No enviar/,{max:4,ms:800});await espera(4500);nota(!A.mundo.enviados.length,'Le da tiempo a cancelar una respuesta elegida sin querer',A.mundo.enviados);
+ if(v.encima){e=await paso(A,'Sí');e=await paso(A,/No enviar/,{max:4});await espera(4500);nota(!A.mundo.enviados.length,'Le da tiempo a cancelar una respuesta elegida sin querer',A.mundo.enviados);
   if((await A.ve()).encima==='wam'){e=await paso(A,'Sí');await espera(6000);nota(A.mundo.enviados.length===1&&A.mundo.enviados[0].texto==='Sí'&&/600111222$/.test(A.mundo.enviados[0].tel),'Responde a quien le ha escrito',A.mundo.enviados)}}
  nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
 
