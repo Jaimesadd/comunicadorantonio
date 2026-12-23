@@ -1314,7 +1314,7 @@ function camPaso(now,fuente,v){ // mira un fotograma: dentro del comunicador se 
  try{const r=BL.fl.detectForVideo(fuente,now),ve=!!(r.faceLandmarks&&r.faceLandmarks.length);
   if(fuera&&S.waHelper&&now-(BL.lat||-9999)>2000){BL.lat=now;wh('/ojos',{ve})} // el ayudante sabe así que la cámara le sigue viendo
   if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
-  else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}
+  else{if(BL.lost){BL.lost=0;if(!BL.ea)SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}
    if(fuera)eyeFuera(r,now);else{nodStep(r,now,v);eyeStep(r,now,v)}}
   BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
   if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}
