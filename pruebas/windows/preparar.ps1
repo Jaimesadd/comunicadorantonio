@@ -6,7 +6,7 @@ Expand-Archive "$env:TEMP\wv.zip" "$env:TEMP\wv" -Force
 Copy-Item (Get-ChildItem "$env:TEMP\wv\lib\net4*\*.dll" | Where-Object Name -match 'Core.dll|WinForms.dll') $d
 Copy-Item "$env:TEMP\wv\runtimes\win-x64\native\WebView2Loader.dll" $d
 Copy-Item "$PSScriptRoot\falso.html" $d
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /out:$d\WhatsApp.exe /r:$d\Microsoft.Web.WebView2.Core.dll /r:$d\Microsoft.Web.WebView2.WinForms.dll /r:System.Windows.Forms.dll "$PSScriptRoot\WhatsAppFalso.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /out:$d\WhatsApp.exe /r:$d\Microsoft.Web.WebView2.Core.dll /r:$d\Microsoft.Web.WebView2.WinForms.dll /r:System.Windows.Forms.dll /lib:"$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll "$PSScriptRoot\WhatsAppFalso.cs"
 if ($LASTEXITCODE) { throw 'no compila' }
 $b = 'HKCU:\Software\Classes\whatsapp'
 New-Item "$b\shell\open\command" -Force | Out-Null
