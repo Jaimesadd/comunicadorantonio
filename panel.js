@@ -10,7 +10,7 @@ window.PANEL=(()=>{
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[¿?¡!.,;:"'()_-]/g,' ').replace(/\s+/g,' ').trim();
 const LISTA=/^(per|fav|fotos|radios|musica|videos|waResp|[ch]:(nec|dol|sino|emo|humor|per|cui|ocio))$/;
 /* solo ajustes que no pueden dejarle sin poder elegir: mirada, barrido, cámara y «mantener pulsado» se cambian únicamente en la tablet */
-const CFG={z:[0.85,1,1.2,1.45],hc:[false,true],guard:[300,600,1200],rate:[0.8,1,1.2],sayWord:[true,false],ocioVol:[0.2,0.4,0.6,0.8,1]};
+const CFG={z:[0.85,1,1.2,1.45],hc:[false,true],guard:[300,600,1200],rate:[0.8,1,1.2],sayWord:[true,false],anim:[true,false],ocioVol:[0.2,0.4,0.6,0.8,1]};
 const TEL=/^\+?\d{9,15}$/;
 const enc=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)};
 const dec=t=>new TextDecoder().decode(Uint8Array.from(atob(String(t).replace(/\s/g,'')),c=>c.charCodeAt(0)));

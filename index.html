@@ -69,7 +69,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 :root.hc .tile{border-width:4px}
 .c-add{background:transparent;border:3px dashed var(--line);color:var(--mut);font-weight:400;font-size:calc(17px*var(--z))}
 .mic{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:50%;background:var(--card);display:grid;place-items:center}
-.mic img{width:24px;height:24px}
+.tile .mic img{width:24px;height:24px}
 .x{position:absolute;top:6px;right:6px;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:22px}
 .holding::after{content:"";position:absolute;left:0;bottom:0;height:10px;background:var(--acc);width:100%;transform-origin:left;animation:hold var(--hold) linear forwards}
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -78,7 +78,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .sgf:empty{display:none}.ia{border-color:#8a3ffc !important}.sgfr{border-color:#1f6feb;white-space:normal;line-height:1.1;font-size:calc(17px*var(--z))}.sugg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .sg{min-height:calc(60px*var(--z));border:2px solid var(--acc);background:var(--card);border-radius:12px;font-weight:700;font-size:calc(20px*var(--z));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 .kb{display:grid;gap:6px}
-.tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}.tb.wr img{filter:brightness(0) invert(1)}
+.tb.wr{background:#1565c0;color:#fff;border-color:#1565c0}
 .kbs{display:grid;gap:8px}.kbs .kr{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.kbs .k{min-height:calc(66px*var(--z));font-size:calc(30px*var(--z));text-transform:uppercase}
 .kbs .kr.acts{grid-template-columns:repeat(5,minmax(0,1fr))}.kbs .kr.acts .k{font-size:calc(17px*var(--z));text-transform:none;background:#e8eefc;color:#111315}
 .frs{margin-bottom:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.frs:empty{display:none}.tile.fr{min-height:calc(84px*var(--z));flex-direction:row;justify-content:flex-start;text-align:left;font-size:calc(17px*var(--z));padding:8px}.tile.fr img{width:calc(44px*var(--z));height:calc(44px*var(--z));flex:none}
@@ -225,10 +225,11 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div class="toast" id="toast"></div>
 <div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
 <script src="iconos.js?v=1812"></script>
+<script src="dibujos.js?v=2312"></script>
 <script src="voz.js?v=1812"></script>
 <script src="frases.js?v=1812"></script>
 <script src="etiquetas.js?v=1812"></script>
-<script src="panel.js?v=2312"></script>
+<script src="panel.js?v=2312b"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -252,7 +253,7 @@ const BASE={
  cui:['Cámbiame de postura','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Colócame la cabeza','Estírame las piernas','Muéveme los brazos','Necesito aspirar','Tengo flemas','Ajústame la mascarilla','Me hace daño la mascarilla','Se escapa aire de la mascarilla','Revisa el respirador','Me falta el aire','Tengo calor','Tengo frío','Tápame','Destápame','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ráscame la cabeza','Ráscame la nariz','Límpiame los ojos','Mójame los labios','Sécame el sudor','Ponme crema','Sube la persiana','Baja la persiana'],
  ocio:['Pon la tele','Pon el fútbol','Pon las noticias','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Léeme algo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-5',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
@@ -766,7 +767,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 23-dic · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic b · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -921,6 +922,7 @@ function cfgHTML(){
  ${panCfg()}
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
  <div class="row"><div><b>Alto contraste</b><small>Negro y amarillo</small></div>${seg('hc',[[false,'No'],[true,'Sí']])}</div>
+ <div class="row"><div><b>Dibujos animados</b><small>El dibujo de la frase elegida se mueve un par de segundos. Los demás se quedan quietos.</small></div>${seg('anim',[[true,'Sí'],[false,'No']])}</div>
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
  <div class="row"><div><b>Forma del barrido</b><small>Sencillo: va casilla a casilla. Por filas: primero elige la fila y luego la casilla (más rápido, pero son dos gestos). El teclado va siempre por filas.</small></div>${seg('scanSimple',[[true,'Sencillo'],[false,'Por filas']])}</div>
  <div class="row"><div><b>Decir cada palabra al escribir</b><small>Al poner un espacio o tocar una sugerencia</small></div>${seg('sayWord',[[true,'Sí'],[false,'No']])}</div>
@@ -936,6 +938,10 @@ function applyCfg(){document.body.classList.toggle('gaze',!!S.gaze);const r=docu
 function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{$('main').insertAdjacentHTML('beforeend','<textarea style="width:100%;height:220px;font-size:16px;margin-top:12px">'+esc(txt)+'</textarea>');toast('Cópialo de abajo')})}
 
 /* ---------- acciones ---------- */
+// el dibujo elegido se mueve mientras suena la frase (dibujos.js); se llama un instante después para no retrasar la voz; si algo falla, la frase ya se ha dicho
+function anima(b){if(!S.anim||!window.DIBU||tab==='kb')return;try{
+ if(!b.isConnected)b=[...document.querySelectorAll('main .tile')].find(e=>e.dataset.act===b.dataset.act&&e.dataset.t===b.dataset.t&&e.dataset.n===b.dataset.n);
+ if(b&&b.classList.contains('tile'))DIBU.mueve(b)}catch(e){console.error(e)}}
 function act(b){
  panUso=Date.now();
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
@@ -958,7 +964,7 @@ function act(b){
  else if(a==='tgfind')tgFind()
  else if(a==='tgtest')tgSend('Prueba del comunicador ✓').then(ok=>toast(ok?'✓ Prueba enviada':'No se pudo: revisa la clave y el grupo'))
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
- else if(a==='say'){if(!personOf(t))lastTxt=t;if(tab==='kb')learn(t);setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t)}
+ else if(a==='say'){if(!personOf(t))lastTxt=t;if(tab==='kb')learn(t);setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t);setTimeout(anima,60,b)}
  else if(a==='nocall')hideCall();
  else if(a==='lote'){loteSel=+v;loteMsg='';render()}
  else if(a==='playph'){stopAll();playVoz(norm(t),()=>toast('Esa frase aún no tiene su voz'))}
@@ -980,7 +986,7 @@ function act(b){
   S.dolLog=[{t:Date.now(),p:DOLP||'',n},...(S.dolLog||[])].slice(0,300);save();offerCall(fr)}
  else if(a==='dlogcopy')copy((S.dolLog||[]).map(x=>new Date(x.t).toLocaleString('es-ES')+' · '+(x.p||'sin decir dónde')+' · '+x.n+' de 10').join('\n'),'Registro copiado');
  else if(a==='dlogdel'){if(b.dataset.sure){S.dolLog=[];save();render();toast('Registro borrado')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar registro'},3000)}}
- else if(a==='radio'){if(radioN===b.dataset.n)ocioStop();else radioPlay({n:b.dataset.n,u:v})}
+ else if(a==='radio'){if(radioN===b.dataset.n)ocioStop();else{radioPlay({n:b.dataset.n,u:v});setTimeout(anima,60,b)}}
  else if(a==='ociostop')ocioStop();
  else if(a==='ociovol'){if(RADIO){S.ocioVol=Math.max(0.1,Math.min(1,Math.round(((S.ocioVol??0.8)+(+v)*0.2)*10)/10));RADIO.volume=S.ocioVol;save();toast('Volumen '+Math.round(S.ocioVol*100)+'%')}}
  else if(a==='video')videoOpen(v);
