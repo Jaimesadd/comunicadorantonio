@@ -22,6 +22,8 @@ Son dos procesos que se vigilan: si uno se cierra o se cuelga, el otro lo arranc
 
 En el comunicador: Personas › la persona › «Llamar» › «Videollamada» o «Solo voz». El ayudante abre su chat, comprueba con una marca que es el de ese número (nunca llama a ciegas), pulsa llamar y vuelve al comunicador, donde queda arriba una franja con «Espera, escribo», «Ver» y «Colgar». Las que entran salen en grande con «Contestar» y «No contestar».
 
+- **Si elige con la cámara** (ojos cerrados y barrido), las llamadas salen solo con voz y no aparece «Ver»: no es seguro que Windows deje usar la cámara a WhatsApp y al comunicador a la vez, y sin cámara no podría elegir.
+- Si la cámara se corta en plena llamada, el comunicador la vuelve a abrir solo. Si en 30 segundos no puede, cuelga, para que Antonio no se quede sin control. Tocar la pantalla lo evita.
 - «Volver» mientras se abre WhatsApp cancela la llamada. Con la llamada ya empezada, vuelve sin colgar.
 - Si WhatsApp no obedece a «Colgar», el ayudante cierra WhatsApp para cortar la llamada y lo vuelve a abrir.
 - En WhatsApp, el micrófono y la cámara tienen que tener permiso: haz una llamada de prueba a mano la primera vez.

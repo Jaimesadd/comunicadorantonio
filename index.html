@@ -564,6 +564,7 @@ function waCfg(){const e=waEstado();
 const LL_POR={...WA_POR,sin_boton:'no encuentro el botón de llamar de WhatsApp',no_empieza:'WhatsApp no ha empezado la llamada',ya_en_llamada:'ya hay otra llamada',cancelado:'la has cancelado',viejo:'hay que poner el ayudante nuevo (Ajustes)',parado:'el ayudante está parado',no_contesta:'WhatsApp no la ha cogido',no_rechaza:'WhatsApp no la ha rechazado',no_cuelga:'WhatsApp no cuelga. Pide ayuda',ya_no:'ya ha terminado'};
 let LL={estado:'nada',n:0,quien:'',desde:0},llHace=null,llMal=null,llFin=0,llPide=null,llVista='',llBtn='',llBloq=0,llA='';
 const llOcup=()=>['colgar','contestar','rechazar'].includes(llHace);
+const llOjos=()=>!!S.scan&&camOn(); // elige con la cámara: WhatsApp no debe quitársela ni sacarle de aquí
 const llNombre=()=>{const q=LL.quien||(llA&&LL.estado!=='entrante'?llA:'');return q?(waQuien(q)||q):''};
 const llTiempo=()=>{const s=Math.max(0,Math.floor((Date.now()-LL.desde)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function llRecibe(x){const a=LL.estado;LL=x&&x.estado?x:{estado:'nada',n:LL.n,quien:'',desde:0};
@@ -577,21 +578,23 @@ function llPinta(){ // la pantalla grande (llamar a… / te llaman) y la franja 
  const b=(a,l,v,c='')=>`<button class="${c}" data-act="${a}"${v!=null?` data-v="${esc(v)}"`:''}>${l}</button>`;
  const alarma=$('alarm').classList.contains('on');let k='',h='';
  if(LL.estado==='entrante'&&!alarma){const q=llNombre();k='e'+LL.n+'|'+q+'|'+(llOcup()?1:0)+'|'+(llMal?llMal.m:'');
-  h=`<p>📞 ${q?`Te llama ${esc(q)}`:'Te llaman por WhatsApp'}<small>${llOcup()?'Un momento…':llMal?'⚠ '+esc(LL_POR[llMal.m]||'Ha fallado')+'. Prueba otra vez.':'Al contestar te oirán y quizá te vean. Habla con tus frases, como siempre.'}</small></p>`+(llOcup()?'':`<div id="llops">${b('llcontesta','✓ Contestar',null,'si')}${b('llrechaza','✕ No contestar',null,'no')}${b('sos','🆘 AYUDA')}</div>`)}
- else if(llPide&&!alarma){k='p'+llPide;h=`<p>¿Llamar a ${esc(llPide)}?<small>Se verá WhatsApp un momento y volverás aquí solo.</small></p><div id="llops">${b('llvideo','🎥 Videollamada',null,'si')}${b('llvoz','📞 Solo voz')}${b('llno','✕ No llamar',null,'no')}</div>`}
+  h=`<p>📞 ${q?`Te llama ${esc(q)}`:'Te llaman por WhatsApp'}<small>${llOcup()?'Un momento…':llMal?'⚠ '+esc(LL_POR[llMal.m]||'Ha fallado')+'. Prueba otra vez.':'Al contestar te oirán'+(llOjos()?'':' y quizá te vean')+'. Habla con tus frases, como siempre.'}</small></p>`+(llOcup()?'':`<div id="llops">${b('llcontesta','✓ Contestar',null,'si')}${b('llrechaza','✕ No contestar',null,'no')}${b('sos','🆘 AYUDA')}</div>`)}
+ else if(llPide&&!alarma){const oj=llOjos();k='p'+llPide+'|'+oj;h=`<p>¿Llamar a ${esc(llPide)}?<small>Se verá WhatsApp un momento y volverás aquí solo.${oj?' Será solo con voz.':''}</small></p><div id="llops">${oj?b('llvoz','📞 Llamar',null,'si'):b('llvideo','🎥 Videollamada',null,'si')+b('llvoz','📞 Solo voz')}${b('llno','✕ No llamar',null,'no')}</div>`}
  const e=$('ll');if(k!==llVista){const nueva=k.split('|')[0]!==llVista.split('|')[0];llVista=k;e.innerHTML=h;e.classList.toggle('on',!!k);
   if(k&&nueva){llBloq=Date.now()+1200;e.classList.add('espera');clearTimeout(llPinta.t);llPinta.t=setTimeout(()=>e.classList.remove('espera'),1200)} // recién aparecida no hace caso: quizá ya miraba ahí
   waRescan()}
  let c='',t='',x='';const q=llNombre();
  if(LL.estado==='llamando'||LL.estado==='en_curso'){t=llHace==='colgar'?'Colgando…':LL.estado==='llamando'?`📞 Llamando${q?' a '+q:''}…`:`📞 En llamada${q?' con '+q:''} · ${llTiempo()}`;
   if(llMal)t='⚠ '+(LL_POR[llMal.m]||'Ha fallado');
-  if(llHace!=='colgar')x=(LL.estado==='en_curso'?b('llespera','✋ Espera, escribo'):'')+b('llver','👁 Ver')+b('llcolgar','Colgar',null,'colgar')}
+  if(BL.caida&&llOjos()&&llHace!=='colgar'){c='mal';t=`⚠ Sin cámara no veo tus ojos. Cuelgo en ${Math.max(0,Math.ceil((LL_SINCAM-Date.now()+BL.caida)/1000))} s`}
+  if(llHace!=='colgar')x=(LL.estado==='en_curso'?b('llespera','✋ Espera, escribo'):'')+(llOjos()?'':b('llver','👁 Ver'))+b('llcolgar','Colgar',null,'colgar')}
  else if(llHace){t=`Llamando a ${llHace}…`}
  else if(llMal){c='mal';t=llMal.m==='cancelado'?`Llamada a ${llMal.p} cancelada`:`⚠ No se ha podido llamar a ${llMal.p}: ${LL_POR[llMal.m]||'ha fallado'}.`;x=(llMal.m==='viejo'?'':b('llotra','Reintentar'))+b('llok','✕')}
  else if(llFin>Date.now()){c='fin';t='Llamada terminada'}
  const B=$('llBar');B.className=c;B.classList.toggle('on',!!t);if($('lltxt').textContent!==t)$('lltxt').textContent=t;
  const s=c+(t?1:0)+x;if(llBtn!==s){llBtn=s;$('llbtns').innerHTML=x;if(tab==='home')requestAnimationFrame(fitHome);waRescan()}}
-setInterval(()=>{if(LL.estado==='en_curso')llPinta()},1000);
+const LL_SINCAM=30000; // sin cámara no puede colgar ni pedir nada: a los 30 s se cuelga y la cámara vuelve
+setInterval(()=>{const act=LL.estado==='en_curso'||LL.estado==='llamando';if(act&&BL.caida&&llOjos()&&!llOcup()&&Date.now()-BL.caida>LL_SINCAM){BL.caida=Date.now();llHaz('colgar','/colgar',45)}if(act)llPinta()},1000);
 async function llTrabajo(ruta,datos,seg){ // pide algo al ayudante y espera a saber cómo ha ido: '' = bien
  const id=waId(),d={...datos,id};let r=await wh(ruta,d);
  if(!r){if(ruta!=='/llamar')return 'parado';location.href='antonio-wa://abrir/';for(let i=0;i<40&&!r;i++){await waEspera(1000);const m=await wh('/mensajes');if(m&&m.ok)r=await wh(ruta,d)}if(!r)return 'parado'}
@@ -1119,14 +1122,20 @@ $('scanstop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropag
 $('scanstop').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();scanOff()});
 $('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(scanOff,4000);
  if(!AUD_WAS){audioUnlock();$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();return}
- scanSelect()});
+ BL.caida=0;scanSelect()}); // si alguien toca la pantalla, no está solo
 $('scanpad').addEventListener('pointerup',()=>clearTimeout(padHold));
 $('scanpad').addEventListener('pointercancel',()=>clearTimeout(padHold));
 document.addEventListener('keydown',e=>{if(!S.scan)return;if([' ','Enter','Spacebar','ArrowRight','ArrowDown','MediaPlayPause','AudioVolumeUp','AudioVolumeDown'].includes(e.key)||e.keyCode===13||e.keyCode===32){e.preventDefault();scanSelect()}});
 /* ---------- cámara: asentir con la cabeza o parpadeo largo (librería alojada en mp/) ---------- */
 let BL={fl:null,stream:null,run:false,shutAt:0,bp:null,by:null,devAt:0,cool:0,busy:false};
 const NOD_P={1:4,2:6,3:10},NOD_Y={1:0.03,2:0.05,3:0.09}; // grados de giro / desplazamiento de la nariz (en alturas de cara)
-function camOff(){BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
+function camOff(){clearTimeout(BL.retry);BL.retry=0;BL.caida=0;BL.nTry=0;BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
+/* si la cámara falla o se la queda otro programa: se reintenta siempre. Nunca se apaga sola la forma de elegir de Antonio */
+function camCae(){if(!BL.run)return;gestProg(null);BL.run=false;BL.ea=0;BL.caida=Date.now();if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint()}
+setInterval(()=>{if(!BL.run)return;const v=$('blinkcam'),n=Date.now(),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:v.currentTime;if(document.hidden||BL.ct<0||q!==BL.ct){BL.ct=q;BL.ctAt=n;if(!document.hidden&&v.paused)v.play().catch(()=>{});return}
+ if(n-BL.ctAt>4000)camCae()},1000); // imagen congelada: la tiene otro programa
+function camReint(e){const st=$('camst');st.classList.add('on');camSt(e==='programa'?'Detector: reintento…':'Sin cámara: reintento…',0);$('blinkcam').classList.remove('on','shut','ok');
+ clearTimeout(BL.retry);BL.nTry=(BL.nTry||0)+1;BL.retry=setTimeout(()=>{BL.retry=0;blinkApply()},e==='permiso'?30000:Math.min(15000,2000*BL.nTry))}
 function beep(f,ms,g){try{if(!ACX||ACX.state!=='running')return;const o=ACX.createOscillator(),k=ACX.createGain();o.frequency.value=f;k.gain.value=g||0.12;o.connect(k);k.connect(ACX.destination);const t=ACX.currentTime;k.gain.setTargetAtTime(0,t+ms/1000*0.7,0.02);o.start(t);o.stop(t+ms/1000+0.05)}catch(e){}}
 function gestProg(f){ // f: 0..1 mientras dura el gesto; null al terminar
  const e=document.querySelector('.scanon');
@@ -1139,23 +1148,23 @@ async function camModel(m,fs,gpu){return m.FaceLandmarker.createFromOptions(fs,{
 async function camLoad(){
  const v=$('blinkcam');BL.err='cámara';
  try{$('camst').classList.add('on');camSt('Abriendo cámara');
-  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream}
+  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream;const tr=BL.stream.getVideoTracks()[0];if(tr)tr.addEventListener('ended',()=>{if(BL.stream&&BL.stream.getVideoTracks()[0]===tr)camCae()})}
   await v.play();v.classList.add('on');
   if(!BL.fl){BL.err='programa';camSt('Cargando…');const m=await import(new URL('mp/vision_bundle.mjs',location.href).href);
    const fs=await m.FilesetResolver.forVisionTasks(new URL('mp/wasm',location.href).href);
    BL.m=m;BL.fs=fs;const safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
    if(safari)BL.fl=await camModel(m,fs,false);else try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
-  return true}catch(e){console.error(e);return false}}
+  return true}catch(e){console.error(e);if(e&&e.name==='NotAllowedError')BL.err='permiso';return false}}
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
  if(SCAN_PAUSA.includes(tab)||BL.run||BL.busy)return;
  BL.busy=true;
  try{
-  toast('Preparando la cámara…');const v=$('blinkcam');
+  if(!BL.nTry)toast('Preparando la cámara…');const v=$('blinkcam');
   const ok=await camLoad();if(!ok)throw BL.err;
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
-  BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
+  BL.run=true;BL.nTry=0;BL.caida=0;BL.ct=-1;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
@@ -1166,7 +1175,7 @@ async function blinkApply(){
     {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
      if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}}
    requestAnimationFrame(loop)};loop();
- }catch(e){console.error(e);toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');S.gest='no';save();camOff();render()}
+ }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
  BL.busy=false;
 }
 function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect()}
