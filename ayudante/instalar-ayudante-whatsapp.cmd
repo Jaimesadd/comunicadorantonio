@@ -607,7 +607,13 @@ function Vigilar-Boton {
     }
     if (-not $script:Fuera) { $script:Fuera = $ya }
     if (($ya - $script:Fuera).TotalMilliseconds -lt 700) { return }   # un cambio de un instante no cuenta
-    if (-not $script:Conocido.exe -and -not $script:Conocido.acceso) { return }   # aun no se ha usado el comunicador
+    if (-not $script:Conocido.exe -and -not $script:Conocido.acceso) {
+        # recien instalado: quiza el comunicador esta abierto detras y aun no se ha apuntado
+        if (($ya - $script:UltTapa).TotalSeconds -lt 1) { return }
+        $script:UltTapa = $ya; $com = Buscar-Ventana $RX_COM
+        if ($com -ne [IntPtr]::Zero) { Apuntar-Comunicador $com }
+        if (-not $script:Conocido.exe) { return }   # aun no se ha usado el comunicador: no hay adonde volver
+    }
     $r = Sitio-Boton $S.volver
     if ($script:OjosDe -ne $del) {
         $script:OjosDe = $del
