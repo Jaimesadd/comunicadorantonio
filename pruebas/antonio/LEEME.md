@@ -18,12 +18,16 @@ Deja `informe.md` y fotos de cada pantalla en la carpeta que dice al final (`--s
 ## Por qué las pruebas de antes no vieron los fallos del 23 de diciembre
 
 - **No sonaba:** `page.evaluate` de Playwright cuenta como un toque de la persona y activa el sonido. La prueba «tocaba la pantalla» sin querer, y un comunicador mudo parecía sonar. Aquí se mira por CDP con `userGesture:false` y se mide el sonido que sale. No uses `page.evaluate`, `$eval` ni `waitForFunction` en estas pruebas.
-- **Los 3 segundos:** la cara de prueba era perfecta. Con una cara que se mueve y una cámara que lee mal un instante, la cuenta se cortaba. Aquí hay varias caras (`CARAS` en `antonio.mjs`).
+- **Los 3 segundos:** la cara de prueba era perfecta. Con una cara que se mueve y una cámara que lee mal un instante, la cuenta se cortaba: el detector arrastra una imagen mala durante varias lecturas. Aquí hay varias caras (`CARAS` en `antonio.mjs`).
 - Se probaba con toques, y con el Modo mirada puesto. Antonio usa barrido y ojos cerrados.
 
 ## Al añadir algo nuevo
 
 Añade su historia en `PARTES` (`probar.mjs`): llegar con `paso(A, 'texto del botón')`, comprobar lo que Antonio ve u oye, y salir con `cierra3(A)`. Si se abre encima de todo, añádelo también a `salidas`; si puede aparecer solo, a `interrupciones`.
+
+## En GitHub
+
+Cada subida a una rama lo pasa entero (`.github/workflows/antonio.yml`). Aquellos equipos miran la cara unas 4-9 veces por segundo y uno normal unas 12, así que el barrido va más despacio. Cada parte escribe su ritmo: si es muy bajo, repítela aquí antes de darla por fallo del comunicador.
 
 ## Lo que no puede probar
 

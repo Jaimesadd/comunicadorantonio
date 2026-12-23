@@ -50,7 +50,7 @@ function dentro({abierta,cerrada,cara,camara}){
  const gc=AudioBuffer.prototype.getChannelData;AudioBuffer.prototype.getChannelData=function(n){const r=gc.call(this,n),B=this;r.__b=B;r.set=function(o,x){if(o.__b&&o.__b.__k)B.__k=((B.__k||'')+' '+o.__b.__k).trim();return Float32Array.prototype.set.call(r,o,x)};return r}; // dos audios unidos en uno
  const st=AudioBufferSourceNode.prototype.start;
  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&this.buffer.length>10){const cx=this.context,k=this.buffer.__k,d=this.buffer.duration;if(cx.state==='running')setTimeout(()=>apunta(A.ultimo&&ahora()-A.ultimo<600?'suvoz':'mudo',k,{dur:d}),500);else apunta('mudo',k)}return st.apply(this,a)};
- const os=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){if(this.context.state==='running')A.pitidos=(A.pitidos||0)+1;return os.apply(this,a)};
+ const os=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){if(this.context.state==='running'&&this.type==='sine')A.pitidos=(A.pitidos||0)+1;return os.apply(this,a)};
  const pl=HTMLMediaElement.prototype.play;
  HTMLMediaElement.prototype.play=function(){const p=pl.call(this);if(this.srcObject)return p;const u=this.src||'';let k='archivo '+u.slice(0,80);
   if(u.startsWith('data:')){const s=atob(u.slice(u.indexOf(',')+1)),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);k=frases().get(hash(b))||'audio desconocido'}
