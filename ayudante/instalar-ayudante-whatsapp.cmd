@@ -216,6 +216,7 @@ namespace Ayu {
     keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); } // F24, no hace nada
    System.Threading.Thread.Sleep(120);
    return GetForegroundWindow() == h; }
+  public static void Despertar() { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); } // F24
   public static void PararMusica() { keybd_event(0xB2, 0, 1, UIntPtr.Zero); keybd_event(0xB2, 0, 3, UIntPtr.Zero); } // tecla Detener: nunca pone en marcha nada
   public static void Maximizar(IntPtr h) { ShowWindow(h, 3); }
   public static void Minimizar(IntPtr h) { ShowWindow(h, 6); }
@@ -389,7 +390,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue; $script:DespiertaFin = [DateTime]::MinValue; $script:UltDespierta = [DateTime]::MinValue
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -596,8 +597,17 @@ function Volver-Ahora {
     else { $como = 'NO'; Texto-Boton ([char]0x2190 + ' Volver') }
     Registrar "Volver: $como"
 }
+function Despertar-Sonido {
+    # el navegador deja el comunicador mudo hasta que alguien toca la pantalla o una tecla. Quien elige con la
+    # camara no toca nada: durante unos segundos al ponerse delante se pulsa F24, que no hace nada
+    $ya = Get-Date
+    if ($ya -gt $script:DespiertaFin -or ($ya - $script:UltDespierta).TotalSeconds -lt 2) { return }
+    $script:UltDespierta = $ya
+    if (Es-Comunicador ([Ayu.Ven]::GetForegroundWindow())) { [Ayu.Ven]::Despertar() }
+}
 function Vigilar-Boton {
     $ya = Get-Date
+    Despertar-Sonido
     if ($S.pedirVolver) {
         # ha vuelto con los ojos. Si el comunicador ya esta delante no se toca nada
         $S.pedirVolver = $false
@@ -624,6 +634,7 @@ function Vigilar-Boton {
     # si Windows no tiene ninguna ventana activa ($del a cero), tambien hace falta el boton
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
+        if ($cambia) { $script:DespiertaFin = $ya.AddSeconds(20) }
         if ($cambia -or -not $script:Conocido.exe) { Apuntar-Comunicador $del }
         # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
         if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; [void](Buscar-Tapa); if ([Ayu.Ven]::IsIconic($del)) { $script:Tapado = $true } }
