@@ -44,9 +44,9 @@ function dentro({abierta,cerrada,cara,camara}){
  const B=(window.BaseAudioContext||AudioContext).prototype,dec=B.decodeAudioData;
  B.decodeAudioData=function(ab,ok,ko){const h=hash(new Uint8Array(ab));const p=dec.call(this,ab);const q=p.then(b=>{b.__k=frases().get(h)||'audio desconocido';return b});if(ok)q.then(ok,ko);return q};
  const cxs=[],con=AudioNode.prototype.connect;
- AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode){const cx=this.context;if(!cx.__an){const an=cx.createAnalyser();an.fftSize=32768;cx.__an=an;const b=new Float32Array(32768);cxs.push(cx);
-   setInterval(()=>{if(cx.state!=='running')return;an.getFloatTimeDomainData(b);let p=0;for(let i=32768-2048;i<32768;i++)p=Math.max(p,Math.abs(b[i]));cx.__p=p;A.nivel=Math.max(...cxs.map(c=>c.state==='running'?c.__p||0:0));if(p>.02)A.ultimo=ahora();if(p>.6)A.fuerte=(A.fuerte||0)+1},40)}
-   con.call(this,cx.__an)}return con.call(this,d,...r)};
+ AudioNode.prototype.connect=function(d,...r){if(d instanceof AudioDestinationNode){const cx=this.context;if(!cx.__an){const an=cx.createAnalyser();an.fftSize=32768;cx.__an=an;const an2=cx.createAnalyser();an2.fftSize=2048;cx.__an2=an2;const b=new Float32Array(2048);cxs.push(cx); // an recuerda 0,7 s (para saber si una voz sonó); an2, el nivel de ahora
+   setInterval(()=>{if(cx.state!=='running')return;an2.getFloatTimeDomainData(b);let p=0;for(const v of b)p=Math.max(p,Math.abs(v));cx.__p=p;A.nivel=Math.max(...cxs.map(c=>c.state==='running'?c.__p||0:0));if(p>.02)A.ultimo=ahora();if(p>.6)A.fuerte=(A.fuerte||0)+1},40)}
+   con.call(this,cx.__an);con.call(this,cx.__an2)}return con.call(this,d,...r)};
  const gc=AudioBuffer.prototype.getChannelData;AudioBuffer.prototype.getChannelData=function(n){const r=gc.call(this,n),B=this;r.__b=B;r.set=function(o,x){if(o.__b&&o.__b.__k)B.__k=((B.__k||'')+' '+o.__b.__k).trim();return Float32Array.prototype.set.call(r,o,x)};return r}; // dos audios unidos en uno
  const st=AudioBufferSourceNode.prototype.start;
  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&this.buffer.length>10){const cx=this.context,k=this.buffer.__k,d=this.buffer.duration;if(cx.state==='running'){const t=cx.currentTime;setTimeout(()=>{const n=Math.min(32768,Math.round((cx.currentTime-t)*cx.sampleRate)),w=new Float32Array(32768);let p=0;if(cx.__an)cx.__an.getFloatTimeDomainData(w);for(let i=32768-n;i<32768;i++)p=Math.max(p,Math.abs(w[i]));apunta(p>.02?'suvoz':'mudo',k,{dur:d})},500)}else apunta('mudo',k)}return st.apply(this,a)};
