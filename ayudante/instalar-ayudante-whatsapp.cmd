@@ -769,12 +769,16 @@ function Mirar-Ventana($v, [bool]$chats) {
     $txt = @(Leer-Controles $v.H ([System.Windows.Automation.ControlType]::Text) | ForEach-Object { $_.nombre } | Where-Object { $_ })
     if ($m.estado -eq 'en_curso' -and ($txt -match $RX_SUENA)) { $m.estado = 'llamando' }
     if ($m.estado -eq 'nada' -and ($txt -match $RX_ACABA)) { $m.estado = 'acaba' }
+    if ($m.estado -eq 'nada') {   # por si WhatsApp cambia los nombres: se apuntan los de sus botones, una vez
+        $k = "$($v.H)|$($bot.Count)"
+        if ($script:Raras -notcontains $k) { $script:Raras = @($script:Raras) + $k; Registrar ("Ventana de WhatsApp sin reconocer: $($txt.Count) textos, botones: " + (@($bot | ForEach-Object { $_.nombre }) -join ' | ')) }
+    }
     $ti = Limpiar-Nombre $v.Titulo
     if ($ti -match '(?:llamada|call) (?:de|con|from|with) (.+)$' -and $Matches[1] -notmatch '^(voz|v.deo)$') { $m.quien = $Matches[1] }
     else { $m.quien = [string](@($ti) + $txt | Where-Object { $_ -match '\p{L}|\d{6}' -and $_ -notmatch $RX_NADIE -and $_ -notmatch $RX_SUENA -and $_ -notmatch $RX_ACABA } | Select-Object -First 1) }
     return $m
 }
-$script:Mirada = @{}; $script:Chats = @{}; $script:Vista = $null; $script:SinVer = 0
+$script:Mirada = @{}; $script:Chats = @{}; $script:Vista = $null; $script:SinVer = 0; $script:Raras = @()
 function Mirar-Llamada {
     # junta lo que se ve en todas las ventanas de WhatsApp y lo apunta en $S.llamada
     $ya = Get-Date; $antes = $S.llamada; $viva = $antes.estado -ne 'nada'; $vistas = @{}; $mejor = $null
@@ -874,7 +878,7 @@ function Iniciar-Vigia {
     }
     $rs = [runspacefactory]::CreateRunspace($ini); $rs.ApartmentState = 'MTA'; $rs.Open()
     $ps = [powershell]::Create(); $ps.Runspace = $rs
-    [void]$ps.AddScript('$script:Mirada = @{}; $script:Chats = @{}; $script:Vista = $null; $script:SinVer = 0; Bucle-Vigia ' + $S.turno)
+    [void]$ps.AddScript('$script:Mirada = @{}; $script:Chats = @{}; $script:Vista = $null; $script:SinVer = 0; $script:Raras = @(); Bucle-Vigia ' + $S.turno)
     [void]$ps.BeginInvoke()
     $S.hiloVigia = $ps
 }
