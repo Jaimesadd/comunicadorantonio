@@ -1158,7 +1158,7 @@ function scanApply(){
  const on=!!S.scan&&!SCAN_PAUSA.includes(tab);$('scanstop').classList.toggle('on',on);wakeOn(!!S.scan);document.body.classList.toggle('scanning',!!S.scan);$('scanpad').classList.toggle('on',on);$('scanbadge').classList.toggle('on',on);
  clearInterval(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  if(on){scanStarted=true;setTimeout(scanReset,150);if(!(ACX&&ACX.state==='running'))miraSonido()} // empieza siempre; el sonido, al primer toque
- if(typeof BL!=='undefined'){if(!on)camOff();else if(camOn()&&!BL.run)blinkApply()}
+ if(typeof BL!=='undefined'){if(!S.scan||!camOn())camOff();else if(!BL.run)blinkApply()}
 }
 let padDown=0,padHold=null;
 function scanOff(){S.scan=false;save();scanApply();toast('Barrido apagado');render()}
@@ -1176,8 +1176,18 @@ const NOD_P={1:4,2:6,3:10},NOD_Y={1:0.03,2:0.05,3:0.09}; // grados de giro / des
 function camOff(){clearTimeout(BL.retry);BL.retry=0;BL.caida=0;BL.nTry=0;BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
 /* si la cámara falla o se la queda otro programa: se reintenta siempre. Nunca se apaga sola la forma de elegir de Antonio */
 function camCae(){if(!BL.run)return;gestProg(null);BL.run=false;BL.ea=0;BL.caida=Date.now();if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint()}
-setInterval(()=>{if(!BL.run)return;const v=$('blinkcam'),n=Date.now(),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:v.currentTime;if(document.hidden||BL.fq<0||q!==BL.fq){BL.fq=q;BL.fqAt=n;if(!document.hidden&&v.paused)v.play().catch(()=>{});return}
- if(n-BL.fqAt>4000)camCae()},1000); // imagen congelada: la tiene otro programa
+/* ¿siguen llegando imágenes? Vale cualquier señal: no todos los navegadores dan las mismas (Safari no cuenta los fotogramas de la cámara).
+   Solo se da por congelada si alguna señal funcionaba y se han parado todas. Ante la duda, la cámara no se toca */
+function camViva(){BL.viva=performance.now()}
+const CQ=document.createElement('canvas');CQ.width=32;CQ.height=24;const CQX=CQ.getContext('2d',{willReadFrequently:true});
+setInterval(()=>{const n=performance.now(),salto=n-(BL.tic||0)>2500;BL.tic=n;if(!BL.run)return;const v=$('blinkcam');
+ if(document.hidden||salto){camViva();return} // estaba tapado, dormido o cargando: se empieza a contar de nuevo
+ if(v.paused)v.play().catch(()=>{});
+ const q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:0;let h=BL.pix;
+ try{CQX.drawImage(v,0,0,32,24);h=CQX.getImageData(0,0,32,24).data.join()}catch(e){}
+ if(q!==BL.fq||h!==BL.pix){if(BL.fq>=0){BL.vio=true;camViva()}BL.fq=q;BL.pix=h}
+ if(BL.vio&&n-BL.viva>5000)camCae()},1000); // imagen congelada: la tiene otro programa
+document.addEventListener('visibilitychange',camViva);
 function camReint(e){const st=$('camst');st.classList.add('on');camSt(e==='programa'?'Detector: reintento…':'Sin cámara: reintento…',0);$('blinkcam').classList.remove('on','shut','ok');
  clearTimeout(BL.retry);BL.nTry=(BL.nTry||0)+1;BL.retry=setTimeout(()=>{BL.retry=0;blinkApply()},e==='permiso'?30000:Math.min(15000,2000*BL.nTry))}
 function beep(f,ms,g){try{if(!ACX||ACX.state!=='running')return;const o=ACX.createOscillator(),k=ACX.createGain();o.frequency.value=f;k.gain.value=g||0.12;o.connect(k);k.connect(ACX.destination);const t=ACX.currentTime;k.gain.setTargetAtTime(0,t+ms/1000*0.7,0.02);o.start(t);o.stop(t+ms/1000+0.05)}catch(e){}}
@@ -1202,6 +1212,10 @@ async function camLoad(){
 function camPaso(now,fuente,v){ // mira un fotograma: dentro del comunicador se elige; fuera, solo se puede volver
  const fuera=document.hidden||!!(S.waHelper&&waHay&&waInfo.fuera);
  if(fuera!==BL.fuera){BL.fuera=fuera;BL.ea=0;BL.ready=false;BL.armed=false;gestProg(null);v.classList.remove('shut')} // al entrar o salir, primero tiene que abrir los ojos
+ if(!fuera&&SCAN_PAUSA.includes(tab)){ // pantallas del acompañante: la cámara sigue abierta, pero no elige nada
+  if(!BL.acom||BL.ea){BL.acom=true;BL.ea=0;BL.ready=false;BL.dip=0;BL.dipN=0;gestProg(null);v.classList.remove('shut')}
+  BL.armed=false;BL.lost=0;BL.devAt=0;BL.by=null;SC.hold=false;camSt('En espera',0);return}
+ BL.acom=false;
  try{const r=BL.fl.detectForVideo(fuente,now),ve=!!(r.faceLandmarks&&r.faceLandmarks.length);
   if(fuera&&S.waHelper&&now-(BL.lat||-9999)>2000){BL.lat=now;wh('/ojos',{ve})} // el ayudante sabe así que la cámara le sigue viendo
   if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
@@ -1224,19 +1238,19 @@ document.addEventListener('visibilitychange',()=>camOculta());
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
- if(SCAN_PAUSA.includes(tab)||BL.run||BL.busy)return;
+ if(BL.run||BL.busy)return;
  BL.busy=true;
  try{
   if(!BL.nTry)toast('Preparando la cámara…');const v=$('blinkcam');
   const ok=await camLoad();if(!ok)throw BL.err;
-  if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
-  BL.run=true;BL.nTry=0;BL.caida=0;BL.fq=-1;BL.bp=null;BL.by=null;BL.devAt=0;
+  if(!camOn()||!S.scan){BL.busy=false;camOff();return}
+  BL.run=true;BL.nTry=0;BL.caida=0;BL.fq=-1;BL.pix='';BL.vio=false;camViva();BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   if($('mudo').classList.contains('on'))miraSonido(); // con la cámara en marcha algunos navegadores ya dejan sonar
-  let lastT=0;delete BL.foto;const llega=()=>{if(!BL.run)return;BL.foto=performance.now();v.requestVideoFrameCallback(llega)};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(llega); // cuándo llegó la última imagen
+  let lastT=0;const pistaYo=BL.stream,llega=()=>{if(!BL.run||BL.stream!==pistaYo)return;BL.vio=true;camViva();v.requestVideoFrameCallback(llega)};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(llega); // cuándo llegó la última imagen
   const loop=()=>{if(!BL.run)return;const now=performance.now();
    if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;const pista=BL.stream&&BL.stream.getVideoTracks()[0];
-    if(!pista||pista.readyState!=='live'||now-BL.foto>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
+    if(!pista||pista.readyState!=='live'||BL.vio&&now-BL.viva>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
     else camPaso(now,v,v)}
    requestAnimationFrame(loop)};loop();camOculta();
  }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
@@ -1317,7 +1331,8 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
 async function calibrar(){
  const G=S.gest==='up'?'up':'blink';const ov=$('calib');ov.classList.add('on');
  const txt=t=>ov.querySelector('p').textContent=t;
- try{txt('Preparando la cámara…');if(!(await camLoad()))throw 0;
+ try{txt('Preparando la cámara…');for(let i=0;BL.busy&&i<100;i++)await new Promise(r=>setTimeout(r,200)); // si ya se está abriendo, la espera
+  if(!(await camLoad()))throw 0;
   const v=$('blinkcam');const muestras=async(ms)=>{const out=[];const t0=performance.now();while(performance.now()-t0<ms){await new Promise(r=>requestAnimationFrame(r));
     try{const r=BL.fl.detectForVideo(v,performance.now());if(r.faceLandmarks&&r.faceLandmarks.length)out.push(eyeVal(r,G))}catch(e){}}return out.sort((a,b)=>a-b)};
   audioUnlock();
@@ -1330,7 +1345,7 @@ async function calibrar(){
   if(cc-o<0.15){txt('No he notado diferencia. Prueba con más luz en la cara y el móvil enfrente.');await new Promise(r=>setTimeout(r,3500))}
   else{S.eyeCal=S.eyeCal||{};S.eyeCal[G]={o,c:cc};save();txt('¡Listo! Ya conozco sus ojos.');await new Promise(r=>setTimeout(r,1800))}
  }catch(e){txt(e===1?'No veo bien la cara. Pon el móvil enfrente, con luz.':'No se pudo abrir la cámara.');await new Promise(r=>setTimeout(r,3000))}
- ov.classList.remove('on');if(!BL.run&&SCAN_PAUSA.includes(tab))camOff();render()
+ ov.classList.remove('on');if(!BL.run){if(S.scan&&camOn())blinkApply();else camOff()}render()
 }
 /* toques tolerantes: se activa al levantar el dedo si no se ha movido; espera opcional y filtro de rebotes */
 let down=null,last=0;
