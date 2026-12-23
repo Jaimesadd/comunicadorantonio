@@ -19,6 +19,8 @@ exit /b
 #     devuelve al comunicador. No necesita internet.
 #   - Llama: abre el chat, COMPRUEBA que es el de esa persona, pulsa llamar y
 #     vuelve al comunicador. Tambien contesta y cuelga, sin tocar WhatsApp.
+#   - Se vigila solo: si el ayudante se cierra o se cuelga, el guardian lo
+#     vuelve a arrancar, y al reves.
 #  Habla con el comunicador por http://localhost:47813, solo dentro de esta
 #  tablet y solo con la web del comunicador. No envia nada a otro sitio.
 #
@@ -74,7 +76,8 @@ $S = [hashtable]::Synchronized(@{
     quien    = $null   # quien llama, segun el aviso de Windows
     vigia    = Get-Date
     reabrir  = $false
-    volver   = 'ad'   # boton Volver: no, o esquina (a/b = arriba/abajo, d/i = derecha/izquierda)
+    latido   = [DateTime]::UtcNow   # ultima vuelta del bucle principal: el guardian lo mira
+    volver   = 'ad'   # esquina del boton Volver (a/b = arriba/abajo, d/i = derecha/izquierda)
 })
 
 function Poner-Trabajo([string]$id, [string]$estado, [string]$motivo = '') {
@@ -114,8 +117,8 @@ $CODIGO_SERVIDOR = {
                     $desde = 0; [void][int]::TryParse($q.QueryString['desde'], [ref]$desde)
                     if ($q.QueryString['sesion'] -ne $S.sesion) { $desde = 0 }
                     $lista = @($S.mensajes.ToArray() | Where-Object { $_.n -gt $desde })
-                    $vo = [string]$q.QueryString['volver']; if ($vo -match '^(no|[ab][di])$') { $S.volver = $vo }
-                    $sal = @{ ok = $true; version = $S.version; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista
+                    $vo = [string]$q.QueryString['volver']; if ($vo -match '^[ab][di]$') { $S.volver = $vo }
+                    $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista
                         llamada = @{ estado = $S.llamada.estado; n = $S.llamada.n; quien = $S.llamada.quien; desde = $S.llamada.desde } }
                 }
                 elseif ($ruta -eq '/trabajo') {
@@ -217,6 +220,7 @@ namespace Ayu {
     keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); } // F24, no hace nada
    System.Threading.Thread.Sleep(120);
    return GetForegroundWindow() == h; }
+  public static void PararMusica() { keybd_event(0xB2, 0, 1, UIntPtr.Zero); keybd_event(0xB2, 0, 3, UIntPtr.Zero); } // tecla Detener: nunca pone en marcha nada
   public static void Minimizar(IntPtr h) { ShowWindow(h, 6); }
   public static double Inactivo() { var i = new LII(); i.cb = 8; GetLastInputInfo(ref i); return unchecked((uint)Environment.TickCount - i.t) / 1000.0; }
  }
@@ -395,7 +399,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -405,9 +409,8 @@ function Sitio-Boton([string]$esq) {
     if ($esq[0] -eq 'b') { $y = $z.Bottom - $al - 10 } else { $y = $z.Top + 60 }
     return New-Object System.Drawing.Rectangle $x, $y, $an, $al
 }
-function Esquina { if ($S.volver -eq 'no') { 'ad' } else { $S.volver } }   # en «Ver chat» sale siempre
 function Poner-Boton {
-    $r = Sitio-Boton (Esquina)
+    $r = Sitio-Boton $S.volver
     $f = New-Object Ayu.BotonFlotante
     $f.FormBorderStyle = 'None'; $f.TopMost = $true; $f.ShowInTaskbar = $false; $f.StartPosition = 'Manual'; $f.AutoScaleMode = 'None'
     $f.Text = 'Volver'; $f.Bounds = $r
@@ -515,13 +518,39 @@ function Abrir-Comunicador {
 }
 function Pausar-Videos {
     # para que un video que se queda detras no tape su voz
+    $n = 0
     try {
         [void][Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
         $g = Esperar-WinRT ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]) 2000
         foreach ($x in $g.GetSessions()) {
-            if ("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') { [void](Esperar-WinRT ($x.TryPauseAsync()) ([bool]) 1500); Registrar 'Volver: video en pausa' }
+            if ("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') { [void](Esperar-WinRT ($x.TryPauseAsync()) ([bool]) 1500); $n++; Registrar 'Volver: video en pausa' }
         }
     } catch { Registrar ('Pausar: ' + $_.Exception.Message) }
+    if (-not $n) { [Ayu.Ven]::PararMusica() }
+}
+function Buscar-Tapa {
+    # la ventana que tapa la mayor parte de la pantalla sin ser el comunicador, o cero
+    $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $tapan = @()
+    foreach ($q in @(0.5, 0.5), @(0.25, 0.4), @(0.75, 0.4), @(0.25, 0.75), @(0.75, 0.75)) {
+        $x = [Ayu.Ven]::EnPunto($z.X + $z.Width * $q[0], $z.Y + $z.Height * $q[1])
+        if ($x -eq [IntPtr]::Zero -or (Es-Comunicador $x) -or ($script:Boton -and $x -eq $script:Boton.Handle)) { continue }
+        $tapan += $x
+    }
+    if ($tapan.Count -lt 3) { return [IntPtr]::Zero }
+    $x = ($tapan | Group-Object | Sort-Object Count -Descending | Select-Object -First 1).Group[0]
+    $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($x)) -ErrorAction Stop).ProcessName } catch { }
+    if ($n -eq 'explorer' -or $n -match $RX_OJOS) { return [IntPtr]::Zero }
+    return $x
+}
+function Destapar-Comunicador {
+    # una ventana «siempre encima» puede seguir tapandolo aunque ya este activo
+    for ($i = 0; $i -lt 4; $i++) {
+        $x = Buscar-Tapa
+        if ($x -eq [IntPtr]::Zero) { return }
+        if ($i -eq 0 -and $x -eq $S.llamada.h) { Bajar-Llamada (Buscar-Ventana $RX_COM) }   # la llamada, detras pero sin cortarla
+        else { [Ayu.Ven]::Minimizar($x) }
+        Start-Sleep -Milliseconds 300
+    }
 }
 function Volver-Ahora {
     $script:PedirVolver = $false
@@ -531,11 +560,15 @@ function Volver-Ahora {
     $com = Buscar-Ventana $RX_COM
     if ($com -ne [IntPtr]::Zero) {
         if ($deWA) { [Ayu.Ven]::Minimizar($wa) }
-        for ($i = 0; $i -lt 3 -and -not $como; $i++) { if ([Ayu.Ven]::Activar($com)) { $como = 'ventana' } }
+        for ($i = 0; $i -lt 3 -and -not $como; $i++) { 
+            if ([Ayu.Ven]::Activar($com)) { $como = 'ventana' }
+            else { $x = [Ayu.Ven]::GetForegroundWindow(); if ($x -ne $com) { [Ayu.Ven]::Minimizar($x) } }   # algo no se deja quitar de delante
+        }
     }
     elseif (Volver-Pestana) { $como = 'pestana'; if ($deWA) { [Ayu.Ven]::Minimizar($wa); [void][Ayu.Ven]::Activar((Buscar-Ventana $RX_COM)) } }
     if ($como) {
-        $script:Chat = $null
+        Destapar-Comunicador
+        $script:Chat = $null; $script:Tapado = $false
         # el boton se queda un momento tapando su sitio: una segunda pulsacion no toca nada del comunicador
         $script:QuitarEn = (Get-Date).AddMilliseconds(1500)
         if (-not $deWA -and $S.llamada.estado -eq 'nada') { Pausar-Videos }
@@ -551,7 +584,14 @@ function Volver-Ahora {
 function Vigilar-Boton {
     $ya = Get-Date
     if ($script:QuitarEn) { if ($ya -ge $script:QuitarEn) { Quitar-Boton }; return }
-    if ($script:EsperaAbrir -gt $ya) { $script:PedirVolver = $false }
+    if ($script:EsperaAbrir -gt $ya) {
+        $script:PedirVolver = $false
+        # el navegador puede abrirse detras de lo que hay delante
+        if (($ya - $script:UltEncima).TotalMilliseconds -ge 500) {
+            $script:UltEncima = $ya; $com = Buscar-Ventana $RX_COM
+            if ($com -ne [IntPtr]::Zero -and [Ayu.Ven]::Activar($com)) { Destapar-Comunicador }
+        }
+    }
     elseif ($script:EsperaAbrir -ne [DateTime]::MinValue) { $script:EsperaAbrir = [DateTime]::MinValue; Texto-Boton ([char]0x2190 + ' Volver') }
     if ($script:PedirVolver) { Volver-Ahora; return }
     if ($script:Chat) {
@@ -564,23 +604,30 @@ function Vigilar-Boton {
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
         if ($cambia) { Apuntar-Comunicador $del }
-        $script:Fuera = $null; $script:EsperaAbrir = [DateTime]::MinValue
-        if ($script:Boton) { Quitar-Boton }
-        return
+        # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
+        if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; $script:Tapado = (Buscar-Tapa) -ne [IntPtr]::Zero }
+        if (-not $script:Tapado) {
+            $script:Fuera = $null; $script:EsperaAbrir = [DateTime]::MinValue
+            if ($script:Boton) { Quitar-Boton }
+            return
+        }
     }
     if ($script:Boton) {
-        if ($S.volver -eq 'no' -and -not $script:Chat) { Quitar-Boton; return }
-        $r = Sitio-Boton (Esquina)
+        $r = Sitio-Boton $S.volver
         if ($script:Boton.Bounds -ne $r) { $c = $script:Chat; Quitar-Boton; Poner-Boton; $script:Chat = $c }   # otra esquina o tablet girada
-        elseif ($cambia) { [Ayu.Ven]::Encima($script:Boton.Handle) }
+        elseif ($cambia -or ($ya - $script:UltEncima).TotalSeconds -ge 1) {
+            # si otra ventana lo tapa, vuelve a ponerse encima
+            $script:UltEncima = $ya
+            if ($cambia -or [Ayu.Ven]::EnPunto($r.X + $r.Width / 2, $r.Y + $r.Height / 2) -ne $script:Boton.Handle) { [Ayu.Ven]::Encima($script:Boton.Handle) }
+        }
         return
     }
-    if ($S.volver -eq 'no') { return }
     if (-not $script:Fuera) { $script:Fuera = $ya }
     if (($ya - $script:Fuera).TotalMilliseconds -lt 700) { return }   # un cambio de un instante no cuenta
     if (-not $script:Conocido.exe -and -not $script:Conocido.acceso) { return }   # aun no se ha usado el comunicador
-    $r = Sitio-Boton (Esquina)
-    if ($cambia -or $null -eq $script:EsOjos) {
+    $r = Sitio-Boton $S.volver
+    if ($script:OjosDe -ne $del) {
+        $script:OjosDe = $del
         $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($del)) -ErrorAction Stop).ProcessName } catch { }
         $script:EsOjos = $n -match $RX_OJOS
     }
@@ -839,6 +886,7 @@ function Delante-WhatsApp {
     if ($h -eq $S.llamada.h) { return $true }
     try { return (Get-Process -Id ([Ayu.Ven]::Proceso($h)) -ErrorAction Stop).ProcessName -like 'WhatsApp*' } catch { return $false }
 }
+function Bajar-Llamada($com) { [Ayu.Ven]::NoEncima($S.llamada.h); [Ayu.Ven]::Encima($com); [Ayu.Ven]::NoEncima($com) }
 function Vigilar-Llamada {
     # en cada vuelta, sin esperar nunca: el boton «Volver» vive en este mismo bucle
     $ya = Get-Date
@@ -870,7 +918,7 @@ function Vigilar-Llamada {
     $h = $S.llamada.h
     $com = [Ayu.Ven]::GetForegroundWindow()
     if ($h -ne [IntPtr]::Zero -and [Ayu.Ven]::EsEncima($h) -and (Es-Comunicador $com)) {
-        [Ayu.Ven]::NoEncima($h); [Ayu.Ven]::Encima($com); [Ayu.Ven]::NoEncima($com)
+        Bajar-Llamada $com
         if (++$script:Baja -eq 10) { Registrar 'La llamada insiste en ponerse encima: se minimiza'; [Ayu.Ven]::Minimizar($h) }
     }
     elseif ($e -eq 'nada') { $script:Baja = 0 }
@@ -967,6 +1015,7 @@ function Hacer-Trabajo($t) {
 function Bucle-Principal {
     $ultAv = [DateTime]::MinValue; $ultRev = [DateTime]::MinValue; $ultPrep = Get-Date; $volver = $S.volver
     while (-not $S.fin) {
+        $S.latido = [DateTime]::UtcNow
         $t = $null
         if ($S.cola.TryDequeue([ref]$t)) { Hacer-Trabajo $t }
         [System.Windows.Forms.Application]::DoEvents()
@@ -980,7 +1029,7 @@ function Bucle-Principal {
             if ($script:Oyente) { Recoger-Avisos }
             elseif (($ya - $ultPrep).TotalSeconds -ge 20) { $ultPrep = $ya; Preparar-Avisos }   # por si acaban de dar el permiso
         }
-        if (($ya - $ultRev).TotalSeconds -ge 5) { $ultRev = $ya; $S.whatsapp = Hay-WhatsApp }
+        if (($ya - $ultRev).TotalSeconds -ge 5) { $ultRev = $ya; $S.whatsapp = Hay-WhatsApp; if (-not (Esta-Vivo $MX_GUARDIAN)) { Arrancar 'Guardian' } }
         if ($S.error) { Registrar $S.error; break }
         Start-Sleep -Milliseconds 80
     }
@@ -988,8 +1037,40 @@ function Bucle-Principal {
 
 # ---------- instalar ----------
 function Orden-Ps([string]$resto) { '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $CARPETA 'ayudante.ps1') + '" ' + $resto }
+function Arrancar([string]$modo) { Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList (Orden-Ps "-Modo $modo") -WindowStyle Hidden }
+function Parar-Modo([string]$modo) {
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*AyudanteComunicador\ayudante.ps1*-Modo $modo*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
 function Parar-Otros {
-    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*AyudanteComunicador\ayudante.ps1*-Modo Servidor*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    # dos veces: se reviven el uno al otro
+    1..2 | ForEach-Object { Parar-Modo 'Guardian'; Parar-Modo 'Servidor'; Start-Sleep -Milliseconds 300 }
+}
+
+# ---------- guardian: Antonio no puede quedarse sin el boton de volver ----------
+$MX_SERVIDOR = 'Local\AyudanteComunicadorWhatsApp'; $MX_GUARDIAN = 'Local\AyudanteComunicadorGuardian'
+$COLGADO = 180   # segundos sin dar una vuelta: mas que el envio mas lento
+function Esta-Vivo([string]$nombre) {
+    $m = $null
+    if ([System.Threading.Mutex]::TryOpenExisting($nombre, [ref]$m)) { $m.Dispose(); return $true }
+    return $false
+}
+function Vigilar-Servidor {
+    $fallos = 0; $arranques = 0; $desde = [DateTime]::MinValue
+    while ($true) {
+        if (-not (Esta-Vivo $MX_SERVIDOR)) {
+            # da tiempo a arrancar; si falla una y otra vez, espera mas entre intentos
+            if (((Get-Date) - $desde).TotalSeconds -ge [Math]::Min(60, 10 + 5 * $arranques)) {
+                if ($desde -ne [DateTime]::MinValue) { Registrar 'Guardian: el ayudante estaba cerrado, se arranca' }
+                Arrancar 'Servidor'; $desde = Get-Date; $arranques++; $fallos = 0
+            }
+        }
+        else {
+            $e = Pedir '/mensajes'
+            if ($e -and $e.latido -lt $COLGADO) { $fallos = 0; $arranques = 0; $desde = (Get-Date).AddSeconds(-60) }
+            elseif (++$fallos -ge 15) { Registrar 'Guardian: el ayudante no contesta, se reinicia'; Parar-Modo 'Servidor'; $fallos = 0; $desde = (Get-Date).AddSeconds(-60) }
+        }
+        Start-Sleep -Seconds 2
+    }
 }
 function Instalar {
     Add-Type -AssemblyName System.Windows.Forms
@@ -1002,8 +1083,8 @@ function Instalar {
         Set-ItemProperty -Path $base -Name 'URL Protocol' -Value ''
         Set-ItemProperty -Path "$base\shell\open\command" -Name '(default)' -Value ('"' + $ps + '" ' + (Orden-Ps '-Modo Enlace -Url "%1"'))
         $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Ayudante WhatsApp comunicador.lnk'))
-        $l.TargetPath = $ps; $l.Arguments = (Orden-Ps '-Modo Servidor'); $l.WindowStyle = 7; $l.Save()
-        Start-Process $ps -ArgumentList (Orden-Ps '-Modo Servidor') -WindowStyle Hidden
+        $l.TargetPath = $ps; $l.Arguments = (Orden-Ps '-Modo Guardian'); $l.WindowStyle = 7; $l.Save()
+        Arrancar 'Guardian'
         $ok = $false
         for ($i = 0; $i -lt 40 -and -not $ok; $i++) { Start-Sleep -Milliseconds 500; $e = Pedir '/mensajes'; $ok = $e -and $e.avisos -ne 'iniciando' }
         if (-not $ok) { throw 'el ayudante no ha arrancado. Mira registro.txt en ' + $CARPETA }
@@ -1039,7 +1120,7 @@ function Atender-Enlace([string]$u) {
     $e = Leer-Enlace $u
     if (-not $e) { return }
     if (-not (Pedir '/mensajes')) {
-        Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList (Orden-Ps '-Modo Servidor') -WindowStyle Hidden
+        Arrancar 'Guardian'
         for ($i = 0; $i -lt 40; $i++) { Start-Sleep -Milliseconds 500; if (Pedir '/mensajes') { break } }
     }
     try { Cargar-Windows; [void][Ayu.Ven]::AllowSetForegroundWindow(-1) } catch { }
@@ -1049,14 +1130,20 @@ function Atender-Enlace([string]$u) {
 if ($env:AYUDANTE_PRUEBA) { return }   # las pruebas cargan solo las funciones
 if ($Modo -eq 'Instalar') { Instalar }
 elseif ($Modo -eq 'Enlace') { Atender-Enlace $Url }
+elseif ($Modo -eq 'Guardian') {
+    $unico = $false
+    $mutex = New-Object System.Threading.Mutex $true, $MX_GUARDIAN, ([ref]$unico)
+    if (-not $unico) { exit }
+    Vigilar-Servidor
+}
 else {
     $unico = $false
-    $mutex = New-Object System.Threading.Mutex $true, 'Local\AyudanteComunicadorWhatsApp', ([ref]$unico)
+    $mutex = New-Object System.Threading.Mutex $true, $MX_SERVIDOR, ([ref]$unico)
     if (-not $unico) { exit }
     try {
         Registrar "Arranca v$VERSION_AY"
         Cargar-Windows
-        try { $v = [IO.File]::ReadAllText((Join-Path $CARPETA 'volver.txt')).Trim(); if ($v -match '^(no|[ab][di])$') { $S.volver = $v } } catch { }
+        try { $v = [IO.File]::ReadAllText((Join-Path $CARPETA 'volver.txt')).Trim(); if ($v -match '^[ab][di]$') { $S.volver = $v } } catch { }
         Leer-Conocido
         Iniciar-Servidor
         Iniciar-Vigia

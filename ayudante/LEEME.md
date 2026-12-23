@@ -14,6 +14,8 @@ Registro de fallos, sin el texto de los mensajes: `%LOCALAPPDATA%\AyudanteComuni
 
 El ayudante pone un botón azul grande encima de cualquier programa cuando el comunicador no está delante. Al pulsarlo vuelve al comunicador: su ventana, su pestaña o, si está cerrado, lo abre. Pone en pausa los vídeos que se quedan detrás. Empieza a salir después de haber abierto el comunicador una vez.
 
-La esquina se elige, o se apaga, en Ajustes › Más ajustes › Ayudante de WhatsApp › «Botón «Volver» siempre visible».
+La esquina se elige en Ajustes › Más ajustes › Ayudante de WhatsApp › Sitio del botón «Volver».
+
+Son dos procesos que se vigilan: si uno se cierra o se cuelga, el otro lo arranca. No puede salir encima de la pantalla de bloqueo ni de los permisos de administrador de Windows.
 
 Para quitarlo: borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador` y reinicia.

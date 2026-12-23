@@ -3,9 +3,10 @@
 <div><div role="textbox" contenteditable="true" aria-label="Buscar un chat" style="padding:8px;border:1px solid #ccc"></div></div>
 <div id="l"></div><div id="p"></div>
 <script>
+const llama=v=>chrome.webview.postMessage('llama|'+window.tel+'|'+(v?'voz':'video'));
 let modo='normal',pulsos=0;
 function abrir(u,m){modo=m;pulsos=0;const q=new URLSearchParams((u.split('?')[1]||'').replace(/\+/g,'%2B')),t=q.get('text')||'',tel=q.get('phone');
- if(!tel)return;p.innerHTML='';l.innerHTML='<h2>'+tel+'</h2>';
+ if(!tel)return;p.innerHTML='';l.innerHTML='<h2>'+tel+'</h2>'+(m==='sinllamar'?'':m==='menu'?'<button onclick="this.nextSibling.hidden=false">Llamar</button><div role="menu" hidden><button role="menuitem" onclick="llama(1)">Llamada de voz</button><button role="menuitem" onclick="llama()">Videollamada</button></div>':'<button aria-label="Videollamada" onclick="llama()">V</button><button aria-label="Llamada de voz" onclick="llama(1)">T</button>');window.tel=tel;
  if(m==='numero'){l.innerHTML+='<div>El número de teléfono compartido a través de la dirección URL no es válido.</div>';return}
  if(m==='nocarga')return;
  setTimeout(()=>{p.innerHTML='<div id="c" role="textbox" contenteditable="true" aria-label="Escribe un mensaje"></div>'+(m==='sinboton'?'':'<button aria-label="Enviar" id="b">➤</button>');

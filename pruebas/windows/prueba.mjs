@@ -5,7 +5,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));let bien=0,mal=0;
 const ck=(n,c,x)=>{c?bien++:mal++;console.log((c?'ok    ':'FALLO ')+n+(c?'':' -> '+JSON.stringify(x)))};
 const ps=s=>{const r=spawnSync('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',Buffer.from("$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"+s,'utf16le').toString('base64')],{encoding:'utf8',timeout:40000});return ((r.stdout||'')+(r.stderr?' ERR '+r.stderr.slice(0,400):'')).trim()};
 const pantalla=n=>ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('${path.join(SH,n+'.jpg')}',[Drawing.Imaging.ImageFormat]::Jpeg);$k=[Math]::Min(1,900/$b.Width);$j=New-Object Drawing.Bitmap $i,([int]($b.Width*$k)),([int]($b.Height*$k));$ms=New-Object IO.MemoryStream;$j.Save($ms,[Drawing.Imaging.ImageFormat]::Jpeg);[IO.File]::WriteAllText('${path.join(SH,n+'.b64')}',[Convert]::ToBase64String($ms.ToArray()))`);
-const U=`Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);}';`;
+const U=`Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);}';`;
 const delante=()=>ps(U+`$s=New-Object Text.StringBuilder 300;[void][U]::GetWindowText([U]::GetForegroundWindow(),$s,300);$s.ToString()`);
 const pedir=(ruta)=>new Promise(r=>{http.get('http://localhost:47813'+ruta,{headers:{Origin:'https://jaimesadd.github.io'}},s=>{let b='';s.setEncoding('utf8');s.on('data',d=>b+=d);s.on('end',()=>{try{r(JSON.parse(b))}catch(e){r(null)}})}).on('error',()=>r(null))});
 const enviados=()=>{try{return fs.readFileSync(D+'enviados.txt','utf8').trim().split('\n').filter(Boolean)}catch(e){return []}};
@@ -19,6 +19,13 @@ v.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));v.play();fs.onclick=
 // el boton Volver: donde esta (o null) y pulsarlo con el raton, como hace el lector de ojos
 const boton=()=>{const t=ps(U+`Add-Type 'using System;using System.Runtime.InteropServices;public class B{public struct R{public int l,t,r,b;}[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindow(string c,string n);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);}';Add-Type -AssemblyName System.Windows.Forms;$h=[B]::FindWindow([NullString]::Value,'Volver');if($h -ne [IntPtr]::Zero -and [B]::IsWindowVisible($h)){$r=New-Object B+R;[void][B]::GetWindowRect($h,[ref]$r);$z=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea;"$($r.l),$($r.t),$($r.r),$($r.b),$($z.Width),$($z.Height)"}`);const m=t.match(/^(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+),(\d+)$/);return m?{x:(+m[1]+ +m[3])/2|0,y:(+m[2]+ +m[4])/2|0,an:m[3]-m[1],al:m[4]-m[2],W:+m[5],H:+m[6]}:null};
 const pulsa=(b,veces=1)=>ps(U+`[void][U]::SetCursorPos(${b.x},${b.y});Start-Sleep -m 300;1..${veces}|%{[U]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[U]::mouse_event(4,0,0,0,[UIntPtr]::Zero);Start-Sleep -m 350}`);
+const para=(...m)=>m.forEach(x=>ps(`Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*Modo ${x}*'}|%{Stop-Process -Id $_.ProcessId -Force}`));
+const cuantos=m=>+ps(`@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*-File*Modo ${m}*'}).Count`);
+// lo que Windows sabe que esta sonando
+const medios=()=>ps("Add-Type -AssemblyName System.Runtime.WindowsRuntime;$T=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime];$m=[System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation``1'}|select -First 1;$t=$m.MakeGenericMethod($T).Invoke($null,@($T::RequestAsync()));[void]$t.Wait(4000);$L=@($t.Result.GetSessions());'sesiones '+$L.Count;$L|%{$_.SourceAppUserModelId+' '+$_.GetPlaybackInfo().PlaybackStatus};'audio '+(Get-Service Audiosrv).Status+' '+@(Get-CimInstance Win32_SoundDevice).Count;(Get-Service *media*,*mf*|%{$_.Name+'='+$_.Status}) -join ','");
+const minimiza=()=>ps(U+'Get-Process msedge|?{$_.MainWindowHandle -ne 0}|%{[void][U]::ShowWindow($_.MainWindowHandle,6)};[void][U]::ShowWindow([U]::GetForegroundWindow(),6)');
+// abre el Bloc de notas y lo deja delante (minimizar lo anterior le da el sitio)
+const bloc=async()=>{ps('Start-Process notepad;Start-Sleep 2');if(/Comunicador/.test(delante()))minimiza();ps("(New-Object -ComObject WScript.Shell).AppActivate('Notepad')");await wait(500)};
 const espera=async(f,s=12)=>{for(let i=0;i<s*2;i++){const x=await f();if(x)return x;await wait(500)}return null};
 try{
  // 1. instalar como lo haria JAIME: doble clic
@@ -59,41 +66,91 @@ try{
  ck('llega el mensaje',/Hola tio/.test(await txt('#wam')),e&&e.avisos);
  if(/Hola tio/.test(await txt('#wam'))){const a=enviados().length;await clic('[data-act=waresp][data-v="Luego te digo"]');await wait(4500);const t=await final();ck('responde',/✓/.test(t)&&enviados().length-a===1,[t,enviados()])}
  // 6. enlace con el ayudante parado: lo arranca y no duplica
- ps("Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*Modo Servidor*'}|%{Stop-Process -Id $_.ProcessId -Force}");await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
+ para('Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
+ }else if(process.env.PARTE==='5'){
+ // 10. llamadas
+ const lls=()=>{try{return fs.readFileSync(D+'llamadas.txt','utf8').trim().split('\n').filter(Boolean)}catch(e){return []}};
+ const est=async()=>((await pedir('/mensajes'))||{}).llamada||{};const est_=async x=>espera(async()=>(await est()).estado===x,15);
+ const com=()=>/Comunicador/.test(delante());const entra=q=>fs.writeFileSync(D+'entra.txt',q);
+ const pide=async(p='Aida',v='video')=>{await pg.evaluate(()=>window.scrollTo(0,0));await clic('.bar .home');await clic('main [data-v=per]');await clic(`[data-act=say][data-t=${p}]`);await clic('[data-act=llpide]');await clic('[data-act=ll'+v+']')};
+ const cuelga=async()=>{await clic('[data-act=llcolgar]');await clic('[data-act=cfyes]')};
+ const libre=async()=>{await est_('nada');const x=await pg.$('[data-act=llok]');if(x)await clic('[data-act=llok]');await wait(2500)};
+ for(const m of ['normal','menu','titulo','encogida']){modo(m);const a=lls().length;await pide();const e1=await espera(async()=>['llamando','en_curso'].includes((await est()).estado),50);
+  ck(m+': llama a su numero, una vez, con video',!!e1&&lls().slice(a).join()==='llama|34600111222|video',[lls().slice(a),await txt('#lltxt')]);
+  ck(m+': vuelve solo al comunicador',!!await espera(com,10),delante());await wait(5000);ck(m+': y se queda en el comunicador',com(),delante());ck(m+': no queda el boton Volver puesto',!boton(),boton());
+  ck(m+': la llamada sigue en curso',(await est()).estado==='en_curso',await est());ck(m+': lo dice en la franja',/En llamada/.test(await txt('#lltxt')),await txt('#lltxt'));if(m==='normal'||m==='encogida')pantalla('10-llamada-'+m);
+  if(m==='normal'){await clic('main [data-v=per]').catch(()=>{});await clic('.bar .home');await clic('main [data-v=emo]');await clic('[data-act=say][data-t="Te quiero"]');ck('dice una frase en la llamada',/Te quiero/.test(await txt('#msg')),'');
+   await clic('[data-act=llver]');ck('ver la llamada',!!await espera(()=>/Videollamada/.test(delante()),8),delante());let b=await espera(boton,8);ck('con el boton Volver encima',!!b,'');pantalla('11-ver-llamada');await wait(1200);if(b)pulsa(b,3);ck('Volver, con triple pulsacion',!!await espera(com,6),delante());ck('sin colgar',(await est()).estado==='en_curso',lls().slice(a));
+   const q=enviados().length,t=await manda();ck('manda un WhatsApp sin cortar la llamada',/Enviado/.test(t)&&enviados().length===q+1&&(await est()).estado==='en_curso'&&com(),[t,await est(),delante()])}
+  await cuelga();ck(m+': cuelga',!!await est_('nada')&&lls().slice(a).pop()==='fin',lls().slice(a));await wait(1500);ck(m+': sigue en el comunicador',com(),delante());await libre()}
+ // no cuelga ni a tiros: se cierra WhatsApp
+ modo('nocuelga');await pide();await est_('en_curso');await wait(5000);await cuelga();ck('si WhatsApp no cuelga, se corta igual',!!await espera(async()=>(await est()).estado==='nada',40),reg().slice(-600));modo('normal');await wait(12000);ck('y vuelve al comunicador',!!await espera(com,20),delante());ck('y WhatsApp vuelve a abrirse',!!(await pedir('/mensajes')).whatsapp,'');await libre();
+ // no contesta: la ventana de WhatsApp se quita sola
+ modo('nocontesta');{const a=lls().length;await pide('Aida','voz');await est_('llamando');ck('no contesta: se cierra sola',!!await espera(async()=>(await est()).estado==='nada',20)&&!lls().slice(a).includes('OTRA VEZ'),lls().slice(a));await wait(2000);ck('no contesta: en el comunicador',com(),delante());await libre()}
+ // sin boton de llamar
+ modo('sinllamar');{const a=lls().length;await pide();const t=await espera(async()=>{const x=await txt('#lltxt');return /No se ha podido/.test(x)&&x},40);ck('sin boton de llamar: lo dice y no llama',/no encuentro/.test(t||'')&&lls().length===a,t);ck('sin boton de llamar: en el comunicador',!!await espera(com,6),delante());await libre()}
+ // cancelar con Volver mientras se abre el chat
+ modo('lento');{const a=lls().length;await pide();const b=await espera(boton,12);ck('mientras abre WhatsApp hay boton Volver',!!b,delante());await wait(900);if(b)pulsa(b);const t=await espera(async()=>{const x=await txt('#lltxt');return /cancelada/.test(x)&&x},15);ck('Volver cancela antes de llamar',!!t&&lls().length===a,[t,lls().slice(a)]);ck('y vuelve',!!await espera(com,6),delante());await libre()}
+ modo('normal');
+ // entrante con el comunicador delante, y en otro programa
+ for(const donde of ['comunicador','otro programa','minimizado']){const a=lls().length;if(donde==='otro programa')await bloc();if(donde==='minimizado')minimiza();await wait(1500);entra('Aida');ck('entrante ('+donde+'): el comunicador pasa delante',!!await espera(com,15),delante());await espera(async()=>/Te llama/.test(await txt('#ll')),8);await wait(3000);
+  ck('entrante ('+donde+'): dice quien',/Te llama Aida/.test(await txt('#ll')),await txt('#ll'));ck('entrante ('+donde+'): sigue delante',com(),delante());if(donde==='comunicador')pantalla('12-entrante');
+  if(donde==='otro programa'){await clic('[data-act=llrechaza]');ck('no contestar',!!await est_('nada')&&lls().slice(a).includes('rechazada'),lls().slice(a))}
+  else{await clic('[data-act=llcontesta]');ck('contesta ('+donde+')',!!await est_('en_curso')&&lls().slice(a).includes('contestada'),lls().slice(a));await wait(4000);ck('tras contestar, en el comunicador ('+donde+')',com(),delante());
+   if(donde==='minimizado'){await clic('[data-act=llver]');await wait(3000);entra('fin');ck('si cuelgan mientras mira la llamada, vuelve solo',!!await espera(com,12),delante())}else await cuelga()}
+  await libre()}
+ ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
+ // el ayudante se cae en plena llamada: el guardian lo revive y la llamada se puede colgar
+ {const a=lls().length;await pide();await est_('en_curso');await wait(3000);para('Servidor');ck('ayudante caido en plena llamada: vuelve y la ve',!!await espera(async()=>(await est()).estado==='en_curso',60),await est());await wait(4000);await pg.bringToFront();await cuelga();ck('y se puede colgar',!!await est_('nada')&&lls().slice(a).pop()==='fin',lls().slice(a));await libre()}
+ }else if(process.env.PARTE==='4'){
+ // 8. que Antonio no se quede nunca sin el boton
+ ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await pg.bringToFront();await wait(4000);
+ const cur=async(n,s)=>{const t0=Date.now(),b=await espera(boton,s);ck(n,!!b,reg().slice(-300));console.log('       a los',Math.round((Date.now()-t0)/1000),'s');return b};
+ await bloc();await cur('sale el boton',12);ck('un guardian y un ayudante',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
+ para('Servidor');await cur('si se cierra el ayudante, revive y vuelve el boton',60);
+ para('Guardian');await wait(12000);ck('si se cierra el guardian, revive',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
+ // otra ventana «siempre encima» lo tapa
+ fs.writeFileSync(D+'tapa.ps1',"Add-Type -AssemblyName System.Windows.Forms;$f=New-Object Windows.Forms.Form;$f.Text='Tapa';$f.TopMost=$true;$f.WindowState='Maximized';$f.FormBorderStyle='None';$f.BackColor='Maroon';[Windows.Forms.Application]::Run($f)");
+ spawn('powershell',['-ExecutionPolicy','Bypass','-File',D+'tapa.ps1'],{detached:true,stdio:'ignore'}).unref();await wait(6000);pantalla('10-tapado');let b=await cur('encima de una ventana a pantalla completa',5);
+ await wait(1000);if(b)pulsa(b);await wait(1500);ck('y vuelve desde ella',/Comunicador/.test(delante()),delante());ck('se ve el comunicador, no la otra ventana',await pg.evaluate(()=>document.visibilityState)==='visible','');pantalla('11-vuelve-de-tapa');
+ ps("Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*tapa.ps1*'}|%{Stop-Process -Id $_.ProcessId -Force}");
+ // el navegador se cierra de golpe
+ ps("Get-Process msedge|Stop-Process -Force");await wait(1500);ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");b=await cur('si el navegador se cierra de golpe, sale el boton',12);await wait(1000);if(b)pulsa(b);ck('y lo abre otra vez',!!await espera(()=>/Comunicador/.test(delante()),40),delante());
+ // instalar encima, como hara JAIME
+ spawn('cmd',['/c','start','','/min',path.join(R,'ayudante','instalar-ayudante-whatsapp.cmd')],{detached:true,stdio:'ignore'}).unref();await wait(25000);ck('instalar encima no duplica',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  }else{
  // 7. boton Volver encima de cualquier programa
  ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
  await pg.bringToFront();await wait(4000);ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
- const fuera=()=>ps("Start-Process notepad;Start-Sleep 2");const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
- fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
+ const fuera=bloc;const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
+ await fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
  ck('grande y arriba a la derecha',b&&b.an>=b.W*.2&&b.al>=b.H*.14&&b.x>b.W*.8&&b.y<b.H*.3,b);pantalla('06-boton-volver');
  const antes=await txt('main');await wait(1000);if(b)pulsa(b,3);ck('triple pulsacion: vuelve',/Comunicador/.test(delante()),delante());await wait(2500);ck('y el boton se quita',!boton(),boton());ck('y no se ha pulsado nada del comunicador',antes===await txt('main')&&!await pg.$('#alarm.on'),(await txt('main')).slice(0,80));cierra();
  // comunicador minimizado
- ps("(New-Object -ComObject Shell.Application).MinimizeAll()");b=await espera(boton);ck('sale en el escritorio',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(1500);ck('vuelve estando minimizado',/Comunicador/.test(delante()),delante());await wait(1500);
+ minimiza();b=await espera(boton);ck('sale en el escritorio',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(1500);ck('vuelve estando minimizado',/Comunicador/.test(delante()),delante());await wait(1500);
  // YouTube en otra pestana del mismo navegador, a pantalla completa y sonando
  for(const lleno of [false,true]){const n=lleno?'YouTube a pantalla completa':'YouTube';
   await clic('.bar .home');await clic('main [data-v=ocio]');await clic('main [data-v=vid]').catch(()=>{});const [yt]=await Promise.all([cx.waitForEvent('page',{timeout:15000}),clic('[data-act=ytopen]')]);await wait(3000);
   if(lleno){await yt.click('#fs');await wait(2500);ck('  esta a pantalla completa',await yt.evaluate(()=>!!document.fullscreenElement),'')}
-  b=await espera(boton);ck(n+': sale el boton',!!b,delante());pantalla('07-youtube'+(lleno?'-completo':''));const son=await yt.evaluate(()=>!v.paused);await wait(1000);if(b)pulsa(b);await wait(5000);
+  b=await espera(boton);ck(n+': sale el boton',!!b,delante());pantalla('07-youtube'+(lleno?'-completo':''));const son=await yt.evaluate(()=>!v.paused);console.log('multimedia:',medios());await wait(1000);if(b)pulsa(b);await wait(5000);
   ck(n+': vuelve a su pestana',/Comunicador/.test(delante()),delante());ck(n+': el video estaba sonando y queda en pausa',son&&await yt.evaluate(()=>v.paused),son);ck(n+': no abre otro comunicador',cx.pages().filter(p=>/comunicadorantonio/.test(p.url())).length===1,cx.pages().map(p=>p.url()));await yt.close();await pg.bringToFront();await wait(2500)}
  // la guia de instalacion se titula casi igual: no es el comunicador
  const g=await cx.newPage();await g.setContent('<title>Comunicador de Antonio: instalacion en la tablet</title>guia');await g.bringToFront();b=await espera(boton);ck('la guia no se confunde con el comunicador',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(4000);ck('desde la guia vuelve',/Comunicador de Antonio(?!:)/.test(delante()),delante());await g.close();
  // ajuste
  await pg.bringToFront();await clic('.bar .home');await clic('main [data-v=mas]');await clic('main [data-v=cfg]');await clic('details.more summary');
  const ajusta=async v=>{await clic('[data-k=volver][data-v='+v+']');await wait(3500)};
- await ajusta('bi');fuera();b=await espera(boton);ck('cambia de esquina',b&&b.x<b.W*.2&&b.y>b.H*.8,b);await pg.bringToFront();cierra();await wait(1500);
- await ajusta('no');fuera();await wait(4000);ck('con No, no sale',!boton(),boton());cierra();await pg.bringToFront();
+ await ajusta('bi');await fuera();b=await espera(boton);ck('cambia de esquina',b&&b.x<b.W*.2&&b.y>b.H*.8,b);await pg.bringToFront();cierra();await wait(1500);
  await ajusta('ad');ck('el ajuste se guarda',await pg.evaluate(()=>JSON.parse(localStorage.getItem('antonio.comunicador.v1')).volver)==='ad','');pantalla('08-ajuste');
  // comunicador cerrado: lo abre con el mismo navegador (sin sus datos de prueba, porque es otro perfil)
  ck('sin errores JS (volver)',!errs.length,errs);await cx.close();await wait(2000);b=await espera(boton);ck('sale con el comunicador cerrado',!!b,delante());await wait(1000);if(b)pulsa(b,2);
  const ab=await espera(()=>/Comunicador/.test(delante()),40);ck('lo vuelve a abrir',!!ab,delante());pantalla('09-reabierto');
  // reinicio del ayudante con el comunicador cerrado
- ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force;Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*Modo Servidor*'}|%{Stop-Process -Id $_.ProcessId -Force}");await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
+ ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force");para('Guardian','Servidor');await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
  ps("Invoke-Item ([Environment]::GetFolderPath('Startup')+'\\Ayudante WhatsApp comunicador.lnk')");b=await espera(boton,60);ck('tras reiniciar sale sin abrir antes el comunicador',!!b,reg().slice(-400));
  }
- ck('sin errores JS',!errs.length,errs);await cx.close();
+ ck('sin errores JS',!errs.length,errs);await cx.close().catch(()=>{});
 }catch(x){mal++;console.log('ERROR',x.message);pantalla('99-error')}
 if(process.env.FOTOS)for(const f of fs.readdirSync(SH).filter(f=>f.endsWith('.b64'))){const b=fs.readFileSync(path.join(SH,f),'utf8');for(let i=0;i<b.length;i+=6000)console.log('FOTO|'+f.slice(0,-4)+'|'+b.slice(i,i+6000))}
 console.log('--- registro del ayudante\n'+reg());console.log(`${bien} bien, ${mal} mal`);process.exit(mal?1:0);
