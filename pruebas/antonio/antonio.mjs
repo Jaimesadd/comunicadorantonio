@@ -13,7 +13,7 @@ export function sirve(raiz){return new Promise(ok=>{const s=http.createServer((q
 export const CARAS={
  nitida:{cierre:1,ruido:0,mueve:0},
  normal:{cierre:1,ruido:10,mueve:4},
- temblor:{cierre:1,ruido:14,mueve:6,salto:[700,70]},
+ temblor:{cierre:1,ruido:14,mueve:6,salto:700},
  cansado:{cierre:.8,ruido:14,mueve:6},
  semiperdida:{cierre:1,ruido:14,mueve:6,pierde:[900,120]}};
 
@@ -25,7 +25,7 @@ function dentro({abierta,cerrada,cara,camara}){
  const im=u=>{const i=new Image();i.src=u;return i},IA=im(abierta),IC=im(cerrada);let c=null,x=null,nivel=0,ant=0;
  const pinta=()=>{const t=ahora(),f=A.cara,dt=t-ant;ant=t;
   const meta=A.cerrados?f.cierre:0;nivel+=Math.max(-dt/110,Math.min(dt/110,meta-nivel));let n=nivel;
-  const des=A.desde?t-A.desde:0;if(f.salto&&A.cerrados&&des>300&&des%f.salto[0]<f.salto[1])n=0;
+  const des=A.desde?t-A.desde:0;if(!A.cerrados)A.salt=0;else if(f.salto&&des>300+f.salto*(A.salt||0)){A.salt=Math.floor((des-300)/f.salto)+1;n=0} // una sola imagen mal leída
   x.setTransform(1,0,0,1,0,0);x.fillStyle='#7d8b99';x.fillRect(0,0,320,240);
   if(A.sinCara||(f.pierde&&A.cerrados&&des>300&&des%f.pierde[0]<f.pierde[1]))return;
   const m=f.mueve;x.translate(160+m*Math.sin(t/1700),120+m*Math.sin(t/2300));x.rotate(m*.006*Math.sin(t/3100));x.translate(-160,-120);
