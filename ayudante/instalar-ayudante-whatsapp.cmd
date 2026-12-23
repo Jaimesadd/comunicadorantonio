@@ -857,7 +857,7 @@ else {
         if (-not (Hay-WhatsApp)) {
             # sin esperar: el boton Volver tiene que estar listo cuanto antes
             $script:AbreWA = @{ delante = [Ayu.Ven]::GetForegroundWindow(); fin = (Get-Date).AddSeconds(60) }
-            Abrir-Enlace 'whatsapp:'
+            try { Abrir-Enlace 'whatsapp:' } catch { $script:AbreWA = $null; Registrar 'WhatsApp no esta instalado' }   # el boton funciona igual
         }
         Bucle-Principal
     } catch { Registrar ('Error grave: ' + $_.Exception.Message) }

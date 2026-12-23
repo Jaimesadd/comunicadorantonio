@@ -86,6 +86,8 @@ try{
  b=await cur('con el comunicador en pequeno, sale el boton',12);await wait(1000);if(b)pulsa(b);await wait(2500);const an=await pg.evaluate(()=>[innerWidth,screen.width]);ck('y se pone a pantalla completa',an[0]>an[1]*.9&&!boton(),[an,chica]);pantalla('12-agrandado');
  // el navegador se cierra de golpe
  ps("Get-Process msedge|Stop-Process -Force");await wait(1500);ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");b=await cur('si el navegador se cierra de golpe, sale el boton',12);await wait(1000);if(b)pulsa(b);ck('y lo abre otra vez',!!await espera(()=>/Comunicador/.test(delante()),40),delante());
+ // sin WhatsApp instalado, el boton sigue funcionando
+ ps("Get-Process msedge,WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force;Remove-Item HKCU:\\Software\\Classes\\whatsapp -Recurse -Force");para('Servidor');await cur('sin WhatsApp instalado, sale el boton',60);await wait(6000);ck('y el ayudante no se cierra',!!boton()&&cuantos('Servidor')===1,reg().slice(-300));
  // instalar encima, como hara JAIME
  spawn('cmd',['/c','start','','/min',path.join(R,'ayudante','instalar-ayudante-whatsapp.cmd')],{detached:true,stdio:'ignore'}).unref();await wait(25000);ck('instalar encima no duplica',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  }else{
