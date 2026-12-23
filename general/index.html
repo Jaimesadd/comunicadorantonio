@@ -1129,7 +1129,7 @@ function scanStep(){if(TOUR)return;
  scanPaint();
 }
 /* La cámara tarda un poco en ver que ha cerrado los ojos, más si la tablet va lenta. Si la casilla ha avanzado en ese rato, quería la de antes. */
-function scanAtras(abiertos){const a=SC.ant;SC.ant=null;if(TOUR||!a||a.rows!==SC.rows||SC.paused||a.t<abiertos-250)return;
+function scanAtras(abiertos){const a=SC.ant;SC.ant=null;if(TOUR||!a||a.rows!==SC.rows||SC.paused||a.t<abiertos-100-1.7*(BL.rit||90))return;
  SC.ri=a.ri;SC.ii=a.ii;SC.mode=a.mode;SC.loops=a.loops;scanPaint()}
 /* Si algo aparece o cambia solo (un mensaje, una llamada, un aviso), quien ya estaba cerrando los ojos quería otra cosa.
    Solo se elige si lo marcado es lo mismo que al empezar el gesto y lleva un momento a la vista; si no, no se elige nada. */
@@ -1308,10 +1308,11 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
 function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
- const hueco=now-(BL.lec||now);BL.lec=now;if(BL.ea&&hueco>300)BL.ea+=hueco-300; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
- if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;BL.visto=now;return true} // visto: última lectura con los ojos cerrados
+ const hueco=now-(BL.lec||now),max=Math.min(300,Math.max(150,1.5*(BL.rit||90)));BL.lec=now;BL.rit=(BL.rit||90)*0.8+Math.min(hueco,300)*0.2;if(BL.ea&&hueco>max)BL.ea+=hueco-max; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
+ if(rel>th*(BL.ea?0.7:1)){if(BL.ea&&BL.dip&&!BL.ready)BL.ea+=now-BL.dip; // dos parpadeos seguidos no son unos ojos cerrados
+  BL.dip=0;BL.dipN=0;BL.visto=now;BL.nC=BL.ea?(BL.nC||0)+1:1;return true} // visto: última lectura con los ojos cerrados
  if(!BL.ea){BL.abto=now;return false} // abto: última lectura con los ojos abiertos
- BL.dip=BL.dip||now;if(++BL.dipN<2||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
+ BL.dip=BL.dip||now;if(++BL.dipN<3||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
 function eyeRearma(rel,th,now){ // tras elegir o volver, tiene que abrir los ojos de verdad: una lectura mala no vale (si venía de tenerlos cerrados, eyeSigue ya lo ha esperado)
  if(BL.armed)return;if(rel>=th*0.7){BL.abre=0;return}
  BL.abre=BL.abre||now;if(BL.ea||now-BL.abre>=400)BL.armed=true}
@@ -1337,7 +1338,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
   v.classList.add('shut');
   if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}
   else{ // ya vale para elegir: al abrir los ojos se elige; si sigue hasta 3 s, vuelve a Inicio
-   if(!BL.ready&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
+   if(!BL.ready&&BL.nC>2&&now>BL.cool){BL.ready=true;beep(700,90,0.12)}
    const h=Math.min(1,(held-ms)/Math.max(500,HOME_MS-ms));camSt(h>0.15?'Inicio…':'Abre: elige',h);gestProg(1);
    if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);aInicio()}
   }
