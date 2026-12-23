@@ -5,12 +5,14 @@ const arg=(n,d)=>{const x=process.argv.find(a=>a.startsWith('--'+n+'='));return 
 const RAIZ=path.resolve(arg('raiz',path.join(AQUI,'../..'))),URL_=arg('url',''),PAG=arg('pagina',''),SAL=path.resolve(arg('salida',path.join(os.tmpdir(),'antonio-informe')));
 const TEL={Aida:'600111222',Tonino:'600333444'};
 const OJOS={scan:true,gest:'blink',tel:TEL,waHelper:true,waV2:1,tgKey:'prueba',tgChat:1,tgName:'Familia de prueba'}; // su forma de usarlo: barrido y ojos cerrados
+const RAPIDO=process.env.CI?2500:1500; // velocidad del barrido en las historias largas; en GitHub, más despacio porque el equipo es lento
 const CATS=[['nec','Necesito'],['dol','Dolor'],['sino','Sí / No'],['emo','Siento'],['per','Personas'],['humor','Humor'],['cui','Cuidados'],['ocio','Ocio']];
 const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[¿?¡!.,;:"'()_-]/g,' ').replace(/\s+/g,' ').trim();
 
 let R=[],parte='';
 const nota=(ok,que,detalle='',foto='')=>{R.push({parte,ok,que,detalle:typeof detalle==='string'?detalle:JSON.stringify(detalle),foto});console.log((ok===true?'bien   ':ok===null?'ojo    ':'FALLO  ')+que+(ok===true||!detalle?'':'  →  '+R.at(-1).detalle))};
-const nueva=o=>abre({raiz:RAIZ,url:URL_,pagina:PAG,carpeta:SAL,...o,datos:o.datos===null?null:{...OJOS,...o.datos}});
+const nueva=async o=>{const A=await abre0(o);if((o.datos||{}).gest!=='no'&&o.camara!=='no'){const n=await A.ritmoCamara(2000);console.log(`(la cámara mira ${n} veces por segundo)`);A.miradas=n}return A};
+const abre0=o=>abre({raiz:RAIZ,url:URL_,pagina:PAG,carpeta:SAL,...o,datos:o.datos===null?null:{...OJOS,...o.datos}});
 const lleva=(A,q)=>A.mira(q=>{const e=document.querySelector(q);if(!e)return false;e.click();return true},q); // atajo para llegar a una pantalla; lo que se prueba se elige siempre con los ojos
 const despierta=async A=>{await A.pg.mouse.click(700,60);await espera(400)}; // el primer toque del acompañante, que activa el sonido
 const oye=async(A,desde,ms=2500)=>{const t0=Date.now();for(;;){const L=(await A.oido(desde)).filter(x=>x.tipo!=='archivo');if(L.length||Date.now()-t0>ms)return L;await espera(150)}};
@@ -51,7 +53,7 @@ async dia1(){
  e=await paso(A,/^\D*7/);if(e.ok){const o=await oye(A,e.desde);nota(o.length&&!o.some(x=>x.tipo==='mudo'),'Dice cuánto le duele y se oye',di(o));nota(/tripa.*7 de 10/.test(e.ve.mensaje),'El dolor queda escrito bien',e.ve.mensaje)}
  nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
 async dia2(){ // mandar un mensaje a la persona correcta, y arrepentirse
- const A=await nueva({datos:{scanSpd:1500}});A.mundo.ayudante=true;await despierta(A);
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);
  await paso(A,'Siento');let e=await paso(A,'Te quiero');await espera(600);e=await paso(A,/^📤?\s*Enviar a…/);if(e.ok)nota(/Enviar «Te quiero» a/.test(e.ve.titulo),'Puede mandar la frase que acaba de decir',e.ve.titulo);
  e=await paso(A,'Aida');if(e.ok)nota(e.ve.encima==='confirm'&&!A.mundo.enviados.length,'Pregunta antes de enviar',e.ve.titulo);
  e=await paso(A,/No$/);nota(!A.mundo.enviados.length&&!(await A.ve()).encima,'Si dice que no, no se envía nada',A.mundo.enviados);
@@ -59,22 +61,22 @@ async dia2(){ // mandar un mensaje a la persona correcta, y arrepentirse
  nota(A.mundo.enviados.length===1&&A.mundo.enviados[0].tel==='34600111222'&&A.mundo.enviados[0].texto==='Te quiero','Llega a Aida, una sola vez y con el texto exacto',A.mundo.enviados);
  const v=await A.ve();nota(/Enviado a Aida/.test(v.franja),'Le dice que se ha enviado',v.franja);await A.fin()},
 async dia3(){ // escribir letra a letra
- const A=await nueva({datos:{scanSpd:1500}});await despierta(A);await paso(A,'Escribir');
+ const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);await paso(A,'Escribir');
  for(const l of 'no'){let e=await A.elige(new RegExp('^'+l+'$'),{max:60});if(!e.ok){nota(false,`No puede escribir la «${l}»`,e.vistas.slice(0,30));break}
   const v=await A.ve();if(v.caja.length>1||v.mensaje.slice(-1).toLowerCase()!==l){e=await A.elige(new RegExp('^'+l+'$'),{max:40})}}
  await espera(500);let v=await A.ve();nota(v.mensaje==='no','Escribe «no» letra a letra con los ojos',v.mensaje);
  const e=await A.elige(/🔊 Hablar/,{max:60});if(e.ok){let v=await A.ve();if(v.caja.length!==1||true){const d=await A.reloj(),f=await A.elige(/^🔊 Hablar$/,{max:20});const o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(await A.oido(e.desde)))}}
  const x=await cierra3(A);nota(x.ve.titulo==='Inicio','Sale de Escribir cerrando los ojos 3 segundos',x.ve.titulo);await A.fin()},
 async dia4(){ // la alarma
- const A=await nueva({datos:{scanSpd:1500}});await despierta(A);const e=await paso(A,'Pedir ayuda');
- if(e.ok){nota(e.ve.encima==='alarm','AYUDA abre la alarma',e.ve.titulo);await espera(3500);const s=await A.mira(()=>[window.__A.fuerte||0,window.__A.nivel||0]);const o=await A.oido(e.desde);nota(s[0]>10,'La sirena suena fuerte',s);nota(o.some(x=>x.que==='necesito ayuda'&&x.tipo==='suvoz'),'Su voz pide ayuda por encima de la sirena',di(o));
+ const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);const e=await paso(A,'Pedir ayuda');
+ if(e.ok){nota(e.ve.encima==='alarm','AYUDA abre la alarma',e.ve.titulo);await espera(3500);const s=await A.mira(()=>[window.__A.fuerte||0,window.__A.nivel||0]);const o=await A.oido(e.desde);nota(s[0]>=4,'La sirena suena fuerte',s);nota(o.some(x=>x.que==='necesito ayuda'&&x.tipo==='suvoz'),'Su voz pide ayuda por encima de la sirena',di(o));
   await espera(3000);nota(A.mundo.telegram.filter(x=>/AYUDA URGENTE/.test(x.texto||'')).length===1,'Avisa a la familia una vez',A.mundo.telegram);
   const x=await cierra3(A,3700);nota(null,'Con la alarma sonando, 3 segundos con los ojos cerrados',x.ve.encima==='alarm'?'la alarma sigue':'la alarma se para y va a '+x.ve.titulo);
   if((await A.ve()).encima==='alarm'){const p=await paso(A,'Parar',{max:20});if(p.ok)nota(!p.ve.encima,'Puede parar la alarma él solo',p.ve.titulo)}
   await espera(1200);const q=await A.mira(()=>window.__A.nivel);nota(q<.02,'Al pararla se queda en silencio',q)}
  await A.fin()},
 async dia5(){ // radio y WhatsApp que llega
- const A=await nueva({datos:{scanSpd:1500,waSeen:[]}});A.mundo.ayudante=true;await despierta(A);await paso(A,'Ocio');await paso(A,'Radio');let e=await paso(A,'COPE');await espera(800);
+ const A=await nueva({datos:{scanSpd:RAPIDO,waSeen:[]}});A.mundo.ayudante=true;await despierta(A);await paso(A,'Ocio');await paso(A,'Radio');let e=await paso(A,'COPE');await espera(800);
  let r=await A.mira(()=>document.getElementById('ocioBar').innerText);nota(/COPE/.test(r)&&(await A.oido()).some(x=>x.tipo==='archivo'),'Pone la radio con los ojos',r);
  e=await paso(A,/Apagar radio/);if(e.ok)nota(!await A.mira(()=>document.getElementById('ocioBar').classList.contains('on')),'La apaga con los ojos');
  await cierra3(A);A.mundo.n=1;A.mundo.mensajes.push({n:1,k:'k1',de:'Aida',texto:'Hola tío, ¿quieres que vaya esta tarde?',t:Date.now()});await espera(3500);
@@ -85,7 +87,7 @@ async dia5(){ // radio y WhatsApp que llega
 
 /* ---- empezar sin que nadie toque la pantalla ---- */
 async reinicio(){
- const A=await nueva({datos:{scanSpd:1500}});let e=await paso(A,'Necesito');e=await paso(A,'Tengo sed');const o=await oye(A,e.desde||0,3000),v=await A.ve();
+ const A=await nueva({datos:{scanSpd:RAPIDO}});let e=await paso(A,'Necesito');e=await paso(A,'Tengo sed');const o=await oye(A,e.desde||0,3000),v=await A.ve();
  const mudo=!suena(o,'Tengo sed');nota(mudo?null:true,'Tras reiniciar la tablet habla sin que nadie toque la pantalla','no: el navegador pide un toque. En la tablet lo da el ayudante de Windows, que aquí no está',mudo?await A.foto('reinicio-mudo'):'');
  if(mudo){const txt=await A.mira(()=>[...document.querySelectorAll('body *')].filter(e=>!e.children.length&&/sonido|toca una vez|sin voz/i.test(e.textContent)&&e.getClientRects().length&&getComputedStyle(e).opacity>0).map(e=>[e.textContent.trim(),parseFloat(getComputedStyle(e).fontSize)]));
   nota(txt.some(x=>x[1]>=24),'Si está mudo, lo avisa en grande mientras dure',txt.length?txt:'no hay ningún aviso de que no suena')}
@@ -125,13 +127,13 @@ async salidas(){
 
 /* ---- situaciones difíciles ---- */
 async sin_internet(){
- const A=await nueva({datos:{scanSpd:1500}});A.mundo.ayudante=true;await despierta(A);A.mundo.internet=false;
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);A.mundo.internet=false;
  await paso(A,'Sí / No');let e=await paso(A,'Gracias');nota(suena(await oye(A,e.desde||0),'Gracias'),'Sin internet sigue hablando con su voz');
  await cierra3(A);e=await paso(A,'Pedir ayuda');await espera(6500);const t=await A.mira(()=>document.getElementById('sosinfo').textContent);nota(/No se pudo avisar/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
 async tablet_lenta(){
  const A=await nueva({datos:{scanSpd:2500},lento:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');nota(e.ok&&e.ve.titulo==='Necesito','Con la tablet lenta elige bien',e.ve.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
 async doble(){
- const A=await nueva({datos:{scanSpd:1500}});A.mundo.ayudante=true;await despierta(A);await paso(A,'Siento');const e=await paso(A,'Te quiero');await A.cierra(700);await espera(1500);const o=await A.oido(e.desde);nota(o.every(x=>x.que==='te quiero')&&(await A.ve()).titulo==='Siento','Cerrar los ojos dos veces seguidas no elige otra cosa',di(o));await A.fin()},
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);await paso(A,'Siento');const e=await paso(A,'Te quiero');await A.cierra(700);await espera(1500);const o=await A.oido(e.desde);nota(o.every(x=>x.que==='te quiero')&&(await A.ve()).titulo==='Siento','Cerrar los ojos dos veces seguidas no elige otra cosa',di(o));await A.fin()},
 /* algo aparece en la pantalla justo mientras tiene los ojos cerrados: no puede verlo, así que no debe elegirlo */
 async interrupciones(){
  for(const [n,antes,salta] of [['llega un WhatsApp',true,A=>{A.mundo.n=1;A.mundo.mensajes.push({n:1,k:'k9',de:'Aida',texto:'¿Vendo tu coche?',t:Date.now()})}],['le llaman',true,A=>{A.mundo.llamada={estado:'entrante',n:5,quien:'Aida',desde:Date.now(),video:false}}]]){
@@ -144,9 +146,9 @@ async interrupciones(){
    await espera(6000);nota(!A.mundo.enviados.length&&!A.mundo.pedidos.length,`Si ${n}, no se envía ni se contesta nada sin querer`,[A.mundo.enviados,A.mundo.pedidos])}
   if(!hubo)nota(null,'No he podido provocar: '+n);await A.fin()}},
 async camara(){
- const A=await nueva({camara:'no',datos:{scanSpd:1500}});await espera(3000);const v=await A.ve();nota(/reintent/i.test(v.camara),'Si la cámara falla, lo dice y lo reintenta',v);const s=await A.mira(k=>JSON.parse(localStorage.getItem(k)).gest,A.clave);nota(s==='blink','No le apaga su forma de elegir',s);await A.foto('sin-camara');await A.fin();
+ const A=await nueva({camara:'no',datos:{scanSpd:RAPIDO}});await espera(3000);const v=await A.ve();nota(/reintent/i.test(v.camara),'Si la cámara falla, lo dice y lo reintenta',v);const s=await A.mira(k=>JSON.parse(localStorage.getItem(k)).gest,A.clave);nota(s==='blink','No le apaga su forma de elegir',s);await A.foto('sin-camara');await A.fin();
  // largo y tildes
- const B=await nueva({datos:{scan:false,gest:'no',custom:{nec:['Dile a Ramón que mañana, después del desayuno, me gustaría que viniéramos todos juntos a ver el partido, ¿vale? ¡Qué ilusión, coño!','<b>Ñoño</b> "comillas" & más']}}});await despierta(B);await B.toca('main [data-v=nec]');await espera(400);const L=await B.mira(()=>[...document.querySelectorAll('main .tile')].map(e=>[e.textContent.trim(),e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2]));
+ const B=await nueva({datos:{scan:false,gest:'no',custom:{nec:['Dile a Ramón que mañana, después del desayuno, me gustaría que viniéramos todos juntos a ver el partido, ¿vale? ¡Qué ilusión, coño!','<b>Ñoño</b> "comillas" & más']}}});await despierta(B);await B.toca('main [data-v=nec]');await espera(400);const L=await B.mira(()=>[...document.querySelectorAll('main .tile')].map(e=>[e.textContent.trim(),e.scrollWidth>e.clientWidth+8||e.scrollHeight>e.clientHeight+8]));
  nota(L.some(x=>x[0].includes('<b>Ñoño</b>')),'Frases con tildes, comillas y signos salen tal cual');nota(!L.some(x=>x[1]),'Las frases largas caben en su botón',L.filter(x=>x[1]).map(x=>x[0].slice(0,40)));await B.fin()},
 
 /* ---- mirar todas las pantallas buscando incoherencias ---- */

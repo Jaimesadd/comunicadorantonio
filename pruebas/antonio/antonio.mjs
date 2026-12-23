@@ -35,6 +35,8 @@ function dentro({abierta,cerrada,cara,camara}){
   if(!c){c=document.createElement('canvas');c.width=320;c.height=240;x=c.getContext('2d');setInterval(pinta,33)}return c.captureStream(30)};
  /* qué casilla se ha elegido: el comunicador le pone la marca «fired» */
  A.actos=[];addEventListener('DOMContentLoaded',()=>new MutationObserver(L=>L.forEach(m=>{const e=m.target;if(e.classList.contains('fired')&&!/\bfired\b/.test(m.oldValue||''))A.actos.push({t:ahora(),n:((e.dataset.act==='say'&&e.dataset.t)||e.getAttribute('aria-label')||(e.querySelector(':scope>span:not(.mic)')||e).textContent||'').replace(/\s+/g,' ').trim()})})).observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true}));
+ /* veces que el detector mira la cara */
+ A.miradas=0;addEventListener('DOMContentLoaded',()=>{const c=document.getElementById('camst');if(c)new MutationObserver(()=>A.miradas++).observe(c.firstChild,{characterData:true})});
  /* oídos: solo cuenta lo que llega a sonar */
  const hash=b=>{let h=b.length;for(let i=0;i<b.length;i+=97)h=(h*31+b[i])>>>0;return h};let mapa=null;
  const frases=()=>{if(mapa)return mapa;mapa=new Map();for(const L of [window.VOZ_FRASES||{},window.VOZ_ETIQ||{}])for(const k in L){try{const s=atob(L[k].slice(L[k].indexOf(',')+1)),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);if(!mapa.has(hash(b)))mapa.set(hash(b),k)}catch(e){}}return mapa};
@@ -100,19 +102,22 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
  A.ojos=c=>mira(c=>{window.__A.cerrados=c;window.__A.desde=c?performance.now():0},c);
  A.cara=o=>mira(o=>{Object.assign(window.__A,o)},o);
  A.cierra=async ms=>{await A.ojos(1);await espera(ms);await A.ojos(0)};
+ // para elegir cierra los ojos hasta oír el segundo pitido («ya vale»), como haría una persona; si no hay sonido, cuenta él
+ A.gesto=async()=>{const p=await mira(()=>window.__A.pitidos||0),t=Date.now();await A.ojos(1);while(Date.now()-t<2200){await espera(60);const n=await mira(()=>window.__A.pitidos||0)-p;if(n>=2&&Date.now()-t>500)break;if(!n&&Date.now()-t>1150&&!await mira(()=>navigator.userActivation.hasBeenActive))break}await espera(120);await A.ojos(0)};
  A.toca=async q=>{await pg.click(q,{timeout:4000})}; // esto lo hace el acompañante, no Antonio
  A.fin=async()=>{await nav.close();srv&&srv.cierra()};
  await A.entra();
  if(camara==='si'&&datos&&datos.scan&&datos.gest)for(let i=0;i<150&&!/Ojos|Mirada|Cara/.test((await A.ve()).camara);i++)await espera(200);
+ A.ritmoCamara=async(ms=3000)=>{const a=await mira(()=>window.__A.miradas);await espera(ms);return Math.round((await mira(()=>window.__A.miradas)-a)/ms*10000)/10}; // veces por segundo
  /* elegir como él: espera a que se ilumine lo que quiere, tarda en reaccionar y cierra los ojos */
  const ritmo=(datos&&datos.scanSpd)||2500;
- A.elige=async(que,{max=90,ms=950}={})=>{const t0=Date.now(),es=t=>que instanceof RegExp?que.test(t):t===que;let vistas=new Set(),ant='',pausas=0;
+ A.elige=async(que,{max=100,ms=0}={})=>{const t0=Date.now(),es=t=>que instanceof RegExp?que.test(t):t===que;let vistas=new Set(),ant='',pausas=0;
   while((Date.now()-t0)/1000<max){const v=await A.ve();
-   if(/En pausa/.test(v.estado)&&!v.caja.length){pausas++;A.apunta('el barrido está en pausa: cierro los ojos para seguir');await A.cierra(ms);await espera(900);continue}
+   if(/En pausa/.test(v.estado)&&!v.caja.length){pausas++;A.apunta('el barrido está en pausa: cierro los ojos para seguir');await A.cierra(1100);await espera(900);continue}
    const k=v.caja.join('|');if(k&&k!==ant){ant=k;vistas.add(k);
     if(v.caja.some(es)){
     if(vistas.size===1&&!pausas&&!v.solo){const t1=Date.now();let u=v;while(Date.now()-t1<ritmo*1.2&&u.caja.join('|')===k){await espera(90);u=await A.ve()}if(u.caja.join('|')!==k){ant=u.caja.join('|');vistas.add(ant);if(!u.caja.some(es))continue}} // ya estaba iluminada al mirar: puede quedarle poco, así que espera a la siguiente vuelta (si es la única, la elige)
-    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await A.cierra(ms);await espera(700);const f=await A.ve();A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
+    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await (ms?A.cierra(ms):A.gesto());await espera(800);const f=await A.ve();A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
    await espera(90)}
   A.apunta(`no encuentro «${que}»`);return {ok:false,s:(Date.now()-t0)/1000,vistas:[...vistas],ve:await A.ve()}};
  return A}
