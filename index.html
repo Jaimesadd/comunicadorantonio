@@ -1368,19 +1368,22 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  const top=cal?cal.c:1;  // nivel medido al calibrar
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
-function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, un fotograma suelto con los ojos «abiertos» no corta la cuenta
- if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;return true}
+function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
+ if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;BL.visto=now;return true} // visto: última lectura con los ojos cerrados
  if(!BL.ea)return false;
- BL.dip=BL.dip||now;return ++BL.dipN<2||now-BL.dip<120}
+ BL.dip=BL.dip||now;if(++BL.dipN<2||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
+function eyeRearma(rel,th,now){ // tras elegir o volver, tiene que abrir los ojos de verdad: una lectura mala no vale (si venía de tenerlos cerrados, eyeSigue ya lo ha esperado)
+ if(BL.armed)return;if(rel>=th*0.7){BL.abre=0;return}
+ BL.abre=BL.abre||now;if(BL.ea||now-BL.abre>=400)BL.armed=true}
 function aInicio(){if(llPide){llPide=null;llPinta()}if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
  $('big').classList.remove('on');videoClose();fotosClose(); // vuelve de verdad: cierra también lo que haya abierto encima (la alarma no)
  hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);toast('Inicio');setTimeout(scanReset,150)}
 function eyeFuera(r,now){ // en otro programa: ojos cerrados (o mirando arriba) 3 s = volver al comunicador. Un parpadeo corto no hace nada
  const G=S.gest==='up'?'up':'blink',{x,cal,rel,th}=eyeRel(r,G);
- if(eyeSigue(rel,th,now)){if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
+ if(eyeSigue(rel,th,now)){if(BL.dip)return;BL.abre=0;if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
   if(!BL.ready&&now-BL.ea>=1200){BL.ready=true;beep(700,120,0.16)}   // «te estoy viendo, sigue»
   if(now-BL.ea>=HOME_MS){BL.armed=false;BL.ready=false;BL.ea=0;beep(330,300,0.18);volverAqui()}
- }else{BL.ea=0;BL.ready=false;if(rel<th*0.7)BL.armed=true;eyeReposo(x,cal)}
+ }else{if(BL.ea&&BL.armed&&BL.ready&&BL.visto-BL.ea>=HOME_MS-400){BL.armed=false;beep(330,300,0.18);volverAqui()}eyeRearma(rel,th,now);BL.ea=0;BL.ready=false;eyeReposo(x,cal)}
 }
 async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;
  try{aInicio();for(let i=0;i<8;i++){const r=await wh('/volver',{});if(r&&r.ok){waInfo.fuera=false;break}await waEspera(700)}}finally{BL.volviendo=false}}
@@ -1388,7 +1391,8 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const G=S.gest;if(G!=='blink'&&G!=='up')return;
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(eyeSigue(rel,th,now)){
-  if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
+  if(BL.dip)return; // quizá los ha abierto: ni cuenta ni elige hasta saberlo; la casilla se queda quieta
+  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
   if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}
@@ -1398,9 +1402,10 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
    if(BL.ready&&held>=HOME_MS){BL.armed=false;BL.ready=false;BL.cool=now+900;gestProg(null);beep(330,260,0.14);aInicio()}
   }
  }else{
-  if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;BL.cool=now+700;camFlash();pick()}}
-  BL.ea=0;v.classList.remove('shut');
-  if(rel<th*0.7)BL.armed=true;
+  if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;
+   if(BL.visto-BL.ea>=HOME_MS-400){BL.cool=now+900;beep(330,260,0.14);aInicio()} // casi 3 s: quería volver, no elegir
+   else{BL.cool=now+700;camFlash();pick()}}}
+  eyeRearma(rel,th,now);BL.ea=0;v.classList.remove('shut');
   eyeReposo(x,cal);
   camSt((G==='blink'?'Ojos ':'Mirada ')+Math.round(x*100)+'%',rel/th*0.5);
  }
