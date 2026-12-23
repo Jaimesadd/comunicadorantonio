@@ -12,6 +12,14 @@ const enviados=()=>{try{return fs.readFileSync(D+'enviados.txt','utf8').trim().s
 const modo=m=>fs.writeFileSync(D+'modo.txt',m);
 const aviso=(t,x)=>ps(`[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];[void][Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime];$d=New-Object Windows.Data.Xml.Dom.XmlDocument;$d.LoadXml('<toast><visual><binding template="ToastGeneric"><text>${t}</text><text>${x}</text></binding></visual></toast>');[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('WhatsAppFalso').Show([Windows.UI.Notifications.ToastNotification]::new($d))`);
 const reg=()=>{try{return fs.readFileSync(process.env.LOCALAPPDATA+'\\AyudanteComunicador\\registro.txt','utf8')}catch(e){return '(sin registro)'}};
+// un YouTube imitado: video con sonido que se puede poner a pantalla completa
+const YT=`<!doctype html><title>YouTube</title><body style="background:#222;color:#fff"><h1>YouTube imitado</h1><button id=fs style="font-size:40px">Pantalla completa</button><video id=v loop controls style="width:80%"></video><script>
+const n=8000*30,b=new DataView(new ArrayBuffer(44+n)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');b.setUint32(4,36+n,1);w(8,'WAVEfmt ');b.setUint32(16,16,1);b.setUint16(20,1,1);b.setUint16(22,1,1);b.setUint32(24,8000,1);b.setUint32(28,8000,1);b.setUint16(32,1,1);b.setUint16(34,8,1);w(36,'data');b.setUint32(40,n,1);for(let i=0;i<n;i++)b.setUint8(44+i,128+60*Math.sin(i/3));
+v.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));v.play();fs.onclick=()=>v.requestFullscreen()</`+`script>`;
+// el boton Volver: donde esta (o null) y pulsarlo con el raton, como hace el lector de ojos
+const boton=()=>{const t=ps(U+`Add-Type 'using System;using System.Runtime.InteropServices;public class B{public struct R{public int l,t,r,b;}[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindow(string c,string n);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);}';Add-Type -AssemblyName System.Windows.Forms;$h=[B]::FindWindow([NullString]::Value,'Volver');if($h -ne [IntPtr]::Zero -and [B]::IsWindowVisible($h)){$r=New-Object B+R;[void][B]::GetWindowRect($h,[ref]$r);$z=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea;"$($r.l),$($r.t),$($r.r),$($r.b),$($z.Width),$($z.Height)"}`);const m=t.match(/^(-?\d+),(-?\d+),(-?\d+),(-?\d+),(\d+),(\d+)$/);return m?{x:(+m[1]+ +m[3])/2|0,y:(+m[2]+ +m[4])/2|0,an:m[3]-m[1],al:m[4]-m[2],W:+m[5],H:+m[6]}:null};
+const pulsa=(b,veces=1)=>ps(U+`[void][U]::SetCursorPos(${b.x},${b.y});Start-Sleep -m 300;1..${veces}|%{[U]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[U]::mouse_event(4,0,0,0,[UIntPtr]::Zero);Start-Sleep -m 350}`);
+const espera=async(f,s=12)=>{for(let i=0;i<s*2;i++){const x=await f();if(x)return x;await wait(500)}return null};
 try{
  // 1. instalar como lo haria JAIME: doble clic
  spawn('cmd',['/c','start','','/min',path.join(R,'ayudante','instalar-ayudante-whatsapp.cmd')],{detached:true,stdio:'ignore'}).unref();
@@ -21,8 +29,8 @@ try{
  ps("(New-Object -ComObject WScript.Shell).AppActivate('Ayudante de WhatsApp');Start-Sleep 1;(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')");
  ck('arranca con Windows',fs.existsSync(process.env.APPDATA+'\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ayudante WhatsApp comunicador.lnk'),'');
  // 2. comunicador en Edge de verdad
- const cx=await chromium.launchPersistentContext(path.join(process.env.TEMP,'edge'),{channel:'msedge',headless:false,viewport:null,args:['--start-maximized']});
- await cx.route(/^https:/,r=>{const u=new URL(r.request().url());if(u.host!=='jaimesadd.github.io')return r.abort();let p=path.join(R,decodeURIComponent(u.pathname).replace('/comunicadorantonio',''));if(u.pathname.endsWith('/'))p=path.join(p,'index.html');if(!fs.existsSync(p))return r.fulfill({status:404});r.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.html')?'text/html':p.endsWith('.js')?'text/javascript':'application/octet-stream'})});
+ const cx=await chromium.launchPersistentContext(path.join(process.env.TEMP,'edge'),{channel:'msedge',headless:false,viewport:null,args:['--start-maximized','--autoplay-policy=no-user-gesture-required']});
+ await cx.route(/^https:/,r=>{const u=new URL(r.request().url());if(u.host==='www.youtube.com')return r.fulfill({body:YT,contentType:'text/html; charset=utf-8'});if(u.host!=='jaimesadd.github.io')return r.abort();let p=path.join(R,decodeURIComponent(u.pathname).replace('/comunicadorantonio',''));if(u.pathname.endsWith('/'))p=path.join(p,'index.html');if(!fs.existsSync(p))return r.fulfill({status:404});r.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.html')?'text/html':p.endsWith('.js')?'text/javascript':'application/octet-stream'})});
  const pg=cx.pages()[0]||await cx.newPage();const errs=[];pg.on('pageerror',x=>errs.push(x.message));
  await pg.addInitScript(()=>{if(!localStorage.getItem('antonio.comunicador.v1'))localStorage.setItem('antonio.comunicador.v1',JSON.stringify({calma:1,calma2:1,waHelper:true,gaze:true,tel:{Aida:'600111222',Tonino:'600333444'}}))});
  await pg.goto('https://jaimesadd.github.io/comunicadorantonio/');await wait(5000);pantalla('02-permiso-navegador');
@@ -32,7 +40,7 @@ try{
  const clic=async q=>{await wait(1300);await pg.click(q,{timeout:5000})};
  const final=async()=>{for(let i=0;i<120;i++){await wait(500);const t=await txt('#waBar');if(/✓ Enviado|⚠/.test(t))return t}return 'sin respuesta: '+await txt('#waBar')};
  const manda=async(p='Aida')=>{await pg.evaluate(()=>window.scrollTo(0,0));await clic('.bar .home');await clic('main [data-v=emo]');await clic('[data-act=say][data-t="Te quiero"]');await clic('[data-act=sendpick]');await clic('[data-act=sendto][data-v='+p+']');await clic('[data-act=cfyes]');const t0=Date.now();const t=await final();console.log('      ',Math.round((Date.now()-t0)/100)/10+' s',t.replace(/\n/g,' '));return t};
- if(process.env.PARTE!=='2'){
+ if(process.env.PARTE==='1'){
  // 3. envios
  for(const [m,rx,n] of [['normal',/✓ Enviado/,1],['sinboton',/✓ Enviado/,1],['segunda',/✓ Enviado/,1],['lento',/✓ Enviado/,1],['numero',/no tiene WhatsApp/,0],['borrador',/a medias/,0],['atascado',/no lo ha enviado/,0]]){
   modo(m);const a=enviados().length,t=await manda();if(m==='normal')pantalla('03-enviado');
@@ -40,7 +48,7 @@ try{
   const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)}
  modo('normal');{const a=enviados().length,t=await manda('Tonino'),n=enviados().slice(a);ck('mismo texto a otra persona tras un fallo',/✓ Enviado a Tonino/.test(t)&&n.join()==='34600333444|Te quiero',[t,n])}
  ck('texto exacto',enviados()[0]==='34600111222|Te quiero',enviados());modo('normal');
- }else{
+ }else if(process.env.PARTE==='2'){
  // 4. ver chat y volver
  await clic('.bar .home');await clic('main [data-v=per]');await clic('[data-act=say][data-t=Aida]');await clic('[data-act=wachat]');await wait(5000);pantalla('04-ver-chat');ck('ver chat delante',/WhatsApp/.test(delante()),delante());
  ps(U+`Add-Type -AssemblyName System.Windows.Forms;$z=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea;[void][U]::SetCursorPos([int]($z.Right-$z.Width*0.15),[int]($z.Top+60+$z.Height*0.09));Start-Sleep -m 300;[U]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[U]::mouse_event(4,0,0,0,[UIntPtr]::Zero)`);await wait(2500);
@@ -54,6 +62,36 @@ try{
  ps("Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*Modo Servidor*'}|%{Stop-Process -Id $_.ProcessId -Force}");await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
+ }else{
+ // 7. boton Volver encima de cualquier programa
+ ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
+ await pg.bringToFront();await wait(4000);ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
+ const fuera=()=>ps("Start-Process notepad;Start-Sleep 2");const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
+ fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
+ ck('grande y arriba a la derecha',b&&b.an>=b.W*.2&&b.al>=b.H*.14&&b.x>b.W*.8&&b.y<b.H*.3,b);pantalla('06-boton-volver');
+ const antes=await txt('main');await wait(1000);if(b)pulsa(b,3);ck('triple pulsacion: vuelve',/Comunicador/.test(delante()),delante());await wait(2500);ck('y el boton se quita',!boton(),boton());ck('y no se ha pulsado nada del comunicador',antes===await txt('main')&&!await pg.$('#alarm.on'),(await txt('main')).slice(0,80));cierra();
+ // comunicador minimizado
+ ps("(New-Object -ComObject Shell.Application).MinimizeAll()");b=await espera(boton);ck('sale en el escritorio',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(1500);ck('vuelve estando minimizado',/Comunicador/.test(delante()),delante());await wait(1500);
+ // YouTube en otra pestana del mismo navegador, a pantalla completa y sonando
+ for(const lleno of [false,true]){const n=lleno?'YouTube a pantalla completa':'YouTube';
+  await clic('.bar .home');await clic('main [data-v=ocio]');await clic('main [data-v=vid]').catch(()=>{});const [yt]=await Promise.all([cx.waitForEvent('page',{timeout:15000}),clic('[data-act=ytopen]')]);await wait(3000);
+  if(lleno){await yt.click('#fs');await wait(2500);ck('  esta a pantalla completa',await yt.evaluate(()=>!!document.fullscreenElement),'')}
+  b=await espera(boton);ck(n+': sale el boton',!!b,delante());pantalla('07-youtube'+(lleno?'-completo':''));const son=await yt.evaluate(()=>!v.paused);await wait(1000);if(b)pulsa(b);await wait(5000);
+  ck(n+': vuelve a su pestana',/Comunicador/.test(delante()),delante());ck(n+': el video estaba sonando y queda en pausa',son&&await yt.evaluate(()=>v.paused),son);ck(n+': no abre otro comunicador',cx.pages().filter(p=>/comunicadorantonio/.test(p.url())).length===1,cx.pages().map(p=>p.url()));await yt.close();await pg.bringToFront();await wait(2500)}
+ // la guia de instalacion se titula casi igual: no es el comunicador
+ const g=await cx.newPage();await g.setContent('<title>Comunicador de Antonio: instalacion en la tablet</title>guia');await g.bringToFront();b=await espera(boton);ck('la guia no se confunde con el comunicador',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(4000);ck('desde la guia vuelve',/Comunicador de Antonio(?!:)/.test(delante()),delante());await g.close();
+ // ajuste
+ await pg.bringToFront();await clic('.bar .home');await clic('main [data-v=mas]');await clic('main [data-v=cfg]');await clic('details.more summary');
+ const ajusta=async v=>{await clic('[data-k=volver][data-v='+v+']');await wait(3500)};
+ await ajusta('bi');fuera();b=await espera(boton);ck('cambia de esquina',b&&b.x<b.W*.2&&b.y>b.H*.8,b);await pg.bringToFront();cierra();await wait(1500);
+ await ajusta('no');fuera();await wait(4000);ck('con No, no sale',!boton(),boton());cierra();await pg.bringToFront();
+ await ajusta('ad');ck('el ajuste se guarda',await pg.evaluate(()=>JSON.parse(localStorage.getItem('antonio.comunicador.v1')).volver)==='ad','');pantalla('08-ajuste');
+ // comunicador cerrado: lo abre con el mismo navegador (sin sus datos de prueba, porque es otro perfil)
+ ck('sin errores JS (volver)',!errs.length,errs);await cx.close();await wait(2000);b=await espera(boton);ck('sale con el comunicador cerrado',!!b,delante());await wait(1000);if(b)pulsa(b,2);
+ const ab=await espera(()=>/Comunicador/.test(delante()),40);ck('lo vuelve a abrir',!!ab,delante());pantalla('09-reabierto');
+ // reinicio del ayudante con el comunicador cerrado
+ ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force;Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*Modo Servidor*'}|%{Stop-Process -Id $_.ProcessId -Force}");await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
+ ps("Invoke-Item ([Environment]::GetFolderPath('Startup')+'\\Ayudante WhatsApp comunicador.lnk')");b=await espera(boton,60);ck('tras reiniciar sale sin abrir antes el comunicador',!!b,reg().slice(-400));
  }
  ck('sin errores JS',!errs.length,errs);await cx.close();
 }catch(x){mal++;console.log('ERROR',x.message);pantalla('99-error')}
