@@ -558,33 +558,56 @@ const panLee=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(
 const panCats=()=>CATS.filter(c=>BASE[c.id]).map(c=>({id:c.id,n:c.n,b:c.id==='per'?basePer().filter(t=>!PEOPLE.includes(t)):BASE[c.id]}));
 const lin=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 function panEstado(){const l={per:PEOPLE.slice(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
- Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});
- return PANEL.limpio({l,tel:S.tel})}
+ Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});l.fotos=(S.panFotos||[]).slice();
+ const cfg={};Object.keys(PANEL.CFG).forEach(k=>{cfg[k]=S[k]??0.8}); // solo ocioVol puede faltar
+ return PANEL.limpio({l,tel:S.tel,cfg})}
 function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
  const dif=k=>JSON.stringify(a.l[k]||[])!==JSON.stringify(n.l[k]||[]);
  if(dif('per')&&n.l.per.length){S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
  if(dif('fav'))S.fav=n.l.fav;
  ['radios','musica','videos','waResp'].forEach(k=>{if(dif(k))S[k]=n.l[k].join('\n')});
  Object.keys(BASE).forEach(c=>{if(dif('c:'+c))S.custom[c]=n.l['c:'+c];if(dif('h:'+c))S.hidden[c]=n.l['h:'+c]});
- if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel}
+ if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel;
+ if(dif('fotos'))S.panFotos=n.l.fotos;
+ const cs=Object.keys(n.cfg||{}).filter(k=>n.cfg[k]!==a.cfg[k]);cs.forEach(k=>{S[k]=n.cfg[k]});
+ if(cs.length){if(RADIO&&cs.includes('ocioVol'))RADIO.volume=S.ocioVol;applyCfg();if(tab!=='kb')render();last=Date.now();down=null;waRescan()}} // si cambia el tamaño, un momento sin pulsaciones
 const panVacio=()=>!Object.values(S.tel).some(Boolean)&&!Object.values(S.custom).some(L=>L.length)&&!Object.values(S.hidden).some(L=>L.length)&&!S.musica&&!S.videos;
 // nunca cambiar los botones mientras los está usando: ni con algo abierto, ni dentro de una lista
 const panQuieto=()=>!document.querySelector('.over.on,#wam.on,#fotos.on,#video.on,#call.on')&&!TOUR&&!edit&&!waCd&&!waTo&&(['home','kb','mas','his'].includes(tab)||Date.now()-panUso>300000)&&tab!=='cfg'&&tab!=='voz';
 const panPinta=()=>{if(!['home','kb','mas','his'].includes(tab)){render();waRescan()}}; // en Inicio no cambia nada: mejor no mover los botones que mira
+// cambiar el tamaño mueve los botones, y actualizar vacía la pantalla: solo si lleva un rato sin usarlo
+const panLibre=()=>panQuieto()&&!RADIO&&!msg.trim()&&(tab==='home'?Date.now()-panUso>20000:Date.now()-panUso>300000);
+const PUB=Date.parse(document.lastModified)||0,CARGA=Date.now();let panCfgE=false,panAv='',panFm=0,panFl=0;
+async function panRecarga(){if(!S.panRec)return;
+ if(camOn()){panAv='camara';return} // con la cámara, tras recargar no suena hasta que alguien toca la pantalla
+ if(!panLibre()){panAv='uso';return}
+ try{const u=location.pathname+location.search,r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;const h=await r.text();if(!/<\/html>\s*$/.test(h)||!h.includes(KEY))throw 0;
+  for(const m of h.matchAll(/<script src="([\w./?=-]+)"/g)){const x=await fetch(new URL(m[1],location.href),{cache:'reload'});if(!x.ok)throw 0;await x.arrayBuffer()}} // todo descargado antes de soltar lo que funciona
+ catch(e){panAv='red';return}
+ if(!panLibre()||!navigator.onLine){panAv='uso';return}
+ delete S.panRec;save();location.reload()}
+async function panFotos(c){const q=S.panFotos||[],K=(await ftx('readonly',st=>st.getAllKeys()))||[],mias=K.filter(k=>/^p:/.test(k));let cam=false;
+ for(const k of mias)if(!q.includes(k.slice(2))){await ftx('readwrite',st=>st.delete(k));cam=true}
+ for(const id of q)if(!mias.includes('p:'+id)){const b=await PANEL.leerFoto(c,id).catch(e=>{if(e.estado===0||e.estado===401)throw e;return null});
+   if(b&&(S.panFotos||[]).includes(id)){await ftx('readwrite',st=>st.put(b,'p:'+id));cam=true}}
+ const F=((await ftx('readonly',st=>st.getAllKeys()))||[]);panFm=F.filter(k=>/^p:/.test(k)).length;panFl=F.length-panFm;if(cam)await contarFotos()}
 async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!navigator.onLine)return;panOcup=true;
  try{
   if(S.panRev==null){ // primera vez, o se borraron los datos de este aparato: recuperar la última copia
    if(panVacio()){const L=await PANEL.aparatos(c);const o=L.find(x=>x.id===c.id)||L.sort((x,y)=>(y.n===c.n)-(x.n===c.n)||y.t-x.t)[0];
-    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel});S.panRev=o.rev||0;save();panPinta()}}
+    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel,cfg:{...a.cfg,...o.st.cfg}});S.panRev=o.rev||0;save();panPinta()}}
    if(S.panRev==null){S.panRev=0;save()}}
   const aj=await PANEL.leer(c,'ajustes.json');const P=PANEL.pendientes(aj&&aj.d,S.panRev);
-  if(P.length){if(!panQuieto()){panSt='Hay cambios esperando: se aplicarán al volver a Inicio';return}
+  if(P.length){const todas=P.flatMap(x=>x.ops),listo=todas.some(o=>Array.isArray(o)&&o[0]==='cfg')?panLibre():panQuieto();
+   panCfgE=todas.some(o=>Array.isArray(o)&&o[0]==='cfg');if(!listo){panSt='Hay cambios esperando: se aplicarán cuando no lo esté usando';return}
    const a=panEstado();let n=a;P.forEach(x=>{n=PANEL.aplicar(n,x.ops);
     x.ops.filter(o=>PANEL.vale(o)&&o[1]==='per').forEach(o=>{const v=o[0]==='='?o[3]:null; // nombres de WhatsApp ya reconocidos
      if(o[0]!=='+')Object.keys(S.waN||{}).forEach(k=>{if(S.waN[k]===o[2]){if(v)S.waN[k]=v;else delete S.waN[k]}})})});
-   panPon(a,n);S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
-  const st=panEstado(),h=JSON.stringify([st,S.panRev]);
-  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,rev:S.panRev,st,cats:panCats()};
+   panPon(a,n);if(todas.some(o=>Array.isArray(o)&&o[0]==='recarga'))S.panRec=1;S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
+  try{await panFotos(c)}catch(e){if(e&&e.estado!=null)throw e} // sin sitio para fotos: lo demás sigue
+  await panRecarga();
+  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze]);
+  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,rev:S.panRev,st,cats:panCats()};
    if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
    try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
    panUlt=h;panT=Date.now()}
@@ -605,7 +628,7 @@ function panCfg(){const c=panLee();
  ${c?'<div class="seg"><button data-act="panoff">Desconectar</button></div>':'<label class="tel"><span>Enlace</span><input type="text" autocomplete="off" id="panin" placeholder="Pega aquí el enlace del panel"></label><div class="seg"><button data-act="pansave">Conectar</button></div>'}</div>`}
 function panHash(){if(!/panel=/.test(location.hash))return;const h=location.hash;history.replaceState(null,'',location.pathname+location.search);panEnlace(h)} // que la llave no se quede en la barra
 function panArranca(){addEventListener('hashchange',panHash);addEventListener('online',()=>setTimeout(panTick,2000));addEventListener('storage',e=>{if(e.key===PK){panSha=null;panUlt='';panTick()}});
- panHash();panTO=setTimeout(panTick,4000);setInterval(()=>{if(!panOcup&&/esper/i.test(panSt)&&panQuieto())panTick()},5000)}
+ panHash();panTO=setTimeout(panTick,4000);setInterval(()=>{if(!panOcup&&(/esper/i.test(panSt)&&(panCfgE?panLibre():panQuieto())||S.panRec&&panAv==='uso'&&panLibre()))panTick()},5000)}
 
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
@@ -710,7 +733,7 @@ function ocioCfg(){return `<div class="row"><div style="width:100%"><b>Ocio: rad
  <b style="margin-top:10px">Música (YouTube)</b><textarea id="musicain" rows="3" class="ta" placeholder="Sus canciones | https://www.youtube.com/playlist?list=...">${esc(S.musica||'')}</textarea>
  <b style="margin-top:10px">Vídeos (YouTube)</b><textarea id="videosin" rows="3" class="ta" placeholder="Goles del Madrid | https://www.youtube.com/watch?v=...">${esc(S.videos||'')}</textarea>
  <div class="seg" style="margin-top:8px"><button data-act="ociosave">Guardar enlaces</button><button data-act="radiodef">Emisoras de serie</button></div>
- <b style="margin-top:14px">Fotos de la familia</b><small>Hay ${nFotos} fotos. Se guardan solo en este dispositivo.</small>
+ <b style="margin-top:14px">Fotos de la familia</b><small>Hay ${nFotos} fotos. Las que añadas aquí se guardan solo en este dispositivo.</small>
  <div class="seg" style="margin-top:8px"><label class="file">Añadir fotos<input type="file" id="fotosin" accept="image/*" multiple></label><button data-act="fotosdel">Borrar todas las fotos</button></div></div></div>`}
 
 /* ---------- pantallas ---------- */
@@ -949,7 +972,7 @@ function act(b){
  else if(a==='fotos')fotosOpen();
  else if(a==='foto'){if(FOTOS.length){fotoI=(fotoI+(+v)+FOTOS.length)%FOTOS.length;fotoShow()}}
  else if(a==='fotoclose')fotosClose();
- else if(a==='fotosdel'){if(b.dataset.sure){ftx('readwrite',st=>st.clear()).then(contarFotos).then(render);toast('Fotos borradas')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar todas las fotos'},3000)}}
+ else if(a==='fotosdel'){if(b.dataset.sure){S.panFotos=[];save();ftx('readwrite',st=>st.clear()).then(contarFotos).then(render);toast('Fotos borradas')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar todas las fotos'},3000)}}
  else if(a==='ociosave'){S.radios=$('radiosin').value;S.musica=$('musicain').value;S.videos=$('videosin').value;save();const n=radios().length+lineas(S.musica).length+lineas(S.videos).length;toast(n+' botones guardados')}
  else if(a==='radiodef'){S.radios=null;save();render();toast('Emisoras de serie puestas')}
  else if(a==='stopsos')stopSos();

@@ -20,9 +20,11 @@ input,select{background:var(--card);border:1px solid var(--line);border-radius:9
 input[aria-invalid=true]{border-color:var(--rojo)}
 nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:18px}
 nav button{border:0;background:none;border-radius:0;padding:10px 14px;border-bottom:3px solid transparent}nav [aria-selected=true]{border-color:var(--az);font-weight:650}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}.fotos figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:center}.fotos img,.fotos .hue{display:block;width:100%;height:120px;object-fit:cover;background:var(--line)}
+.subir{display:inline-block;background:var(--az);color:light-dark(#fff,#0b1220);font-weight:650;border-radius:9px;padding:9px 14px;cursor:pointer}.subir:focus-within{outline:3px solid var(--az);outline-offset:2px}.subir input{position:absolute;opacity:0;width:1px;height:1px}
 .fila{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fila>.x{flex:1;min-width:0;overflow-wrap:anywhere}.fila .tel{width:190px}.fila.off .x{text-decoration:line-through;color:var(--mut)}
 .nuevo{display:flex;gap:10px;margin:14px 0;flex-wrap:wrap}.nuevo input{flex:1 1 200px}
-.est{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.est b{display:block}.est>div{flex:1 1 320px}
+.est{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}.est b,.est>div>small{display:block}.est small b{display:inline}.est>div{flex:1 1 320px}
 .av{background:var(--av)}.ok{color:var(--ok)}.mal{color:var(--rojo);min-height:1.4em}
 .pie{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 20px}.pie>div{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pie span{flex:1}
 ol{padding-left:22px}ol li{margin:0 0 20px}li input{width:100%;margin-top:6px}
@@ -43,24 +45,28 @@ a{color:var(--az)}
 const P=window.PANEL,$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K='antonio.panel.admin',KB='antonio.panel.borrador',KD='antonio.panel.aparato',ALM='antonio-ajustes';
 const lee=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},pon=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-let C=lee(K,null),B=lee(KB,[]),AJ=null,DEV=[],dev=null,base=null,tab='per',cat='nec',fallo='',sel=lee(KD,''),cargado=false,enviando=false;
+let C=lee(K,null),B=lee(KB,[]),AJ=null,DEV=[],dev=null,base=null,tab='per',cat='nec',fallo='',sel=lee(KD,''),PUBN=0,FT=new Map(),subiendo='',cargado=false,enviando=false;
 const ver=()=>P.aplicar(base,B);
 const hace=t=>{const m=Math.round((Date.now()-t)/60000);return m<2?'ahora mismo':m<60?`hace ${m} minutos`:m<2880?`hace ${Math.round(m/60)} ${Math.round(m/60)===1?'hora':'horas'}`:`hace ${Math.round(m/1440)} días`};
 const motivo=e=>e.estado===0?'No hay conexión con GitHub. Comprueba tu internet.':e.estado===401?'La llave no es válida o ha caducado.':e.estado===403?'La llave no tiene permiso para escribir en el almacén, o GitHub pide esperar unos minutos.':e.estado>0&&e.estado!==404?'GitHub ha respondido con un error ('+e.estado+'). Prueba otra vez.':e.message;
-async function cargar(){if(!C)return;try{const a=await P.leer(C,'ajustes.json'),L=await P.aparatos(C);AJ=a;DEV=L.sort((x,y)=>y.t-x.t);dev=DEV.find(x=>x.id===sel)||DEV.find(x=>x.n==='Tablet Windows')||DEV[0]||null;base=dev?P.aplicar(dev.st,P.pendientes(a&&a.d,dev.rev).flatMap(x=>x.ops)):null;fallo='';cargado=true}catch(e){fallo=motivo(e)}}
+async function cargar(){if(!C)return;try{const a=await P.leer(C,'ajustes.json'),L=await P.aparatos(C);AJ=a;try{const h=await fetch('../index.html',{method:'HEAD',cache:'no-store'});PUBN=h.ok&&Date.parse(h.headers.get('last-modified'))||0}catch(e){PUBN=0}DEV=L.sort((x,y)=>y.t-x.t);dev=DEV.find(x=>x.id===sel)||DEV.find(x=>x.n==='Tablet Windows')||DEV[0]||null;base=dev?P.aplicar(dev.st,P.pendientes(a&&a.d,dev.rev).flatMap(x=>x.ops)):null;fallo='';cargado=true}catch(e){fallo=motivo(e)}}
 /* ---------- pantallas ---------- */
-const TABS=[['per','Personas y teléfonos'],['fr','Frases'],['yt','YouTube y radio'],['wa','Respuestas de WhatsApp'],['con','Conexión']];
+const TABS=[['per','Personas y teléfonos'],['fr','Frases'],['yt','YouTube y radio'],['fo','Fotos'],['wa','WhatsApp'],['aj','Ajustes'],['con','Conexión']];
 function pinta(){pintaEst();pintaPie();const m=$('m');
  if(!C)return m.innerHTML=alta();
  if(!cargado&&!fallo)return m.innerHTML='';
  if(!dev&&tab!=='con')tab='con';
- m.innerHTML=`<nav role="tablist">${TABS.filter(t=>dev||t[0]==='con').map(([k,n])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</nav>`+({per:personas,fr:frases,yt:enlaces,wa:respuestas,con:conexion}[tab])()}
+ m.innerHTML=`<nav role="tablist">${TABS.filter(t=>dev||t[0]==='con').map(([k,n])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${tab===k}">${n}</button>`).join('')}</nav>`+({per:personas,fr:frases,yt:enlaces,fo:fotos,aj:ajustes,wa:respuestas,con:conexion}[tab])()}
 function pintaEst(){const e=$('est');if(!C)return e.innerHTML='<p class="mut">Cambia desde aquí los teléfonos, las personas, las frases y los enlaces de Antonio.</p>';
  if(fallo)return e.innerHTML=`<div class="est av"><div><b>⚠ ${esc(fallo)}</b><small>Lo que hayas escrito aquí no se pierde. El comunicador de Antonio sigue funcionando.</small></div><button data-a="recargar">Probar otra vez</button></div>`;
  if(!cargado)return e.innerHTML='<div class="est"><div>Conectando…</div></div>';
  if(!dev)return e.innerHTML='<div class="est av"><div><b>Falta conectar la tablet</b><small>Copia el enlace de abajo y ábrelo una vez en la tablet de Antonio.</small></div></div>';
  const n=P.pendientes(AJ&&AJ.d,dev.rev).length,viejo=Date.now()-dev.t>4*36e5;
- e.innerHTML=`<div class="est${n?' av':''}"><div>${n?`<b>⏳ Enviado. ${esc(dev.n)}: aún no lo ha recogido</b><small>Lo recogerá sola cuando tenga internet y Antonio no la esté usando. Puedes cerrar esta página.</small>`:`<b class="ok">✓ ${esc(dev.n)}: tiene todo lo que has enviado</b>`}<small>Última señal: ${hace(dev.t)}${viejo?'. Puede estar apagada, sin internet o con el comunicador cerrado':''}. Versión ${esc(dev.ver||'?')}.</small></div>${DEV.length>1?`<label><small>Aparato</small> <select id="sel">${DEV.map(x=>`<option value="${esc(x.id)}" ${x===dev?'selected':''}>${esc(x.n)}, ${hace(x.t)}</option>`).join('')}</select></label>`:''}</div>${DEV.length>1?'<small>Los cambios llegan a todos los aparatos conectados. Aquí ves lo que tiene el elegido.</small>':''}`}
+ e.innerHTML=`<div class="est${n?' av':''}"><div>${n?`<b>⏳ Enviado. ${esc(dev.n)}: aún no lo ha recogido</b><small>Lo recogerá sola cuando tenga internet y Antonio no la esté usando. Puedes cerrar esta página.</small>`:`<b class="ok">✓ ${esc(dev.n)}: tiene todo lo que has enviado</b>`}<small>Última señal: ${hace(dev.t)}${viejo?'. Puede estar apagada, sin internet o con el comunicador cerrado':''}. ${dev.fl||(dev.st.l.fotos||[]).length?` Fotos: ${(dev.fm||0)+(dev.fl||0)}.`:''}</small>${avVer()}</div>${dev.ver?`<button data-a="recarga">Actualizar la tablet</button>`:''}${DEV.length>1?`<label><small>Aparato</small> <select id="sel">${DEV.map(x=>`<option value="${esc(x.id)}" ${x===dev?'selected':''}>${esc(x.n)}, ${hace(x.t)}</option>`).join('')}</select></label>`:''}</div>${DEV.length>1?'<small>Los cambios llegan a todos los aparatos conectados. Aquí ves lo que tiene el elegido.</small>':''}`}
+const nueva=()=>!!(PUBN&&dev&&dev.pub&&PUBN-dev.pub>60000);
+const pideRec=()=>P.pendientes(AJ&&AJ.d,dev.rev).some(c=>c.ops.some(o=>o[0]==='recarga'))||!!dev.rec;
+function avVer(){if(!dev)return '';if(pideRec())return `<small><b>⏳ Actualización pedida.</b> ${dev.rec==='camara'?'La tablet elige con la cámara: hay que cerrar y abrir el comunicador a mano, para que no se quede sin sonido.':dev.rec==='red'?'No ha podido descargar la versión nueva; lo volverá a intentar.':'Lo hará cuando Antonio lleve un rato sin usarla.'}</small>`;
+ return nueva()?'<small><b>⬆ Hay una versión nueva del comunicador.</b> Pulsa «Actualizar la tablet».</small>':PUBN&&dev.pub?'<small>Tiene la última versión del comunicador.</small>':''}
 function pintaPie(){$('pie').hidden=!B.length||!dev;$('pietxt').textContent=B.length===1?'1 cambio sin enviar':B.length+' cambios sin enviar'}
 function alta(){return `<h2>Primera vez</h2><p>Son tres pasos y se hacen una sola vez. Los teléfonos se guardan en un almacén privado de tu cuenta de GitHub, no en la página pública.</p><ol>
 <li><b>Crea el almacén privado.</b><br>Abre <a target="_blank" rel="noopener" href="https://github.com/new?name=${ALM}&visibility=private">esta página de GitHub</a>, comprueba que pone «Private» y pulsa «Create repository».</li>
@@ -89,12 +95,26 @@ function conexion(){return `<h2>Conectar la tablet de Antonio</h2><p>Se hace una
 <h2>Este ordenador</h2><p class="mut">Almacén: ${esc(C.r)}</p><button class="quita" data-a="salir">Quitar la llave de este ordenador</button>
 <p class="mut">Para retirar el acceso de todos, borra la llave en <a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens">GitHub</a>. La tablet seguirá funcionando con lo último que tenga.</p>`}
 /* ---------- cambios ---------- */
+const AJU=[['z','Tamaño de los botones y las letras',[[0.85,'Pequeño'],[1,'Normal'],[1.2,'Grande'],[1.45,'Muy grande']]],['hc','Alto contraste (negro y amarillo)',[[false,'No'],[true,'Sí']]],['guard','Ignorar pulsaciones repetidas',[[300,'Poco'],[600,'Medio'],[1200,'Mucho']]],['rate','Velocidad de la voz del aparato',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']]],['sayWord','Decir cada palabra al escribir',[[true,'Sí'],[false,'No']]],['ocioVol','Volumen de la radio',[[0.2,'20 %'],[0.4,'40 %'],[0.6,'60 %'],[0.8,'80 %'],[1,'100 %']]]];
+function ajustes(){const c=ver().cfg;return `<h2>Ajustes</h2><p class="mut">El modo mirada, el barrido y la cámara se cambian solo en la tablet: un error ahí podría dejar a Antonio sin poder elegir.</p>${AJU.map(([k,t,L])=>`<div class="fila"><div class="x">${t}${k==='guard'&&dev.gaze?'<br><small>Con la mirada se recomienda «Mucho».</small>':''}</div><select data-cfg="${k}" aria-label="${t}">${L.some(([v])=>v===c[k])?'':'<option selected disabled>Otro valor</option>'}${L.map(([v,n],i)=>`<option value="${i}" ${v===c[k]?'selected':''}>${n}</option>`).join('')}</select></div>`).join('')}<p class="mal" id="er" role="alert"></p>`}
+function fotos(){const L=ver().l.fotos||[];setTimeout(verFotos);return `<h2>Fotos de la familia</h2><p class="mut">Salen en Ocio, y pasan solas cada 10 segundos. Se guardan en tu almacén privado y en la tablet, sin el lugar donde se hicieron.${dev.fl?` La tablet tiene además ${dev.fl} ${dev.fl===1?'foto añadida':'fotos añadidas'} allí, que no se ven aquí.`:''}</p><label class="subir">Añadir fotos<input type="file" id="fin" accept="image/*" multiple></label> <span id="fst" role="status">${esc(subiendo)}</span><p class="mal" id="er" role="alert"></p><div class="fotos">${L.map((x,i)=>`<figure><div class="hue" data-foto="${esc(x)}"></div><button class="sin quita" data-a="quitafoto" data-v="${esc(x)}" aria-label="Quitar la foto ${i+1}">Quitar</button></figure>`).join('')}</div>${L.length?'':'<p class="mut">Todavía no has añadido fotos.</p>'}`}
+let viendo=false;async function verFotos(){if(viendo)return;viendo=true;try{for(const e of document.querySelectorAll('.hue[data-foto]')){const id=e.dataset.foto;if(!FT.has(id)){const b=await P.leerFoto(C,id).catch(()=>null);if(!b)continue;FT.set(id,URL.createObjectURL(b))}
+  const q=document.querySelector(`.hue[data-foto="${id}"]`);if(q){const i=new Image();i.src=FT.get(id);i.alt='Foto de la familia';q.replaceWith(i)}}}finally{viendo=false}if([...document.querySelectorAll('.hue[data-foto]')].some(e=>FT.has(e.dataset.foto)))verFotos()}
+async function reduce(f){const bm=await createImageBitmap(f);for(const [l,q] of [[1600,.85],[1600,.7],[1280,.7],[1000,.6]]){const k=Math.min(1,l/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b&&b.size<600000)return b}throw new Error('grande')}
+const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
+async function sube(F){if(subiendo)return;let n=0,mal=[],corte='';const di=t=>{subiendo=t;const e=$('fst');if(e)e.textContent=t};
+ for(const f of F){di(`Subiendo ${n+mal.length+1} de ${F.length}…`);let b;try{b=await reduce(f)}catch(e){mal.push(f.name);continue}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);let er=null;for(let i=0;i<4;i++){try{await P.subirFoto(C,id,await b64(b));er=null;break}catch(e){er=e;if(e.estado===422&&i){er=null;break}if(![0,409].includes(e.estado))break;await new Promise(r=>setTimeout(r,800*(i+1)))}} // 422 al repetir: la primera vez sí había llegado
+  if(er){corte=motivo(er);break}
+  FT.set(id,URL.createObjectURL(b));B.push(['+','fotos',id]);pon(KB,B);pintaPie();n++}
+ di('');if(C){pinta();if(tab==='fo')errEn('fo',[corte&&`Se han subido ${n} de ${F.length}. ${corte}`,mal.length&&`No se han podido leer: ${mal.join(', ')}. Guárdalas como JPG y prueba otra vez.`].filter(Boolean).join(' '))}}
 const NOMK={per:'Personas',fav:'Favoritas',radios:'Radio',musica:'Música',videos:'Vídeos',waResp:'Respuestas'};
 const nomK=k=>NOMK[k]||((dev.cats||[]).find(c=>c.id===k.slice(2))||{n:k}).n;
-const cuenta=o=>{const v=x=>`«${esc(parte(x).n)}»`;return o[0]==='tel'?(o[2]?`Teléfono de <b>${esc(o[1])}</b>: ${esc(o[2])}`:`Quitar el teléfono de <b>${esc(o[1])}</b>`):/^h:/.test(o[1])?`${nomK(o[1])}: ${o[0]==='+'?'ocultar':'volver a poner'} ${v(o[2])}`:o[0]==='='?`${nomK(o[1])}: ${v(o[2])} pasa a ser <b>${v(o[3])}</b>`+(parte(o[3]).u?` <small>${esc(parte(o[3]).u)}</small>`:''):`${nomK(o[1])}: ${o[0]==='+'?'añadir':'quitar'} ${v(o[2])}`+(o[0]==='+'&&parte(o[2]).u?` <small>${esc(parte(o[2]).u)}</small>`:'')};
+const cuenta=o=>{const v=x=>`«${esc(parte(x).n)}»`;return o[0]==='recarga'?'Actualizar el comunicador de la tablet':o[0]==='cfg'?(a=>`${a[1]}: <b>${a[2].find(x=>x[0]===o[2])[1]}</b>`)(AJU.find(a=>a[0]===o[1])):o[0]==='tel'?(o[2]?`Teléfono de <b>${esc(o[1])}</b>: ${esc(o[2])}`:`Quitar el teléfono de <b>${esc(o[1])}</b>`):/^h:/.test(o[1])?`${nomK(o[1])}: ${o[0]==='+'?'ocultar':'volver a poner'} ${v(o[2])}`:o[0]==='='?`${nomK(o[1])}: ${v(o[2])} pasa a ser <b>${v(o[3])}</b>`+(parte(o[3]).u?` <small>${esc(parte(o[3]).u)}</small>`:''):`${nomK(o[1])}: ${o[0]==='+'?'añadir':'quitar'} ${v(o[2])}`+(o[0]==='+'&&parte(o[2]).u?` <small>${esc(parte(o[2]).u)}</small>`:'')};
 function haz(...ops){if(!ops.every(P.vale))return 'Eso no se puede guardar. Revisa que no sea demasiado largo.';
  if(enviando)return 'Espera a que termine el envío.';
- for(const o of ops){const u=B[B.length-1];if(o[0]==='tel'&&u&&u[0]==='tel'&&u[1]===o[1])B.pop();if(o[0]!=='tel'||(base.tel[o[1]]||'')!==o[2]||B.some(x=>x[1]==='per'))B.push(o)}
+ for(const o of ops){const u=B[B.length-1];if(o[0]==='cfg'){B=B.filter(x=>!(x[0]==='cfg'&&x[1]===o[1]));if(base.cfg[o[1]]!==o[2])B.push(o);continue}if(o[0]==='recarga'&&B.some(x=>x[0]==='recarga'))continue;
+  if(o[1]==='fotos'&&o[0]==='-'&&B.some(x=>x[1]==='fotos'&&x[2]===o[2])){B=B.filter(x=>x[2]!==o[2]);continue}if(o[0]==='tel'&&u&&u[0]==='tel'&&u[1]===o[1])B.pop();if(o[0]!=='tel'||(base.tel[o[1]]||'')!==o[2]||B.some(x=>x[1]==='per'))B.push(o)}
  pon(KB,B);pinta();return ''}
 const tel=t=>{const n=String(t).trim().replace(/[\s().-]/g,'').replace(/^00/,'+');if(!n)return {n:''};
  if(!P.TEL.test(n))return {e:'Ese teléfono no parece correcto. Ejemplo: 610 000 000, o +33… si es de otro país.'};
@@ -112,14 +132,14 @@ function valor(k,f){ // comprueba lo escrito y devuelve {x} o {e}
  if(['videos','musica','radios'].includes(k)){const r=link(k,x,f.u);if(r.e)return r;if(L.some(y=>y!==o&&igual(parte(y).n,parte(r.x).n)))return {e:'Ya hay un botón con ese nombre.'};return r}
  const c=/^c:/.test(k)&&(dev.cats.find(y=>'c:'+y.id===k)||{b:[]}).b;
  if(L.some(y=>y!==o&&igual(y,x))||(c&&c.some(y=>igual(y,x))))return {e:'Esa frase ya está en este apartado.'};return {x}}
-function dlg(h,al){const d=$('d');d.innerHTML=h;d.onclose=()=>{d.innerHTML=''};d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>d.close());if(al)al(d);d.showModal()}
+function dlg(h,al){const d=$('d');d.innerHTML=h;d.onclose=()=>{if(!d.open)d.innerHTML=''};d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>d.close());if(al)al(d);d.showModal()}
 const errEn=(k,t)=>{const e=document.querySelector(`[data-er="${k}"]`)||$('er');if(e)e.textContent=t};
 function revisar(){const s=ver(),av=[];const v={};
  s.l.per.forEach(p=>{const n=s.tel[p];if(!n)return;const q=nac(n.replace(/[^\d+]/g,''));if(v[q])av.push(`${esc(v[q])} y ${esc(p)} tienen el mismo teléfono.`);v[q]=p;if(/^[89]\d{8}$/.test(q)&&B.some(o=>o[0]==='tel'&&o[1]===p))av.push(`El teléfono de ${esc(p)} es un fijo: normalmente no tendrá WhatsApp.`)});
- dlg(`<h2 style="margin-top:0">Vas a enviar</h2><ul>${B.map(o=>`<li>${cuenta(o)}</li>`).join('')}</ul>${av.length?`<p><b>⚠ Revisa esto</b><br>${av.join('<br>')}</p>`:''}<p class="mal" id="der" role="alert"></p><div class="bot"><button data-c>Seguir editando</button><button class="quita" id="desc">Descartar todo</button><button class="pri" id="env">Enviar a Antonio</button></div>`,d=>{
+ dlg(`<h2 style="margin-top:0">Vas a enviar</h2><ul>${B.filter(o=>o[1]!=='fotos').map(o=>`<li>${cuenta(o)}</li>`).join('')}${[['+','añadir'],['-','quitar']].map(([s,t])=>{const n=B.filter(o=>o[1]==='fotos'&&o[0]===s).length;return n?`<li>Fotos: ${t} ${n}</li>`:''}).join('')}</ul>${av.length?`<p><b>⚠ Revisa esto</b><br>${av.join('<br>')}</p>`:''}<p class="mal" id="der" role="alert"></p><div class="bot"><button data-c>Seguir editando</button><button class="quita" id="desc">Descartar todo</button><button class="pri" id="env">Enviar a Antonio</button></div>`,d=>{
   d.querySelector('#desc').onclick=e=>{if(!e.target.dataset.s){e.target.dataset.s=1;e.target.textContent='¿Seguro? Pulsa otra vez';return}B=[];pon(KB,B);d.close();pinta()};
   d.querySelector('#env').onclick=enviar})}
-async function enviar(){if(enviando||!B.length)return;enviando=true;const b=$('env'),ops=B.slice(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);if(b){b.disabled=true;b.textContent='Enviando…'}
+async function enviar(){if(enviando||!B.length)return;if(subiendo){$('der').textContent='Espera a que terminen de subir las fotos.';return}enviando=true;const b=$('env'),ops=B.slice(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);if(b){b.disabled=true;b.textContent='Enviando…'}
  let er=null;for(let i=0;i<4;i++){try{const a=await P.leer(C,'ajustes.json'),d=(a&&a.d)||{v:1,rev:0,cambios:[]};
    if(!d.cambios.some(x=>x.id===id)){const m=Math.max(d.rev||0,...DEV.map(x=>x.rev||0));d.rev=m+1;d.cambios=[...d.cambios,{rev:d.rev,id,t:Date.now(),ops}].slice(-2000);await P.escribir(C,'ajustes.json',d,a&&a.sha,'Cambios desde el panel')}
    er=null;break}catch(e){er=e;if(![0,409,422].includes(e.estado))break;await new Promise(r=>setTimeout(r,700*(i+1)))}} // 409: alguien ha escrito a la vez; se vuelve a leer y se repite
@@ -132,10 +152,14 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.d
  const er=haz(...ops);if(er)return errEn(k,er);const n=document.querySelector(`form[data-k="${k}"] input`);if(n)n.focus()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='sel'){sel=t.value;pon(KD,sel);cargar().then(pinta)}
+ else if(t.id==='fin'){const F=[...t.files];t.value='';if(F.length)sube(F)}
+ else if(t.dataset.cfg){const a=AJU.find(x=>x[0]===t.dataset.cfg),er=haz(['cfg',a[0],a[2][+t.value][0]]);if(er)errEn('aj',er)}
  else if(t.id==='cat'){cat=t.value;pinta()}
  else if(t.dataset.tel){const r=tel(t.value);if(r.e){t.setAttribute('aria-invalid','true');return errEn('per',t.dataset.tel+': '+r.e)}const er=haz(['tel',t.dataset.tel,r.n]);if(er)errEn('per',er)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,k=b.dataset.k;
  if(a==='tab'){tab=v;pinta()}
+ else if(a==='quitafoto')haz(['-','fotos',v]);
+ else if(a==='recarga'){const cam=pideRec()?'<p>Ya está pedida. Puedes pedirla otra vez.</p>':'';dlg(`<p><b>¿Actualizar el comunicador de la tablet?</b></p>${cam}<p>Lo hará sola cuando Antonio lleve un rato sin usarla y con internet. Tarda unos segundos y no se borra nada.</p><div class="bot"><button data-c>No</button><button class="pri" id="si">Sí</button></div>`,d=>d.querySelector('#si').onclick=()=>{d.close();const er=haz(['recarga','tablet']);if(!er)revisar()})}
  else if(a==='recargar'){await cargar();pinta()}
  else if(a==='entrar'){const c={t:$('llave').value.trim(),r:$('repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,'')},er=t=>$('er').textContent=t;
   if(!/^[\w-]{10,}$/.test(c.t))return er('Pega la llave completa.');if(!/^[\w.-]+\/[\w.-]+$/.test(c.r))return er('El almacén se escribe así: usuario/nombre.');
@@ -153,9 +177,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='copiar'){const u=new URL('../',location.href).href.split('#')[0]+'#panel='+P.codigo(C);try{await navigator.clipboard.writeText(u);$('cop').textContent='✓ Copiado'}catch(x){dlg(`<p>Copia este enlace:</p><input readonly style="width:100%" value="${esc(u)}" onfocus="this.select()"><div class="bot"><button data-c>Cerrar</button></div>`)}}
  else if(a==='salir'){dlg(`<p>¿Quitar la llave de este ordenador? Para volver a entrar tendrás que pegarla otra vez${B.length?', y se perderán los cambios sin enviar':''}. La tablet sigue conectada.</p><div class="bot"><button data-c>No</button><button class="quita" id="si">Sí, quitar</button></div>`,d=>d.querySelector('#si').onclick=()=>{[K,KB,KD].forEach(x=>localStorage.removeItem(x));C=null;B=[];dev=base=AJ=null;DEV=[];cargado=false;d.close();pinta()})}});
 /* refresco: solo el estado de arriba mientras se escribe, para no borrar lo que haya a medias */
-setInterval(async()=>{if(!C||document.hidden||enviando||$('d').open)return;const antes=JSON.stringify([base,dev&&dev.id]);await cargar();if($('d').open||enviando)return;pintaEst();
+setInterval(async()=>{if(!C||document.hidden||enviando||subiendo||$('d').open)return;const antes=JSON.stringify([base,dev&&dev.id]);await cargar();if($('d').open||enviando)return;pintaEst();
  const f=document.activeElement,escribe=f&&/^(INPUT|SELECT)$/.test(f.tagName)||[...document.querySelectorAll('.nuevo input')].some(i=>i.value);if(JSON.stringify([base,dev&&dev.id])!==antes&&!escribe)pinta()},20000);
-addEventListener('beforeunload',e=>{if(enviando)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(enviando||subiendo)e.preventDefault()});
 if(!P)$('m').innerHTML='<p>No se ha podido cargar el panel. Recarga la página.</p>';else{pinta();cargar().then(()=>{if(C)pinta()})}
 }
 </script>
