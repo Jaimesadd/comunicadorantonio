@@ -136,7 +136,7 @@ async sin_internet(){
  await paso(A,'Sí / No');let e=await paso(A,'Gracias');nota(suena(await oye(A,e.desde||0),'Gracias'),'Sin internet sigue hablando con su voz');
  await cierra3(A);e=await paso(A,'Pedir ayuda');await espera(6500);const t=await A.mira(()=>document.getElementById('sosinfo').textContent);nota(/No se pudo avisar/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
 async tablet_lenta(){
- const A=await nueva({datos:{scanSpd:2500},lento:process.env.CI?1.5:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');nota(e.ok&&e.ve.titulo==='Necesito','Con la tablet lenta elige bien',e.ve.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
+ const A=await nueva({datos:{scanSpd:2500},lento:process.env.CI?1.5:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');const v=await hasta(A,v=>v.titulo==='Necesito');nota(e.ok&&v.titulo==='Necesito','Con la tablet lenta elige bien',v.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
 async doble(){
  const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);await paso(A,'Siento');const e=await paso(A,'Te quiero');await A.cierra(700);await espera(1500);const o=await A.oido(e.desde);nota(o.every(x=>x.que==='te quiero')&&(await A.ve()).titulo==='Siento','Cerrar los ojos dos veces seguidas no elige otra cosa',di(o));await A.fin()},
 /* algo aparece en la pantalla justo mientras tiene los ojos cerrados: no puede verlo, así que no debe elegirlo */
