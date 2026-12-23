@@ -84,6 +84,7 @@ $S = [hashtable]::Synchronized(@{
     ojosEn   = [DateTime]::MinValue   # ultima vez que la camara miraba estando fuera
     ojosVe   = [DateTime]::MinValue   # ... y le veia la cara
     pedirVolver = $false   # ha cerrado los ojos 3 segundos
+    mudo     = $false      # el navegador no le deja sonar hasta que haya una pulsacion
     fuera    = $false      # el comunicador no esta delante
 })
 
@@ -125,7 +126,7 @@ $CODIGO_SERVIDOR = {
                     if ($q.QueryString['sesion'] -ne $S.sesion) { $desde = 0 }
                     $lista = @($S.mensajes.ToArray() | Where-Object { $_.n -gt $desde })
                     $vo = [string]$q.QueryString['volver']; if ($vo -match '^[ab][di]$') { $S.volver = $vo }
-                    $ca = [string]$q.QueryString['camara']; if ($ca -match '^(no|ojos|up)$') { $S.camara = $ca }
+                    $ca = [string]$q.QueryString['camara']; if ($ca -match '^(no|ojos|up)$') { $S.camara = $ca; $S.mudo = $q.QueryString['mudo'] -eq '1' }
                     $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; fuera = $S.fuera; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista
                         llamada = @{ estado = $S.llamada.estado; n = $S.llamada.n; quien = $S.llamada.quien; desde = $S.llamada.desde } }
                 }
@@ -415,7 +416,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue; $script:DespiertaFin = [DateTime]::MinValue; $script:UltDespierta = [DateTime]::MinValue
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue; $script:UltDespierta = [DateTime]::MinValue
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -626,9 +627,9 @@ function Volver-Ahora {
 }
 function Despertar-Sonido {
     # el navegador deja el comunicador mudo hasta que alguien toca la pantalla o una tecla. Quien elige con la
-    # camara no toca nada: durante unos segundos al ponerse delante se pulsa F24, que no hace nada
+    # camara no toca nada: si el comunicador avisa de que esta mudo, se pulsa F24, que solo sirve para eso
     $ya = Get-Date
-    if ($ya -gt $script:DespiertaFin -or ($ya - $script:UltDespierta).TotalSeconds -lt 2) { return }
+    if (-not $S.mudo -or ($ya - $script:UltDespierta).TotalSeconds -lt 2) { return }
     $script:UltDespierta = $ya
     if (Es-Comunicador ([Ayu.Ven]::GetForegroundWindow())) { [Ayu.Ven]::Despertar() }
 }
@@ -661,7 +662,6 @@ function Vigilar-Boton {
     # si Windows no tiene ninguna ventana activa ($del a cero), tambien hace falta el boton
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
-        if ($cambia) { $script:DespiertaFin = $ya.AddSeconds(20) }
         if ($cambia -or -not $script:Conocido.exe) { Apuntar-Comunicador $del }
         # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
         if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; [void](Buscar-Tapa); if ([Ayu.Ven]::IsIconic($del)) { $script:Tapado = $true } }

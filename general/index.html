@@ -495,7 +495,7 @@ function waRecibe(L){const ya=new Set(S.waSeen||[]),pri=!S.waSeen,ah=Date.now();
  if(S.waLee&&LL.estado==='nada'&&!document.querySelector('#alarm.on')&&!TOUR)nuevos.forEach(m=>waOir([m],nuevos[0]===m));
  waBar()}
 async function waTick(){let ms=3000;
- if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}&camara=${!S.scan||!S.gest||S.gest==='no'?'no':S.gest==='up'?'up':'ojos'}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
+ if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}&camara=${!S.scan||!S.gest||S.gest==='no'?'no':S.gest==='up'?'up':'ojos'}&mudo=${navigator.userActivation&&!navigator.userActivation.hasBeenActive?1:0}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
   if(r&&r.ok){waFallos=0;waHay=true;ms=1500;waInfo=r;waSes=r.sesion;waN=r.n;if(!S.waV2){S.waV2=1;save();if(tab==='cfg')render()}
    if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;llRecibe(r.llamada);waRecibe(r.mensajes||[])}
   else if(++waFallos>=3){waHay=false;ms=8000;llRecibe(null)}
