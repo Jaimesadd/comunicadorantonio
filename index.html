@@ -544,7 +544,7 @@ function waCfg(){const e=waEstado();
  <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
  <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}
- <div><b>Botón «Volver» siempre visible</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp. Con «No», solo sale en «Ver chat».</small></div>${seg('volver',[['no','No'],['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
+ <div><b>Sitio del botón «Volver»</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp.</small></div>${seg('volver',[['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
 
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
@@ -968,7 +968,7 @@ function tourSteps(){
   T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
   T('En Ocio puedes poner la radio. Para apagarla, elige el botón Apagar radio, arriba en rosa. Sale en todas las pantallas mientras suena.',()=>{tab='ocio';render();$('ociotxt').textContent='📻 '+(radioN||'Cadena SER');$('ocioBar').classList.add('on');return $('ocioBar').querySelector('[data-act=ociostop]')}),
   S.waHelper&&T('Cuando te escriban por WhatsApp, verás el mensaje en grande. Puedes oírlo y responder con un botón.',()=>{tab='per';render();return $('main').querySelector('[data-v=wam]')}),
-  S.waHelper&&S.volver!=='no'&&T('Si sales a WhatsApp, a YouTube o a otro programa, verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.',()=>{tab='home';render();return null}),
+  S.waHelper&&T('Si sales a WhatsApp, a YouTube o a otro programa, verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.',()=>{tab='home';render();return null}),
   T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
