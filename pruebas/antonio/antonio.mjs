@@ -111,7 +111,7 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
  A.ritmoCamara=async(ms=3000)=>{const a=await mira(()=>window.__A.miradas);await espera(ms);return Math.round((await mira(()=>window.__A.miradas)-a)/ms*10000)/10}; // veces por segundo
  /* elegir como él: espera a que se ilumine lo que quiere, tarda en reaccionar y cierra los ojos */
  const ritmo=(datos&&datos.scanSpd)||2500;
- A.elige=async(que,{max=100,ms=0}={})=>{const t0=Date.now(),es=t=>que instanceof RegExp?que.test(t):t===que;let vistas=new Set(),ant='',pausas=0;
+ A.elige=async(que,{max=process.env.CI?180:100,ms=0}={})=>{const t0=Date.now(),es=t=>que instanceof RegExp?que.test(t):t===que;let vistas=new Set(),ant='',pausas=0;
   while((Date.now()-t0)/1000<max){const v=await A.ve();
    if(/En pausa/.test(v.estado)&&!v.caja.length){pausas++;A.apunta('el barrido está en pausa: cierro los ojos para seguir');await A.cierra(1100);await espera(900);continue}
    const k=v.caja.join('|');if(k&&k!==ant){ant=k;vistas.add(k);

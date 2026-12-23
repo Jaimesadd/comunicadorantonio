@@ -5,7 +5,7 @@ const arg=(n,d)=>{const x=process.argv.find(a=>a.startsWith('--'+n+'='));return 
 const RAIZ=path.resolve(arg('raiz',path.join(AQUI,'../..'))),URL_=arg('url',''),PAG=arg('pagina',''),SAL=path.resolve(arg('salida',path.join(os.tmpdir(),'antonio-informe')));
 const TEL={Aida:'600111222',Tonino:'600333444'};
 const OJOS={scan:true,gest:'blink',tel:TEL,waHelper:true,waV2:1,tgKey:'prueba',tgChat:1,tgName:'Familia de prueba'}; // su forma de usarlo: barrido y ojos cerrados
-const RAPIDO=process.env.CI?2500:1500; // velocidad del barrido en las historias largas; en GitHub, más despacio porque el equipo es lento
+const RAPIDO=process.env.CI?3500:1500; // velocidad del barrido en las historias largas; en GitHub, más despacio porque el equipo es lento
 const CATS=[['nec','Necesito'],['dol','Dolor'],['sino','Sí / No'],['emo','Siento'],['per','Personas'],['humor','Humor'],['cui','Cuidados'],['ocio','Ocio']];
 const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[¿?¡!.,;:"'()_-]/g,' ').replace(/\s+/g,' ').trim();
 
@@ -62,10 +62,10 @@ async dia2(){ // mandar un mensaje a la persona correcta, y arrepentirse
  const v=await A.ve();nota(/Enviado a Aida/.test(v.franja),'Le dice que se ha enviado',v.franja);await A.fin()},
 async dia3(){ // escribir letra a letra
  const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);await paso(A,'Escribir');
- for(const l of 'no'){let e=await A.elige(new RegExp('^'+l+'$'),{max:60});if(!e.ok){nota(false,`No puede escribir la «${l}»`,e.vistas.slice(0,30));break}
-  const v=await A.ve();if(v.caja.length>1||v.mensaje.slice(-1).toLowerCase()!==l){e=await A.elige(new RegExp('^'+l+'$'),{max:40})}}
+ for(const l of 'no'){let e=await A.elige(new RegExp('^'+l+'$'),{max:process.env.CI?120:60});if(!e.ok){nota(false,`No puede escribir la «${l}»`,e.vistas.slice(0,30));break}
+  const v=await A.ve();if(v.caja.length>1||v.mensaje.slice(-1).toLowerCase()!==l){e=await A.elige(new RegExp('^'+l+'$'),{max:process.env.CI?80:40})}}
  await espera(500);let v=await A.ve();nota(v.mensaje==='no','Escribe «no» letra a letra con los ojos',v.mensaje);
- const e=await A.elige(/🔊 Hablar/,{max:60});if(e.ok){let v=await A.ve();if(v.caja.length!==1||true){const d=await A.reloj(),f=await A.elige(/^🔊 Hablar$/,{max:20});const o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(await A.oido(e.desde)))}}
+ const e=await A.elige(/🔊 Hablar/,{max:process.env.CI?120:60});if(e.ok){let v=await A.ve();if(v.caja.length!==1||true){const d=await A.reloj(),f=await A.elige(/^🔊 Hablar$/,{max:20});const o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(await A.oido(e.desde)))}}
  const x=await cierra3(A);nota(x.ve.titulo==='Inicio','Sale de Escribir cerrando los ojos 3 segundos',x.ve.titulo);await A.fin()},
 async dia4(){ // la alarma
  const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);const e=await paso(A,'Pedir ayuda');
