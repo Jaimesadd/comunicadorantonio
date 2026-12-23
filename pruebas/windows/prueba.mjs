@@ -1,4 +1,4 @@
-import {createRequire} from 'module';import {spawn,spawnSync} from 'child_process';import fs from 'fs';import http from 'http';import path from 'path';
+import {createRequire} from 'module';import {spawn,spawnSync} from 'child_process';import fs from 'fs';import http from 'http';import path from 'path';import {abre,video} from './ojos.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const R=process.cwd(),D='C:\\falso\\',SH=path.join(R,'capturas');fs.mkdirSync(SH,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));let bien=0,mal=0;
@@ -38,6 +38,37 @@ try{
  console.log('ventanas:',ps("Get-Process|?{$_.MainWindowTitle}|%{$_.ProcessName+' = '+$_.MainWindowTitle}"));
  ps("(New-Object -ComObject WScript.Shell).AppActivate('Ayudante de WhatsApp');Start-Sleep 1;(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')");
  ck('arranca con Windows',fs.existsSync(process.env.APPDATA+'\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ayudante WhatsApp comunicador.lnk'),'');
+ if(['7','8'].includes(process.env.PARTE)){
+ // 9. volver con los ojos, por la cámara y sin tocar nada
+ ps("Get-Process WhatsApp,SystemSettings -ErrorAction SilentlyContinue|Stop-Process -Force");
+ const exe=['C:\\Program Files (x86)','C:\\Program Files'].map(x=>x+'\\Microsoft\\Edge\\Application\\msedge.exe').find(x=>fs.existsSync(x));
+ const datos={calma:1,calma2:1,waHelper:true,waV2:1,scan:true,gest:'blink',tel:{Aida:'600111222'}};let puerto=9333;
+ const st=()=>[document.visibilityState,(document.querySelector('main h1')||{}).textContent||'',document.querySelector('#call').className,document.querySelector('#camst').textContent,document.querySelector('#blinkcam').readyState];
+ const nav=async L=>{const n=await abre({exe,R,perfil:path.join(process.env.TEMP,'ojos'+puerto),puerto:puerto++,camara:video(R,D+'cara'+puerto+'.mjpeg',L),web:'https://jaimesadd.github.io/comunicadorantonio/',datos});
+  const l=await espera(async()=>/Ojos|Abre|Contando/.test((await n.ev(st))[3]),60);ck('la camara ve los ojos',!!l,await n.ev(st));console.log('dentro',JSON.stringify(await n.ev(st)));await wait(3000);return n};
+ const matar=()=>ps("Get-Process msedge,notepad,WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
+ const veces=x=>reg().split(x).length-1;
+ const vuelve=async(n,nombre,max=60)=>{const a=veces('Volver con los ojos'),t0=Date.now();const v=await espera(()=>/Comunicador/.test(delante()),max);ck(nombre+': vuelve cerrando los ojos',!!v&&veces('Volver con los ojos')>a,[delante(),reg().slice(-400),await n.ev(st)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');await wait(2500);ck(nombre+': en Inicio y visible',await n.ev(()=>!!document.querySelector('.homeg')&&document.visibilityState==='visible'),await n.ev(st))};
+ if(process.env.PARTE==='7'){
+  let n=await nav([[0,3],[1,1]]);ck('el ayudante sabe que elige con los ojos',/ojos/.test(fs.readFileSync(process.env.LOCALAPPDATA+'\\AyudanteComunicador\\camara.txt','utf8')),'');
+  await bloc();ck('sale tambien el boton',!!await espera(boton),delante());pantalla('13-boton-con-ojos');await wait(2000);const a=await n.ev(st);await wait(20000);const b=await n.ev(st);ck('parpadeos de 1 segundo: ni vuelve ni elige',!/Comunicador/.test(delante())&&a.slice(1,3).join()===b.slice(1,3).join(),[delante(),a,b]);
+  n.cierra();matar();await wait(3000);
+  n=await nav([[0,14],[1,4.5]]);await bloc();console.log('con el Bloc de notas',JSON.stringify(await n.ev(st)));await vuelve(n,'otro programa');ck('y el boton se quita',!boton(),'');
+  minimiza();await wait(1500);console.log('minimizado',JSON.stringify(await n.ev(st)));await vuelve(n,'minimizado');
+  ck('sin errores JS (ojos)',!n.errores.length,n.errores);
+ }else{
+  const n=await nav([[0,14],[1,4.5]]);
+  fs.writeFileSync(D+'yt.html',YT);await n.otra('file:///C:/falso/yt.html');const pv=veces('video en pausa');await wait(1500);console.log('en YouTube',JSON.stringify(await n.ev(st)),delante());pantalla('14-youtube-ojos');await vuelve(n,'YouTube');ck('YouTube: queda en pausa',veces('video en pausa')>pv,reg().slice(-300));
+  ps("Start-Process 'whatsapp://send?phone=34600111222'");await espera(()=>/WhatsApp/.test(delante()),20);console.log('en WhatsApp',delante(),JSON.stringify(await n.ev(st)));await vuelve(n,'WhatsApp');
+  ck('sin errores JS (ojos)',!n.errores.length,n.errores);
+  // la camara deja de funcionar estando fuera
+  await n.ev(()=>{document.querySelector('#blinkcam').srcObject.getVideoTracks()[0].stop()});await bloc();let t0=Date.now();await wait(30000);ck('sin camara: no vuelve enseguida',!/Comunicador/.test(delante()),delante());
+  ck('sin camara: vuelve solo',!!await espera(()=>/Comunicador/.test(delante()),70)&&/Vuelve solo: la camara no funciona/.test(reg()),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
+  // se cierra el navegador entero y nadie toca nada
+  await wait(2500);matar();t0=Date.now();ck('navegador cerrado: lo abre solo',!!await espera(()=>/Comunicador/.test(delante()),110),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
+ }
+ matar();
+ }else{
  // 2. comunicador en Edge de verdad
  const cx=await chromium.launchPersistentContext(path.join(process.env.TEMP,'edge'),{channel:'msedge',headless:false,viewport:null,args:['--start-maximized','--autoplay-policy=no-user-gesture-required']});
  await cx.route(/^https:/,r=>{const u=new URL(r.request().url());if(u.host==='www.youtube.com')return r.fulfill({body:YT,contentType:'text/html; charset=utf-8'});if(u.host!=='jaimesadd.github.io')return r.abort();let p=path.join(R,decodeURIComponent(u.pathname).replace('/comunicadorantonio',''));if(u.pathname.endsWith('/'))p=path.join(p,'index.html');if(!fs.existsSync(p))return r.fulfill({status:404});r.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.html')?'text/html':p.endsWith('.js')?'text/javascript':'application/octet-stream'})});
@@ -97,6 +128,7 @@ try{
  modo('sinllamar');{const a=lls().length;await pide();const t=await espera(async()=>{const x=await txt('#lltxt');return /No se ha podido/.test(x)&&x},40);ck('sin boton de llamar: lo dice y no llama',/no encuentro/.test(t||'')&&lls().length===a,t);ck('sin boton de llamar: en el comunicador',!!await espera(com,6),delante());await libre()}
  // cancelar con Volver mientras se abre el chat
  modo('lento');{const a=lls().length;await pide();const b=await espera(boton,12);ck('mientras abre WhatsApp hay boton Volver',!!b,delante());await wait(900);if(b)pulsa(b);const t=await espera(async()=>{const x=await txt('#lltxt');return /cancelada/.test(x)&&x},15);ck('Volver cancela antes de llamar',!!t&&lls().length===a,[t,lls().slice(a)]);ck('y vuelve',!!await espera(com,6),delante());await libre()}
+ {const a=lls().length;await pide();await espera(boton,12);await wait(900);await pg.evaluate(()=>fetch('http://localhost:47813/volver',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}));const t=await espera(async()=>{const x=await txt('#lltxt');return /cancelada/.test(x)&&x},15);ck('cerrar los ojos 3 s cancela antes de llamar',!!t&&lls().length===a,[t,lls().slice(a)]);ck('y vuelve (ojos)',!!await espera(com,6),delante());await libre()}
  modo('normal');
  // entrante con el comunicador delante, y en otro programa
  for(const donde of ['comunicador','otro programa','minimizado']){const a=lls().length;if(donde==='otro programa')await bloc();if(donde==='minimizado')minimiza();await wait(1500);entra('Aida');ck('entrante ('+donde+'): el comunicador pasa delante',!!await espera(com,15),delante());await espera(async()=>/Te llama/.test(await txt('#ll')),8);await wait(3000);
@@ -160,6 +192,7 @@ try{
  ps("Invoke-Item ([Environment]::GetFolderPath('Startup')+'\\Ayudante WhatsApp comunicador.lnk')");b=await espera(boton,60);ck('tras reiniciar sale sin abrir antes el comunicador',!!b,reg().slice(-400));
  }
  ck('sin errores JS',!errs.length,errs);await cx.close().catch(()=>{});
+ }
 }catch(x){mal++;console.log('ERROR',x.message);pantalla('99-error')}
 if(process.env.FOTOS)for(const f of fs.readdirSync(SH).filter(f=>f.endsWith('.b64'))){const b=fs.readFileSync(path.join(SH,f),'utf8');for(let i=0;i<b.length;i+=6000)console.log('FOTO|'+f.slice(0,-4)+'|'+b.slice(i,i+6000))}
 console.log('--- registro del ayudante\n'+reg());console.log(`${bien} bien, ${mal} mal`);process.exit(mal?1:0);
