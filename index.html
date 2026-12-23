@@ -863,7 +863,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic c · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic e · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -1124,7 +1124,7 @@ function scanBuild(){
  if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
-function scanPaint(){
+function scanPaint(){SC.marca=scanSig();
  document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  const row=SC.rows[SC.ri];if(!row)return;
  if(SC.mode==='row'&&row.length>1){row.forEach(e=>e.classList.add('scanon'));row[0].scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -1218,7 +1218,16 @@ function scanStep(){if(TOUR)return;
  else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=2){SC.mode='row';SC.loops=0}}}
  scanPaint();
 }
-function scanReset(){SC.steps=0;SC.paused=false;$('scanbadge').classList.remove('pausa');if(scanStarted)$('scanbadge').textContent='Barrido · toca para elegir';scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
+/* Si algo aparece o cambia solo (un mensaje, una llamada, un aviso), quien ya estaba cerrando los ojos quería otra cosa.
+   Solo se elige si lo marcado es lo mismo que al empezar el gesto y lleva un momento a la vista; si no, no se elige nada. */
+const SC_VISTO=1200;SC.nuevo=0;SC.ctx='';
+const elSig=e=>[e.id,e.dataset.act,e.dataset.v,e.dataset.t,e.dataset.n,e.getAttribute('href')].join('~');
+function scanFondo(){const o=['#alarm.on','#ll.on','#confirm.on','#wam.on','#fotos.on','#video.on','#big.on'].find(q=>document.querySelector(q))||tab;
+ return o+'|'+(['#ll.on','#confirm.on'].includes(o)||o==='#wam.on'&&!waCd?document.querySelector(o).textContent:'')} // «Sí» a un mensaje no es «Sí» a otro
+function scanSig(){if(TOUR)return 'tour';const r=SC.rows[SC.ri];return scanFondo()+'|'+(!r?'':SC.mode==='row'?r.map(elSig).join():r[SC.ii]?elSig(r[SC.ii]):'')}
+function scanReset(){const antes=SC.marca;scanReset0();SC.marca=scanSig();const c=scanFondo()+SC.rows.flat().map(elSig).join();
+ if((c!==SC.ctx||antes!==SC.marca)&&Date.now()-SC.last>700)SC.nuevo=Date.now();SC.ctx=c}
+function scanReset0(){SC.steps=0;SC.paused=false;$('scanbadge').classList.remove('pausa');if(scanStarted)$('scanbadge').textContent='Barrido · toca para elegir';scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
  scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd)}
 function scanStay(t){
@@ -1227,15 +1236,18 @@ function scanStay(t){
  if(ri<0)return scanReset();
  SC.ri=ri;SC.ii=SC.rows[ri].findIndex(e=>e.dataset.t===t);SC.mode=SC.rows[ri].length>1?'item':'row';
  document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
- const e=SC.rows[ri][SC.ii];if(e)e.classList.add('scanon');
+ const e=SC.rows[ri][SC.ii];if(e)e.classList.add('scanon');SC.marca=scanSig();
  // espera en la misma casilla (lo justo para oírla y poder repetir) y luego sigue desde ahí
- SC.timer=setTimeout(()=>{
+ const sigue=()=>{if(SC.hold){SC.timer=setTimeout(sigue,200);return}
   const si=SC.rows.findIndex(r=>r.some(e=>e.dataset.act==='sendpick'));
   const vi=si>=0?si:SC.rows.findIndex(r=>r.some(e=>e.classList.contains('volver')));
   if(vi>=0){SC.ri=vi;SC.ii=Math.max(0,SC.rows[vi].findIndex(e=>e.classList.contains('volver')||e.dataset.act==='sendpick'));SC.mode=SC.rows[vi].length>1?'item':'row';SC.loops=0;scanPaint()}else scanStep();
-  SC.timer=setInterval(scanStep,S.scanSpd)},Math.max(3500,S.scanSpd*2));
+  SC.timer=setInterval(scanStep,S.scanSpd)};SC.timer=setTimeout(sigue,Math.max(3500,S.scanSpd*2));
 }
-function scanSelect(){if(TOUR)return tourGo(1);if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
+function scanSelect(t0,sig){if(!TOUR&&S.scan){const gesto=sig!=null,ahora=scanSig(),cambio=SC.marca!==ahora||gesto&&sig!==ahora;
+  if(cambio||(t0||Date.now())<SC.nuevo+SC_VISTO){ // ha cambiado lo que miraba: no elegir nada
+   SC.last=Date.now();scanReset();if(cambio)SC.nuevo=Date.now();if(gesto){beep(300,200,0.12);toast('Ha cambiado la pantalla. Elige otra vez')}return}}
+ if(TOUR)return tourGo(1);if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
  if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
@@ -1339,7 +1351,7 @@ async function blinkApply(){
  }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
  BL.busy=false;
 }
-function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect()}
+function pick(t0,sig){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect(t0,sig)}
 function nodStep(r,now,v){
  if(S.gest!=='nod')return;
  const l=r.faceLandmarks[0],fh=Math.max(0.05,l[152].y-l[10].y),y=l[1].y/fh;
@@ -1352,8 +1364,8 @@ function nodStep(r,now,v){
  if(f<0.5){BL.armed=true;BL.devAt=0;v.classList.remove('shut');
   BL.by+=(y-BL.by)*0.01;if(pp!=null)BL.bp=BL.bp==null?pp:BL.bp+(pp-BL.bp)*0.01;return} // se adapta despacio a su postura
  if(f>=1){
-  if(!BL.devAt)BL.devAt=now;
-  if(BL.armed&&now-BL.devAt>=100&&now>BL.cool){BL.armed=false;BL.cool=now+1000;camFlash();pick()} // elige en cuanto mueve la cabeza
+  if(!BL.devAt){BL.devAt=now;BL.t0=Date.now();BL.sig=scanSig()}
+  if(BL.armed&&now-BL.devAt>=100&&now>BL.cool){BL.armed=false;BL.cool=now+1000;camFlash();pick(BL.t0,BL.sig)} // elige en cuanto mueve la cabeza
   if(now-BL.devAt>2500){BL.by=y;BL.bp=pp;BL.devAt=0}  // se queda así: es su nueva postura
  }else BL.devAt=0;
 }
@@ -1392,7 +1404,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(eyeSigue(rel,th,now)){
   if(BL.dip)return; // quizá los ha abierto: ni cuenta ni elige hasta saberlo; la casilla se queda quieta
-  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
+  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false;BL.t0=Date.now();BL.sig=scanSig()}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
   if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}
@@ -1404,7 +1416,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  }else{
   if(BL.ea){gestProg(null);if(BL.armed&&BL.ready){BL.armed=false;BL.ready=false;
    if(BL.visto-BL.ea>=HOME_MS-400){BL.cool=now+900;beep(330,260,0.14);aInicio()} // casi 3 s: quería volver, no elegir
-   else{BL.cool=now+700;camFlash();pick()}}}
+   else{BL.cool=now+700;camFlash();pick(BL.t0,BL.sig)}}}
   eyeRearma(rel,th,now);BL.ea=0;v.classList.remove('shut');
   eyeReposo(x,cal);
   camSt((G==='blink'?'Ojos ':'Mirada ')+Math.round(x*100)+'%',rel/th*0.5);
