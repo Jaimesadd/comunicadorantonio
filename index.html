@@ -64,6 +64,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .homeg{grid-template-columns:1fr 1fr;grid-auto-rows:1fr}.homeg .kbtile{grid-column:span 2;flex-direction:row;gap:16px;background:#1f6feb;color:#fff;border-color:#1f6feb}.homeg .tile.kbtile img{height:70%;width:auto}.homeg .tile.cat{min-height:0;font-size:calc(26px*var(--z))}.homeg .tile.cat img{width:auto;height:55%;max-width:80%}
 .tile.cat img{width:calc(92px*var(--z));height:calc(92px*var(--z))}
 .tile.huge{min-height:calc(230px*var(--z));font-size:calc(40px*var(--z))}
+.tile.huge.k-si{font-size:calc(28px*var(--z))} /* «Perfectus» cabe entero */
 .tile.huge img{width:calc(130px*var(--z));height:calc(130px*var(--z))}
 .k-nec{background:var(--nec);border-color:var(--necb)}.k-dol{background:var(--dol);border-color:var(--dolb)}.k-si{background:var(--si);border-color:var(--sib)}.k-no{background:var(--no);border-color:var(--nob)}.k-emo{background:var(--emo);border-color:var(--emob)}.k-per{background:var(--per);border-color:var(--perb)}.k-fav{background:var(--fav);border-color:var(--favb)}.k-gen{background:var(--gen);border-color:var(--genb)}
 :root.hc .tile{border-width:4px}
@@ -132,6 +133,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 #scanbadge.on{display:block}#scanbadge.pausa{background:#1565c0;font-size:16px;padding:8px 14px}
 #scanstop{position:fixed;right:8px;bottom:calc(96px*var(--z));z-index:27;display:none;font:inherit;font-weight:800;font-size:16px;background:#111;color:#fff;border:3px solid #fff;border-radius:14px;padding:10px 16px;box-shadow:0 3px 10px #0006}
 #scanstop.on{display:block}
+#call.on~#scanstop{bottom:calc(204px*var(--z))}#call.on~#scanbadge{bottom:calc(204px*var(--z))} /* con la franja de llamar o enviar abierta, suben para no taparla */
 #camst{position:fixed;right:6px;top:194px;width:78px;z-index:26;display:none;font-size:11px;font-weight:700;text-align:center;background:#000a;color:#fff;border-radius:8px;padding:3px 2px;pointer-events:none}
 #camst.on{display:block}
 #calib{position:fixed;inset:0;z-index:40;background:#000e;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:30px}#calib.on{display:flex}#calib p{font-size:30px;font-weight:800;line-height:1.3}#camst i{display:block;height:6px;margin-top:3px;background:#444;border-radius:3px;overflow:hidden}#camst b{display:block;height:100%;width:0;background:#1fbf4a}
