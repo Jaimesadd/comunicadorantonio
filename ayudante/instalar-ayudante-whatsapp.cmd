@@ -416,7 +416,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue; $script:UltDespierta = [DateTime]::MinValue
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false; $script:UltSolo = [DateTime]::MinValue; $script:UltDespierta = [DateTime]::MinValue; $script:Despertares = 0
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -628,10 +628,12 @@ function Volver-Ahora {
 function Despertar-Sonido {
     # el navegador deja el comunicador mudo hasta que alguien toca la pantalla o una tecla. Quien elige con la
     # camara no toca nada: si el comunicador avisa de que esta mudo, se pulsa F24, que solo sirve para eso
-    $ya = Get-Date
-    if (-not $S.mudo -or ($ya - $script:UltDespierta).TotalSeconds -lt 2) { return }
-    $script:UltDespierta = $ya
-    if (Es-Comunicador ([Ayu.Ven]::GetForegroundWindow())) { [Ayu.Ven]::Despertar() }
+    # y solo unas pocas veces: cada pulsacion cuenta como uso de la tablet y no deja que otra ventana se ponga delante
+    $ya = Get-Date; $del = [Ayu.Ven]::GetForegroundWindow()
+    if (-not $S.mudo -or [Ayu.Ven]::IsIconic($del) -or -not (Es-Comunicador $del)) { $script:Despertares = 0; return }
+    if ($script:Despertares -ge 4 -or ($ya - $script:UltDespierta).TotalSeconds -lt 2) { return }
+    $script:UltDespierta = $ya; $script:Despertares++
+    [Ayu.Ven]::Despertar()
 }
 function Vigilar-Boton {
     $ya = Get-Date
