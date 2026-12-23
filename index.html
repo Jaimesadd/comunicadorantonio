@@ -1273,7 +1273,7 @@ function camPaso(now,fuente,v){ // mira un fotograma: dentro del comunicador se 
  if(fuera!==BL.fuera){BL.fuera=fuera;BL.ea=0;BL.ready=false;BL.armed=false;gestProg(null);v.classList.remove('shut')} // al entrar o salir, primero tiene que abrir los ojos
  try{const r=BL.fl.detectForVideo(fuente,now),ve=!!(r.faceLandmarks&&r.faceLandmarks.length);
   if(fuera&&S.waHelper&&now-(BL.lat||-9999)>2000){BL.lat=now;wh('/ojos',{ve})} // el ayudante sabe así que la cámara le sigue viendo
-  if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!fuera||now-BL.lost>400)BL.ea=0;v.classList.remove('shut');gestProg(null);if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
+  if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
   else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}
    if(fuera)eyeFuera(r,now);else{nodStep(r,now,v);eyeStep(r,now,v)}}
   BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
@@ -1301,10 +1301,10 @@ async function blinkApply(){
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
   BL.run=true;BL.nTry=0;BL.caida=0;BL.fq=-1;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
-  let lastT=0;
+  let lastT=0;delete BL.foto;const llega=()=>{if(!BL.run)return;BL.foto=performance.now();v.requestVideoFrameCallback(llega)};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(llega); // cuándo llegó la última imagen
   const loop=()=>{if(!BL.run)return;const now=performance.now();
-   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;if(v.currentTime!==BL.ct){BL.ct=v.currentTime;BL.ctT=now}
-    if(now-BL.ctT>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
+   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;const pista=BL.stream&&BL.stream.getVideoTracks()[0];
+    if(!pista||pista.readyState!=='live'||now-BL.foto>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
     else camPaso(now,v,v)}
    requestAnimationFrame(loop)};loop();camOculta();
  }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
@@ -1339,11 +1339,15 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  const top=cal?cal.c:1;  // nivel medido al calibrar
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
+function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, un fotograma suelto con los ojos «abiertos» no corta la cuenta
+ if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;return true}
+ if(!BL.ea)return false;
+ BL.dip=BL.dip||now;return ++BL.dipN<2||now-BL.dip<120}
 function aInicio(){if(llPide){llPide=null;llPinta()}if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
  hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);setTimeout(scanReset,150)}
 function eyeFuera(r,now){ // en otro programa: ojos cerrados (o mirando arriba) 3 s = volver al comunicador. Un parpadeo corto no hace nada
  const G=S.gest==='up'?'up':'blink',{x,cal,rel,th}=eyeRel(r,G);
- if(rel>th){if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
+ if(eyeSigue(rel,th,now)){if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
   if(!BL.ready&&now-BL.ea>=1200){BL.ready=true;beep(700,120,0.16)}   // «te estoy viendo, sigue»
   if(now-BL.ea>=HOME_MS){BL.armed=false;BL.ready=false;BL.ea=0;beep(330,300,0.18);volverAqui()}
  }else{BL.ea=0;BL.ready=false;if(rel<th*0.7)BL.armed=true;eyeReposo(x,cal)}
@@ -1353,7 +1357,7 @@ async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;
 function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const G=S.gest;if(G!=='blink'&&G!=='up')return;
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
- if(rel>th){
+ if(eyeSigue(rel,th,now)){
   if(!BL.ea){BL.ea=now;BL.ready=false}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
