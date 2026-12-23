@@ -375,7 +375,7 @@ function Estado-Caja($h, [string]$quiero, $antes = $null) {
 
 # ---------- boton grande «Volver», encima de cualquier programa ----------
 $script:Boton = $null; $script:Chat = $null; $script:PedirVolver = $false; $script:QuitarEn = $null
-$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue
+$script:Fuera = $null; $script:UltDelante = [IntPtr]::Zero; $script:EsperaAbrir = [DateTime]::MinValue; $script:Conocido = $null; $script:UltEncima = [DateTime]::MinValue; $script:UltTapa = [DateTime]::MinValue; $script:Tapado = $false
 function Quitar-Boton { if ($script:Boton) { $script:Boton.Close(); $script:Boton.Dispose(); $script:Boton = $null }; $script:Chat = $null; $script:QuitarEn = $null; $script:PedirVolver = $false }
 function Sitio-Boton([string]$esq) {
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
@@ -504,14 +504,25 @@ function Pausar-Videos {
     } catch { Registrar ('Pausar: ' + $_.Exception.Message) }
     if (-not $n) { [Ayu.Ven]::PararMusica() }
 }
+function Buscar-Tapa {
+    # la ventana que tapa la mayor parte de la pantalla sin ser el comunicador, o cero
+    $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $tapan = @()
+    foreach ($q in @(0.5, 0.5), @(0.25, 0.4), @(0.75, 0.4), @(0.25, 0.75), @(0.75, 0.75)) {
+        $x = [Ayu.Ven]::EnPunto($z.X + $z.Width * $q[0], $z.Y + $z.Height * $q[1])
+        if ($x -eq [IntPtr]::Zero -or (Es-Comunicador $x) -or ($script:Boton -and $x -eq $script:Boton.Handle)) { continue }
+        $tapan += $x
+    }
+    if ($tapan.Count -lt 3) { return [IntPtr]::Zero }
+    $x = ($tapan | Group-Object | Sort-Object Count -Descending | Select-Object -First 1).Group[0]
+    $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($x)) -ErrorAction Stop).ProcessName } catch { }
+    if ($n -eq 'explorer' -or $n -match $RX_OJOS) { return [IntPtr]::Zero }
+    return $x
+}
 function Destapar-Comunicador {
     # una ventana «siempre encima» puede seguir tapandolo aunque ya este activo
-    $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     for ($i = 0; $i -lt 4; $i++) {
-        $x = [Ayu.Ven]::EnPunto($z.X + $z.Width / 2, $z.Y + $z.Height / 2)
-        if ($x -eq [IntPtr]::Zero -or (Es-Comunicador $x)) { return }
-        $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($x)) -ErrorAction Stop).ProcessName } catch { }
-        if ($n -eq 'explorer' -or $n -match $RX_OJOS) { return }
+        $x = Buscar-Tapa
+        if ($x -eq [IntPtr]::Zero) { return }
         [Ayu.Ven]::Minimizar($x); Start-Sleep -Milliseconds 300
     }
 }
@@ -531,7 +542,7 @@ function Volver-Ahora {
     elseif (Volver-Pestana) { $como = 'pestana'; if ($deWA) { [Ayu.Ven]::Minimizar($wa); [void][Ayu.Ven]::Activar((Buscar-Ventana $RX_COM)) } }
     if ($como) {
         Destapar-Comunicador
-        $script:Chat = $null
+        $script:Chat = $null; $script:Tapado = $false
         # el boton se queda un momento tapando su sitio: una segunda pulsacion no toca nada del comunicador
         $script:QuitarEn = (Get-Date).AddMilliseconds(1500)
         if (-not $deWA) { Pausar-Videos }
@@ -567,9 +578,13 @@ function Vigilar-Boton {
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
         if ($cambia) { Apuntar-Comunicador $del }
-        $script:Fuera = $null; $script:EsperaAbrir = [DateTime]::MinValue
-        if ($script:Boton) { Quitar-Boton }
-        return
+        # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
+        if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; $script:Tapado = (Buscar-Tapa) -ne [IntPtr]::Zero }
+        if (-not $script:Tapado) {
+            $script:Fuera = $null; $script:EsperaAbrir = [DateTime]::MinValue
+            if ($script:Boton) { Quitar-Boton }
+            return
+        }
     }
     if ($script:Boton) {
         $r = Sitio-Boton $S.volver
@@ -585,7 +600,8 @@ function Vigilar-Boton {
     if (($ya - $script:Fuera).TotalMilliseconds -lt 700) { return }   # un cambio de un instante no cuenta
     if (-not $script:Conocido.exe -and -not $script:Conocido.acceso) { return }   # aun no se ha usado el comunicador
     $r = Sitio-Boton $S.volver
-    if ($cambia -or $null -eq $script:EsOjos) {
+    if ($script:OjosDe -ne $del) {
+        $script:OjosDe = $del
         $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($del)) -ErrorAction Stop).ProcessName } catch { }
         $script:EsOjos = $n -match $RX_OJOS
     }
