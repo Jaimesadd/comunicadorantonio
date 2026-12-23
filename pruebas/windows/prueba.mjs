@@ -21,8 +21,8 @@ const boton=()=>{const t=ps(U+`Add-Type 'using System;using System.Runtime.Inter
 const pulsa=(b,veces=1)=>ps(U+`[void][U]::SetCursorPos(${b.x},${b.y});Start-Sleep -m 300;1..${veces}|%{[U]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[U]::mouse_event(4,0,0,0,[UIntPtr]::Zero);Start-Sleep -m 350}`);
 const para=(...m)=>m.forEach(x=>ps(`Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*Modo ${x}*'}|%{Stop-Process -Id $_.ProcessId -Force}`));
 const cuantos=m=>+ps(`@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*-File*Modo ${m}*'}).Count`);
-// lo que Windows sabe que esta sonando
-const medios=()=>ps("Add-Type -AssemblyName System.Runtime.WindowsRuntime;$T=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime];$m=[System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.IsGenericMethod -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation``1'}|select -First 1;$t=$m.MakeGenericMethod($T).Invoke($null,@($T::RequestAsync()));[void]$t.Wait(4000);$L=@($t.Result.GetSessions());'sesiones '+$L.Count;$L|%{$_.SourceAppUserModelId+' '+$_.GetPlaybackInfo().PlaybackStatus};'audio '+(Get-Service Audiosrv).Status+' '+@(Get-CimInstance Win32_SoundDevice).Count;(Get-Service *media*,*mf*|%{$_.Name+'='+$_.Status}) -join ','");
+// de que programa es lo que se ve en el centro de la pantalla (el activo puede estar minimizado)
+const centro=()=>ps(`Add-Type 'using System;using System.Runtime.InteropServices;public class C{public struct P{public int x,y;}[DllImport("user32.dll")]public static extern IntPtr WindowFromPoint(P p);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}';Add-Type -AssemblyName System.Windows.Forms;$z=[Windows.Forms.Screen]::PrimaryScreen.WorkingArea;$p=New-Object C+P;$p.x=$z.Width/2;$p.y=$z.Height/2;$n=0;[void][C]::GetWindowThreadProcessId([C]::WindowFromPoint($p),[ref]$n);(Get-Process -Id $n).ProcessName`);
 const minimiza=()=>ps(U+'Get-Process msedge|?{$_.MainWindowHandle -ne 0}|%{[void][U]::ShowWindow($_.MainWindowHandle,6)};[void][U]::ShowWindow([U]::GetForegroundWindow(),6)');
 // abre el Bloc de notas y lo deja delante (minimizar lo anterior le da el sitio)
 const bloc=async()=>{ps('Start-Process notepad;Start-Sleep 2');if(/Comunicador/.test(delante()))minimiza();ps("(New-Object -ComObject WScript.Shell).AppActivate('Notepad')");await wait(500)};
@@ -90,7 +90,7 @@ try{
  ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
  await pg.bringToFront();await wait(4000);ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
  const fuera=bloc;const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
- await fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
+ await fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&centro()==='notepad',[b,centro()]);console.log('boton',JSON.stringify(b));
  ck('grande y arriba a la derecha',b&&b.an>=b.W*.2&&b.al>=b.H*.14&&b.x>b.W*.8&&b.y<b.H*.3,b);pantalla('06-boton-volver');
  const antes=await txt('main');await wait(1000);if(b)pulsa(b,3);ck('triple pulsacion: vuelve',/Comunicador/.test(delante()),delante());await wait(2500);ck('y el boton se quita',!boton(),boton());ck('y no se ha pulsado nada del comunicador',antes===await txt('main')&&!await pg.$('#alarm.on'),(await txt('main')).slice(0,80));cierra();
  // comunicador minimizado
@@ -99,7 +99,7 @@ try{
  for(const lleno of [false,true]){const n=lleno?'YouTube a pantalla completa':'YouTube';
   await clic('.bar .home');await clic('main [data-v=ocio]');await clic('main [data-v=vid]').catch(()=>{});const [yt]=await Promise.all([cx.waitForEvent('page',{timeout:15000}),clic('[data-act=ytopen]')]);await wait(3000);
   if(lleno){await yt.click('#fs');await wait(2500);ck('  esta a pantalla completa',await yt.evaluate(()=>!!document.fullscreenElement),'')}
-  b=await espera(boton);ck(n+': sale el boton',!!b,delante());pantalla('07-youtube'+(lleno?'-completo':''));const son=await yt.evaluate(()=>!v.paused);console.log('multimedia:',medios());await wait(1000);if(b)pulsa(b);await wait(5000);
+  b=await espera(boton);ck(n+': sale el boton',!!b,delante());pantalla('07-youtube'+(lleno?'-completo':''));const son=await yt.evaluate(()=>!v.paused);await wait(1000);if(b)pulsa(b);await wait(5000);
   ck(n+': vuelve a su pestana',/Comunicador/.test(delante()),delante());ck(n+': el video estaba sonando y queda en pausa',son&&await yt.evaluate(()=>v.paused),son);ck(n+': no abre otro comunicador',cx.pages().filter(p=>/comunicadorantonio/.test(p.url())).length===1,cx.pages().map(p=>p.url()));await yt.close();await pg.bringToFront();await wait(2500)}
  // la guia de instalacion se titula casi igual: no es el comunicador
  const g=await cx.newPage();await g.setContent('<title>Comunicador de Antonio: instalacion en la tablet</title>guia');await g.bringToFront();b=await espera(boton);ck('la guia no se confunde con el comunicador',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(4000);ck('desde la guia vuelve',/Comunicador de Antonio(?!:)/.test(delante()),delante());await g.close();

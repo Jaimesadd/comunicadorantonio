@@ -15,4 +15,6 @@ Set-ItemProperty "$b\shell\open\command" -Name '(default)' -Value "`"$d\WhatsApp
 $n = 'HKCU:\Software\Classes\AppUserModelId\WhatsAppFalso'
 New-Item $n -Force | Out-Null; Set-ItemProperty $n -Name DisplayName -Value 'WhatsApp'
 New-Item 'HKLM:\Software\Policies\Microsoft\Edge' -Force | Out-Null; Set-ItemProperty 'HKLM:\Software\Policies\Microsoft\Edge' HideFirstRunExperience 1 -Type DWord; Set-ItemProperty 'HKLM:\Software\Policies\Microsoft\Edge' TranslateEnabled 0 -Type DWord
+# en Server 2022 el sonido viene apagado, y sin el Windows no sabe que hay un video sonando
+Start-Service Audiosrv; "Sonido: $((Get-Service Audiosrv).Status)"
 "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption)  PowerShell $($PSVersionTable.PSVersion)"
