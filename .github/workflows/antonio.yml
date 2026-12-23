@@ -37,3 +37,25 @@ jobs:
         with:
           name: antonio-${{ matrix.parte }}
           path: informe
+  lista: # la lista de todo lo añadido, con su estado
+    needs: prueba
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: antonio-*
+          path: informe
+          merge-multiple: true
+      - run: node pruebas/antonio/probar.mjs --junta --salida=informe
+      - if: always()
+        run: cat informe/funciones.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: funciones
+          path: informe/funciones.md

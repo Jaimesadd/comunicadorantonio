@@ -1,6 +1,6 @@
 // Prueba el comunicador entero como lo usaría Antonio. Uso: node pruebas/antonio/probar.mjs [--partes=voz1,dia1] [--url=https://…] [--raiz=carpeta] [--pagina=general/]
 import {spawn} from 'child_process';import fs from 'fs';import path from 'path';import os from 'os';
-import {abre,espera,AQUI} from './antonio.mjs';
+import {abre,espera,AQUI} from './antonio.mjs';import {FUNCIONES,GRUPOS} from './funciones.mjs';
 const arg=(n,d)=>{const x=process.argv.find(a=>a.startsWith('--'+n+'='));return x?x.slice(n.length+3):d};
 const RAIZ=path.resolve(arg('raiz',path.join(AQUI,'../..'))),URL_=arg('url',''),PAG=arg('pagina',''),SAL=path.resolve(arg('salida',path.join(os.tmpdir(),'antonio-informe')));
 const TEL={Aida:'600111222',Tonino:'600333444'};
@@ -172,7 +172,15 @@ async pantallas(){
  // textos
  const F=await A.mira(async()=>{const out={};for(const id of ['nec','dol','sino','emo','per','humor','cui','ocio']){document.querySelector('.bar [data-v=home]').click();await new Promise(r=>setTimeout(r,60));document.querySelector(`main [data-v=${id}]`).click();await new Promise(r=>setTimeout(r,60));out[id]=[...document.querySelectorAll('main [data-act=say]')].map(e=>e.dataset.t)}return out});
  const rep={};for(const c in F)for(const t of F[c])(rep[norm(t)]=rep[norm(t)]||[]).push(CATS.find(x=>x[0]===c)[1]);const dup=Object.entries(rep).filter(x=>x[1].length>1);nota(dup.length?null:true,'Ninguna frase está repetida en dos sitios',dup.map(x=>`«${x[0]}» en ${x[1].join(' y ')}`).join(' · '));
- nota(!A.errores.length,'Sin errores internos en ninguna pantalla',A.errores);await A.fin()}
+ nota(!A.errores.length,'Sin errores internos en ninguna pantalla',A.errores);await A.fin()},
+
+/* ---- todo lo que se ha ido añadiendo, una cosa detrás de otra (funciones.mjs) ---- */
+...Object.fromEntries(Array.from({length:GRUPOS},(_,g)=>['lista'+(g+1),async()=>{
+ const pide=arg('funcion','').split(',').filter(Boolean);
+ for(const f of FUNCIONES.filter(f=>f.prueba).filter((f,i)=>pide.length?pide.includes(f.id)&&g===0:i%GRUPOS===g)){let A,r;
+  try{const d=f.ojos?{scan:true,gest:'blink',scanSpd:2500,...f.datos}:f.datos;A=await abre({raiz:RAIZ,url:URL_,carpeta:SAL,datos:d,mas:f.mas||{},oscuro:!!f.oscuro,antes:f.antes});A.mundo.ayudante=!!f.ayudante;if(!f.mas)await despierta(A);
+   r=await f.prueba(A);if(r[0]===true&&A.errores.length)r=[false,'errores internos: '+A.errores]}catch(e){r=[false,'no se ha podido terminar: '+e.message.split('\n').slice(0,2).join(' ')]}
+  nota(r[0],`[${f.id}] ${f.que}`,r[0]===true?'':r[1],r[0]===false&&A?await A.foto('funcion-'+f.id).catch(()=>''):'');if(A)await A.fin()}}]))
 };
 
 const pedidas=arg('partes','').split(',').filter(Boolean);
@@ -180,9 +188,15 @@ if(process.argv.includes('--lista'))console.log(JSON.stringify(Object.keys(PARTE
 else if(process.argv.includes('--una')){parte=pedidas[0];fs.mkdirSync(SAL,{recursive:true});const t0=Date.now();try{await PARTES[parte]()}catch(e){if(!(e instanceof Corte))nota(false,'La prueba se ha roto: '+parte,e.message.split('\n')[0])}
  console.log(parte,Math.round((Date.now()-t0)/1000)+' s');fs.writeFileSync(path.join(SAL,parte+'.json'),JSON.stringify(R));process.exit(R.some(x=>x.ok===false)?1:0)}
 else{ // varias partes a la vez, sin ahogar el ordenador: la cámara necesita ir fluida
- const Q=pedidas.length?pedidas:Object.keys(PARTES),T=[];fs.mkdirSync(SAL,{recursive:true});for(const f of fs.readdirSync(SAL).filter(f=>/\.(json|jpg|md)$/.test(f)))fs.unlinkSync(path.join(SAL,f));
- const uno=async()=>{while(Q.length){const p=Q.shift();await new Promise(ok=>{let s='';const h=spawn(process.execPath,[process.argv[1],...process.argv.slice(2).filter(a=>!a.startsWith('--partes')),'--una','--partes='+p],{env:process.env});h.stdout.on('data',d=>s+=d);h.stderr.on('data',d=>s+=d);h.on('close',()=>{console.log(`\n== ${p}\n${s.trim()}`);ok()})});try{T.push(...JSON.parse(fs.readFileSync(path.join(SAL,p+'.json'))))}catch(e){T.push({parte:p,ok:false,que:'La parte no ha terminado',detalle:''})}}};
+ const junta=process.argv.includes('--junta'); // con --junta no prueba nada: reúne lo que ya hay en --salida (en GitHub cada parte va en un equipo)
+ const Q=pedidas.length?pedidas:Object.keys(PARTES),T=[];fs.mkdirSync(SAL,{recursive:true});if(!junta)for(const f of fs.readdirSync(SAL).filter(f=>/\.(json|jpg|md)$/.test(f)))fs.unlinkSync(path.join(SAL,f));
+ const uno=async()=>{while(Q.length){const p=Q.shift();if(!junta)await new Promise(ok=>{let s='';const h=spawn(process.execPath,[process.argv[1],...process.argv.slice(2).filter(a=>!a.startsWith('--partes')),'--una','--partes='+p],{env:process.env});h.stdout.on('data',d=>s+=d);h.stderr.on('data',d=>s+=d);h.on('close',()=>{console.log(`\n== ${p}\n${s.trim()}`);ok()})});try{T.push(...JSON.parse(fs.readFileSync(path.join(SAL,p+'.json'))))}catch(e){T.push({parte:p,ok:false,que:'La parte no ha terminado',detalle:''})}}};
  await Promise.all(Array.from({length:+arg('a-la-vez',Math.max(1,Math.min(3,os.cpus().length-1)))},uno));
  const mal=T.filter(x=>x.ok===false),ojo=T.filter(x=>x.ok===null),bien=T.filter(x=>x.ok===true);const l=x=>`- ${x.que}${x.detalle?`: ${x.detalle}`:''}${x.foto?` (foto: ${path.basename(x.foto)})`:''}`;
  fs.writeFileSync(path.join(SAL,'informe.md'),`# Antonio ha probado el comunicador\n\n${bien.length} cosas bien, ${mal.length} fallos y ${ojo.length} avisos.\n\n## Fallos\n${mal.map(l).join('\n')||'Ninguno.'}\n\n## Para mirar\n${ojo.map(l).join('\n')||'Nada.'}\n\n## Bien\n${bien.map(x=>'- '+x.que).join('\n')}\n`);
+ // la lista de funciones: una línea por cada cosa que se ha pedido
+ if(!pedidas.length||pedidas.some(p=>p.startsWith('lista'))){const est=f=>{if(f.fuera)return ['—',f.fuera];const N=f.en?f.en.map(e=>{const i=e.indexOf(':'),L=T.filter(x=>x.parte===e.slice(0,i)&&x.que.includes(e.slice(i+1)));return L.length?L:[{ok:'no',que:e}]}).flat():T.filter(x=>x.que.startsWith(`[${f.id}]`));
+   const m=N.find(x=>x.ok===false);if(m)return ['❌ Falla',m.detalle||m.que];if(!N.length||N.some(x=>x.ok==='no'))return ['Sin comprobar',''];const o=N.find(x=>x.ok===null);return o?['⚠ A medias',o.detalle]:['✅ Funciona','']};
+  let md='# Lista de funciones\n',cuenta={};for(const g of [...new Set(FUNCIONES.map(f=>f.g))]){md+=`\n## ${g}\n\n| Qué | Desde | Dónde | Estado |\n|---|---|---|---|\n`;for(const f of FUNCIONES.filter(f=>f.g===g)){const [e,d]=est(f);cuenta[e]=(cuenta[e]||0)+1;md+=`| ${f.que} | ${f.f} | ${f.donde} | ${e}${d?': '+String(d).replace(/[|\n]/g,' ').slice(0,220):''} |\n`}}
+  fs.writeFileSync(path.join(SAL,'funciones.md'),md);console.log('\nLista de funciones: '+Object.entries(cuenta).map(([k,v])=>`${v} ${k}`).join(' · '))}
  console.log(`\nBien ${bien.length} · Fallos ${mal.length} · Para mirar ${ojo.length}\nInforme: ${path.join(SAL,'informe.md')}`);process.exit(mal.length?1:0)}
