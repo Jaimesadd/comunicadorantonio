@@ -111,6 +111,8 @@ async reinicio(){
  // dentro de una lista larga, los 3 segundos no deben decir ninguna frase
  await lleva(A,'main [data-v=humor]');await espera(3500);const x=await cierra3(A);nota(x.ve.titulo==='Inicio'&&!x.oyo.length,`Con ${NOM}: desde Humor vuelve sin soltar una frase`,`${x.ve.titulo}, ${di(x.oyo)}`);
  if(c==='normal'){const r=await A.reloj();let cambios=0;for(let i=0;i<8;i++){await A.cierra(130);await espera(900);if((await A.ve()).titulo!=='Inicio')cambios++}nota(!cambios&&!(await A.oido(r)).length,'Parpadear normal no elige nada',cambios);
+  let malos=0;for(let i=0;i<10;i++){await A.mira(()=>{const a=window.__A;a.cerrados=1;a.desde=performance.now();setTimeout(()=>{a.cerrados=0;a.desde=0},130);setTimeout(()=>{const t=performance.now();while(performance.now()-t<600);},190)});await espera(1500);if((await A.ve()).titulo!=='Inicio'){malos++;await lleva(A,'.bar [data-v=home]');await espera(900)}}
+  nota(!malos,'Parpadear no elige nada aunque la tablet se atasque un instante',malos+' de 10');await lleva(A,'.bar [data-v=home]');
   await A.ojos(1);await espera(12000);await A.ojos(0);await espera(900);nota((await A.ve()).titulo==='Inicio'&&!(await A.oido(r)).length,'Si se duerme con los ojos cerrados, no elige nada',(await A.ve()).titulo);
   await A.cara({sinCara:true});await espera(2500);const a=(await A.ve()).caja.join();await espera(4000);const b=await A.ve();nota(a===b.caja.join()&&/No veo/.test(b.estado),'Si no ve su cara, espera y lo dice',b.estado);await A.cara({sinCara:false});await espera(3500);nota((await A.ve()).caja.join()!==a,'Cuando vuelve a verle, sigue solo')}
  await A.fin()}])),
