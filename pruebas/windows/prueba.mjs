@@ -44,8 +44,8 @@ try{
  const exe=['C:\\Program Files (x86)','C:\\Program Files'].map(x=>x+'\\Microsoft\\Edge\\Application\\msedge.exe').find(x=>fs.existsSync(x));
  const datos={calma:1,calma2:1,waHelper:true,waV2:1,scan:true,gest:'blink',tel:{Aida:'600111222'}};let puerto=9333;
  const st=()=>[document.visibilityState,(document.querySelector('main h1')||{}).textContent||'',document.querySelector('#call').className,document.querySelector('#camst').textContent,document.querySelector('#blinkcam').readyState];
- const nav=async L=>{const n=await abre({exe,R,perfil:path.join(process.env.TEMP,'ojos'+puerto),puerto:puerto++,camara:video(R,D+'cara'+puerto+'.mjpeg',L),web:'https://jaimesadd.github.io/comunicadorantonio/',datos});
-  const l=await espera(async()=>/Ojos|Abre|Contando/.test((await n.ev(st))[3]),60);ck('la camara ve los ojos',!!l,await n.ev(st));ck('tiene sonido sin tocar nada',!!await espera(()=>n.ev(()=>navigator.userActivation.hasBeenActive&&new AudioContext().state==='running'),15),await n.ev(()=>navigator.userActivation.hasBeenActive));console.log('dentro',JSON.stringify(await n.ev(st)));await wait(3000);return n};
+ const nav=async(L,app)=>{const n=await abre({exe,R,perfil:path.join(process.env.TEMP,'ojos'+puerto),puerto:puerto++,camara:video(R,D+'cara'+puerto+'.mjpeg',L),web:'https://jaimesadd.github.io/comunicadorantonio/',datos,app});
+  const l=await espera(async()=>/Ojos|Abre|Contando/.test((await n.ev(st))[3]),60);ck('la camara ve los ojos',!!l,await n.ev(st));console.log('dentro',JSON.stringify(await n.ev(st)));await wait(3000);return n};
  const matar=()=>ps("Get-Process msedge,notepad,WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
  const seVe=()=>centro()==='msedge'&&/Comunicador/.test(delante()); // activo no basta: puede estar minimizado
  const veces=x=>reg().split(x).length-1;
@@ -54,7 +54,9 @@ try{
   let n=await nav([[0,3],[1,1]]);ck('el ayudante sabe que elige con los ojos',/ojos/.test(fs.readFileSync(process.env.LOCALAPPDATA+'\\AyudanteComunicador\\camara.txt','utf8')),'');
   await bloc();ck('sale tambien el boton',!!await espera(boton),delante());pantalla('13-boton-con-ojos');await wait(2000);const a=await n.ev(st);await wait(20000);const b=await n.ev(st);ck('parpadeos de 1 segundo: ni vuelve ni elige',!seVe()&&a.slice(1,3).join()===b.slice(1,3).join(),[delante(),a,b]);
   n.cierra();matar();await wait(3000);
-  n=await nav([[0,14],[1,4.5]]);await bloc();console.log('con el Bloc de notas',JSON.stringify(await n.ev(st)));await vuelve(n,'otro programa');ck('y el boton se quita',!boton(),'');
+  // como aplicación instalada, que es como se usa. En una pestaña que empieza en blanco el teclado está en la barra de direcciones
+  n=await nav([[0,14],[1,4.5]],true);const son=()=>n.ev(()=>[navigator.userActivation.hasBeenActive,new AudioContext().state]);ck('tiene sonido sin tocar nada',!!await espera(async()=>(await son()).join()==='true,running',15),[await son(),delante(),centro()]);
+  await bloc();console.log('con el Bloc de notas',JSON.stringify(await n.ev(st)));await vuelve(n,'otro programa');ck('y el boton se quita',!boton(),'');
   minimiza();await wait(1500);console.log('minimizado',JSON.stringify(await n.ev(st)));await vuelve(n,'minimizado');
   ck('sin errores JS (ojos)',!n.errores.length,n.errores);
  }else{
