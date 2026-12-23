@@ -555,6 +555,7 @@ function waMarca(k){waMs().forEach(m=>{if(waClave(m)===k)m.l=1});save()}
 function waCierra(){clearInterval(waCdT);waCd=null;if(waConv)waMarca(waConv);waConv=null;waPick=false;$('wam').classList.remove('on');if(tab==='wam')render();waBar();waRescan()}
 function waResponde(t){const L=waLeidos(),d=L.length&&waDest(L[L.length-1]);if(!d||!d.tel)return; // una mirada para responder y 4 segundos para echarse atrás
  waCd={t,d,n:4};waPinta();waRescan();clearInterval(waCdT);waCdT=setInterval(()=>{if($('alarm').classList.contains('on')){clearInterval(waCdT);waCd=null;waPinta();return}
+  if(S.scan&&BL.ea)return; // tiene los ojos cerrados: puede estar cancelando, así que la cuenta espera
   if(--waCd.n>0)return waCdTxt();const x=waCd;waCierra();waEnviar(x.d.n,x.d.tel,x.t)},1000)}
 function waAct(a,v){
  if(['waresp','waesc','wapick','waes','wasig','wacerrar','waoir','wabaja'].includes(a)&&Date.now()<waLock)return;

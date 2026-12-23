@@ -29,6 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      # La letra de estos equipos (DejaVu) es más ancha que la de la tablet (Segoe UI): se pone una de ancho parecido
+      - run: |
+          sudo apt-get install -y -q fonts-open-sans
+          mkdir -p ~/.config/fontconfig
+          printf '%s' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig><match><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Open Sans</string></edit></match><match><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Open Sans</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          fc-match system-ui
       - run: node pruebas/antonio/probar.mjs --partes=${{ matrix.parte }} --salida=informe
       - if: always()
         run: cat informe/informe.md >> "$GITHUB_STEP_SUMMARY"
