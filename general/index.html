@@ -1303,6 +1303,7 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
 function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
+ const hueco=now-(BL.lec||now);BL.lec=now;if(BL.ea&&hueco>300)BL.ea+=hueco-300; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
  if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;BL.visto=now;return true} // visto: última lectura con los ojos cerrados
  if(!BL.ea)return false;
  BL.dip=BL.dip||now;if(++BL.dipN<2||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
