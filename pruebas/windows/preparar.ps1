@@ -14,5 +14,5 @@ Set-ItemProperty $b -Name 'URL Protocol' -Value ''
 Set-ItemProperty "$b\shell\open\command" -Name '(default)' -Value "`"$d\WhatsApp.exe`" `"%1`""
 $n = 'HKCU:\Software\Classes\AppUserModelId\WhatsAppFalso'
 New-Item $n -Force | Out-Null; Set-ItemProperty $n -Name DisplayName -Value 'WhatsApp'
-New-Item 'HKLM:\Software\Policies\Microsoft\Edge' -Force | Out-Null; Set-ItemProperty 'HKLM:\Software\Policies\Microsoft\Edge' HideFirstRunExperience 1 -Type DWord
+New-Item 'HKLM:\Software\Policies\Microsoft\Edge' -Force | Out-Null; Set-ItemProperty 'HKLM:\Software\Policies\Microsoft\Edge' HideFirstRunExperience 1 -Type DWord; Set-ItemProperty 'HKLM:\Software\Policies\Microsoft\Edge' TranslateEnabled 0 -Type DWord
 "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption)  PowerShell $($PSVersionTable.PSVersion)"
