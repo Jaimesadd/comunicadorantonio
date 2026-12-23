@@ -5,7 +5,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));let bien=0,mal=0;
 const ck=(n,c,x)=>{c?bien++:mal++;console.log((c?'ok    ':'FALLO ')+n+(c?'':' -> '+JSON.stringify(x)))};
 const ps=s=>{const r=spawnSync('powershell',['-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',Buffer.from("$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;"+s,'utf16le').toString('base64')],{encoding:'utf8',timeout:40000});return ((r.stdout||'')+(r.stderr?' ERR '+r.stderr.slice(0,400):'')).trim()};
 const pantalla=n=>ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;[Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size);$i.Save('${path.join(SH,n+'.jpg')}',[Drawing.Imaging.ImageFormat]::Jpeg);$k=[Math]::Min(1,900/$b.Width);$j=New-Object Drawing.Bitmap $i,([int]($b.Width*$k)),([int]($b.Height*$k));$ms=New-Object IO.MemoryStream;$j.Save($ms,[Drawing.Imaging.ImageFormat]::Jpeg);[IO.File]::WriteAllText('${path.join(SH,n+'.b64')}',[Convert]::ToBase64String($ms.ToArray()))`);
-const U=`Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);}';`;
+const U=`Add-Type 'using System;using System.Text;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr h,int c);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,uint d,UIntPtr e);}';`;
 const delante=()=>ps(U+`$s=New-Object Text.StringBuilder 300;[void][U]::GetWindowText([U]::GetForegroundWindow(),$s,300);$s.ToString()`);
 const pedir=(ruta)=>new Promise(r=>{http.get('http://localhost:47813'+ruta,{headers:{Origin:'https://jaimesadd.github.io'}},s=>{let b='';s.setEncoding('utf8');s.on('data',d=>b+=d);s.on('end',()=>{try{r(JSON.parse(b))}catch(e){r(null)}})}).on('error',()=>r(null))});
 const enviados=()=>{try{return fs.readFileSync(D+'enviados.txt','utf8').trim().split('\n').filter(Boolean)}catch(e){return []}};
@@ -21,6 +21,9 @@ const boton=()=>{const t=ps(U+`Add-Type 'using System;using System.Runtime.Inter
 const pulsa=(b,veces=1)=>ps(U+`[void][U]::SetCursorPos(${b.x},${b.y});Start-Sleep -m 300;1..${veces}|%{[U]::mouse_event(2,0,0,0,[UIntPtr]::Zero);[U]::mouse_event(4,0,0,0,[UIntPtr]::Zero);Start-Sleep -m 350}`);
 const para=(...m)=>m.forEach(x=>ps(`Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*Modo ${x}*'}|%{Stop-Process -Id $_.ProcessId -Force}`));
 const cuantos=m=>+ps(`@(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*-File*Modo ${m}*'}).Count`);
+const minimiza=()=>ps(U+'[void][U]::ShowWindow([U]::GetForegroundWindow(),6)');
+// abre el Bloc de notas y lo deja delante (minimizar lo anterior le da el sitio)
+const bloc=async()=>{ps('Start-Process notepad;Start-Sleep 2');if(/Comunicador/.test(delante()))minimiza();ps("(New-Object -ComObject WScript.Shell).AppActivate('Notepad')");await wait(500)};
 const espera=async(f,s=12)=>{for(let i=0;i<s*2;i++){const x=await f();if(x)return x;await wait(500)}return null};
 try{
  // 1. instalar como lo haria JAIME: doble clic
@@ -68,7 +71,7 @@ try{
  // 8. que Antonio no se quede nunca sin el boton
  ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await pg.bringToFront();await wait(4000);
  const cur=async(n,s)=>{const t0=Date.now(),b=await espera(boton,s);ck(n,!!b,reg().slice(-300));console.log('       a los',Math.round((Date.now()-t0)/1000),'s');return b};
- ps("Start-Process notepad;Start-Sleep 2");await cur('sale el boton',12);ck('un guardian y un ayudante',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
+ await bloc();await cur('sale el boton',12);ck('un guardian y un ayudante',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  para('Servidor');await cur('si se cierra el ayudante, revive y vuelve el boton',60);
  para('Guardian');await wait(12000);ck('si se cierra el guardian, revive',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  // otra ventana «siempre encima» lo tapa
@@ -84,12 +87,12 @@ try{
  // 7. boton Volver encima de cualquier programa
  ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
  await pg.bringToFront();await wait(4000);ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
- const fuera=()=>ps("Start-Process notepad;Start-Sleep 2");const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
- fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
+ const fuera=bloc;const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
+ await fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&!/Comunicador/.test(delante()),[b,delante()]);console.log('boton',JSON.stringify(b));
  ck('grande y arriba a la derecha',b&&b.an>=b.W*.2&&b.al>=b.H*.14&&b.x>b.W*.8&&b.y<b.H*.3,b);pantalla('06-boton-volver');
  const antes=await txt('main');await wait(1000);if(b)pulsa(b,3);ck('triple pulsacion: vuelve',/Comunicador/.test(delante()),delante());await wait(2500);ck('y el boton se quita',!boton(),boton());ck('y no se ha pulsado nada del comunicador',antes===await txt('main')&&!await pg.$('#alarm.on'),(await txt('main')).slice(0,80));cierra();
  // comunicador minimizado
- ps("(New-Object -ComObject Shell.Application).MinimizeAll()");b=await espera(boton);ck('sale en el escritorio',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(1500);ck('vuelve estando minimizado',/Comunicador/.test(delante()),delante());await wait(1500);
+ minimiza();b=await espera(boton);ck('sale en el escritorio',!!b,delante());await wait(1000);if(b)pulsa(b);await wait(1500);ck('vuelve estando minimizado',/Comunicador/.test(delante()),delante());await wait(1500);
  // YouTube en otra pestana del mismo navegador, a pantalla completa y sonando
  for(const lleno of [false,true]){const n=lleno?'YouTube a pantalla completa':'YouTube';
   await clic('.bar .home');await clic('main [data-v=ocio]');await clic('main [data-v=vid]').catch(()=>{});const [yt]=await Promise.all([cx.waitForEvent('page',{timeout:15000}),clic('[data-act=ytopen]')]);await wait(3000);
@@ -101,7 +104,7 @@ try{
  // ajuste
  await pg.bringToFront();await clic('.bar .home');await clic('main [data-v=mas]');await clic('main [data-v=cfg]');await clic('details.more summary');
  const ajusta=async v=>{await clic('[data-k=volver][data-v='+v+']');await wait(3500)};
- await ajusta('bi');fuera();b=await espera(boton);ck('cambia de esquina',b&&b.x<b.W*.2&&b.y>b.H*.8,b);await pg.bringToFront();cierra();await wait(1500);
+ await ajusta('bi');await fuera();b=await espera(boton);ck('cambia de esquina',b&&b.x<b.W*.2&&b.y>b.H*.8,b);await pg.bringToFront();cierra();await wait(1500);
  await ajusta('ad');ck('el ajuste se guarda',await pg.evaluate(()=>JSON.parse(localStorage.getItem('antonio.comunicador.v1')).volver)==='ad','');pantalla('08-ajuste');
  // comunicador cerrado: lo abre con el mismo navegador (sin sus datos de prueba, porque es otro perfil)
  ck('sin errores JS (volver)',!errs.length,errs);await cx.close();await wait(2000);b=await espera(boton);ck('sale con el comunicador cerrado',!!b,delante());await wait(1000);if(b)pulsa(b,2);

@@ -203,6 +203,7 @@ namespace Ayu {
     keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); SetForegroundWindow(h); } // F24, no hace nada
    System.Threading.Thread.Sleep(120);
    return GetForegroundWindow() == h; }
+  public static void PararMusica() { keybd_event(0xB2, 0, 1, UIntPtr.Zero); keybd_event(0xB2, 0, 3, UIntPtr.Zero); } // tecla Detener: nunca pone en marcha nada
   public static void Minimizar(IntPtr h) { ShowWindow(h, 6); }
   public static double Inactivo() { var i = new LII(); i.cb = 8; GetLastInputInfo(ref i); return unchecked((uint)Environment.TickCount - i.t) / 1000.0; }
  }
@@ -493,13 +494,15 @@ function Abrir-Comunicador {
 }
 function Pausar-Videos {
     # para que un video que se queda detras no tape su voz
+    $n = 0
     try {
         [void][Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
         $g = Esperar-WinRT ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]) 2000
         foreach ($x in $g.GetSessions()) {
-            if ("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') { [void](Esperar-WinRT ($x.TryPauseAsync()) ([bool]) 1500); Registrar 'Volver: video en pausa' }
+            if ("$($x.GetPlaybackInfo().PlaybackStatus)" -eq 'Playing') { [void](Esperar-WinRT ($x.TryPauseAsync()) ([bool]) 1500); $n++; Registrar 'Volver: video en pausa' }
         }
     } catch { Registrar ('Pausar: ' + $_.Exception.Message) }
+    if (-not $n) { [Ayu.Ven]::PararMusica() }
 }
 function Destapar-Comunicador {
     # una ventana «siempre encima» puede seguir tapandolo aunque ya este activo
@@ -544,7 +547,14 @@ function Volver-Ahora {
 function Vigilar-Boton {
     $ya = Get-Date
     if ($script:QuitarEn) { if ($ya -ge $script:QuitarEn) { Quitar-Boton }; return }
-    if ($script:EsperaAbrir -gt $ya) { $script:PedirVolver = $false }
+    if ($script:EsperaAbrir -gt $ya) {
+        $script:PedirVolver = $false
+        # el navegador puede abrirse detras de lo que hay delante
+        if (($ya - $script:UltEncima).TotalMilliseconds -ge 500) {
+            $script:UltEncima = $ya; $com = Buscar-Ventana $RX_COM
+            if ($com -ne [IntPtr]::Zero -and [Ayu.Ven]::Activar($com)) { Destapar-Comunicador }
+        }
+    }
     elseif ($script:EsperaAbrir -ne [DateTime]::MinValue) { $script:EsperaAbrir = [DateTime]::MinValue; Texto-Boton ([char]0x2190 + ' Volver') }
     if ($script:PedirVolver) { Volver-Ahora; return }
     if ($script:Chat) {
