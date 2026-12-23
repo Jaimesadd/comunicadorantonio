@@ -18,4 +18,13 @@ La esquina se elige en Ajustes › Más ajustes › Ayudante de WhatsApp › Sit
 
 Son dos procesos que se vigilan: si uno se cierra o se cuelga, el otro lo arranca. No puede salir encima de la pantalla de bloqueo ni de los permisos de administrador de Windows.
 
+## Llamadas
+
+En el comunicador: Personas › la persona › «Llamar» › «Videollamada» o «Solo voz». El ayudante abre su chat, comprueba con una marca que es el de ese número (nunca llama a ciegas), pulsa llamar y vuelve al comunicador, donde queda arriba una franja con «Espera, escribo», «Ver» y «Colgar». Las que entran salen en grande con «Contestar» y «No contestar».
+
+- «Volver» mientras se abre WhatsApp cancela la llamada. Con la llamada ya empezada, vuelve sin colgar.
+- Si WhatsApp no obedece a «Colgar», el ayudante cierra WhatsApp para cortar la llamada y lo vuelve a abrir.
+- En WhatsApp, el micrófono y la cámara tienen que tener permiso: haz una llamada de prueba a mano la primera vez.
+- Los botones se buscan por su nombre, en español o inglés. Si WhatsApp los cambia, en `registro.txt` se apuntan los que hay.
+
 Para quitarlo: borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador` y reinicia.
