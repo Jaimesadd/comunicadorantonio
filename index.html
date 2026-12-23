@@ -560,7 +560,7 @@ const lin=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 function panEstado(){const l={per:PEOPLE.slice(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
  Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});l.fotos=(S.panFotos||[]).slice();
  const cfg={};Object.keys(PANEL.CFG).forEach(k=>{cfg[k]=S[k]??0.8}); // solo ocioVol puede faltar
- return PANEL.limpio({l,tel:S.tel,cfg})}
+ return PANEL.limpio({l,tel:S.tel,cfg,ord:S.ord||{}})}
 function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
  const dif=k=>JSON.stringify(a.l[k]||[])!==JSON.stringify(n.l[k]||[]);
  if(dif('per')&&n.l.per.length){S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
@@ -568,6 +568,7 @@ function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
  ['radios','musica','videos','waResp'].forEach(k=>{if(dif(k))S[k]=n.l[k].join('\n')});
  Object.keys(BASE).forEach(c=>{if(dif('c:'+c))S.custom[c]=n.l['c:'+c];if(dif('h:'+c))S.hidden[c]=n.l['h:'+c]});
  if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel;
+ if(JSON.stringify(a.ord||{})!==JSON.stringify(n.ord||{}))S.ord=n.ord;
  if(dif('fotos'))S.panFotos=n.l.fotos;
  const cs=Object.keys(n.cfg||{}).filter(k=>n.cfg[k]!==a.cfg[k]);cs.forEach(k=>{S[k]=n.cfg[k]});
  if(cs.length){if(RADIO&&cs.includes('ocioVol'))RADIO.volume=S.ocioVol;applyCfg();if(tab!=='kb')render();last=Date.now();down=null;waRescan()}} // si cambia el tamaño, un momento sin pulsaciones
@@ -595,7 +596,7 @@ async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!naviga
  try{
   if(S.panRev==null){ // primera vez, o se borraron los datos de este aparato: recuperar la última copia
    if(panVacio()){const L=await PANEL.aparatos(c);const o=L.find(x=>x.id===c.id)||L.sort((x,y)=>(y.n===c.n)-(x.n===c.n)||y.t-x.t)[0];
-    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel,cfg:{...a.cfg,...o.st.cfg}});S.panRev=o.rev||0;save();panPinta()}}
+    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel,cfg:{...a.cfg,...o.st.cfg},ord:o.st.ord});S.panRev=o.rev||0;save();panPinta()}}
    if(S.panRev==null){S.panRev=0;save()}}
   const aj=await PANEL.leer(c,'ajustes.json');const P=PANEL.pendientes(aj&&aj.d,S.panRev);
   if(P.length){const todas=P.flatMap(x=>x.ops),listo=todas.some(o=>Array.isArray(o)&&o[0]==='cfg')?panLibre():panQuieto();
@@ -606,8 +607,8 @@ async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!naviga
    panPon(a,n);if(todas.some(o=>Array.isArray(o)&&o[0]==='recarga'))S.panRec=1;S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
   try{await panFotos(c)}catch(e){if(e&&e.estado!=null)throw e} // sin sitio para fotos: lo demás sigue
   await panRecarga();
-  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze]);
-  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,rev:S.panRev,st,cats:panCats()};
+  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze,BAT&&[Math.ceil(BAT.level*10),BAT.charging],!!(S.tgKey&&S.tgChat)]);
+  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,bat:batEst(),rev:S.panRev,st,cats:panCats()};
    if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
    try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
    panUlt=h;panT=Date.now()}
@@ -629,6 +630,19 @@ function panCfg(){const c=panLee();
 function panHash(){if(!/panel=/.test(location.hash))return;const h=location.hash;history.replaceState(null,'',location.pathname+location.search);panEnlace(h)} // que la llave no se quede en la barra
 function panArranca(){addEventListener('hashchange',panHash);addEventListener('online',()=>setTimeout(panTick,2000));addEventListener('storage',e=>{if(e.key===PK){panSha=null;panUlt='';panTick()}});
  panHash();panTO=setTimeout(panTick,4000);setInterval(()=>{if(!panOcup&&(/esper/i.test(panSt)&&(panCfgE?panLibre():panQuieto())||S.panRec&&panAv==='uso'&&panLibre()))panTick()},5000)}
+
+/* ---------- batería: sin batería se queda sin voz ---------- */
+// un aviso al 20 % y otro al 10 %; se guarda aparte para no repetirlo al recargar ni con dos ventanas abiertas
+const BK='antonio.bat';let BAT=null,batOcup=false;
+async function batMira(){if(!BAT||batOcup)return;const n=Math.round(BAT.level*100);let d=null;try{d=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}const av=(d&&d.n)||101;
+ if(BAT.charging||n>25){if(d)localStorage.removeItem(BK);return}
+ const lim=n<=10?10:n<=20?20:0;if(!lim||av<=lim||!S.tgKey||!S.tgChat)return;
+ batOcup=true;localStorage.setItem(BK,JSON.stringify({n:lim}));
+ const ok=await Promise.race([new Promise(r=>setTimeout(r,30000,false)),tgSend(`🔋 A la tablet le queda un ${n} % de batería y no está cargando. Si se apaga, no podrá hablar ni pedir ayuda.`)]);
+ if(!ok)d?localStorage.setItem(BK,JSON.stringify(d)):localStorage.removeItem(BK); // sin internet: se vuelve a intentar al minuto
+ batOcup=false}
+function batArranca(){if(!navigator.getBattery)return;navigator.getBattery().then(b=>{BAT=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,batMira));batMira();setInterval(batMira,60000)}).catch(()=>{})}
+const batEst=()=>BAT?{n:Math.round(BAT.level*100),c:!!BAT.charging,tg:!!(S.tgKey&&S.tgChat)}:null;
 
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
@@ -737,7 +751,8 @@ function ocioCfg(){return `<div class="row"><div style="width:100%"><b>Ocio: rad
  <div class="seg" style="margin-top:8px"><label class="file">Añadir fotos<input type="file" id="fotosin" accept="image/*" multiple></label><button data-act="fotosdel">Borrar todas las fotos</button></div></div></div>`}
 
 /* ---------- pantallas ---------- */
-function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[];return [...(id==='per'?basePer():BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own]}
+function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[],L=[...(id==='per'?basePer():BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own],O=S.ord&&S.ord[id];if(!O||!O.length)return L;
+ const p=new Map(O.map((t,i)=>[t,i])),q=(o,i)=>id==='per'&&!o.own&&PEOPLE.includes(o.t)?i-1e6:p.has(o.t)?p.get(o.t):1e6+i;return L.map((o,i)=>[q(o,i),o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])} // el orden se pone desde el panel; las personas van siempre primero
 function tile(t,cls,act,extra=''){
  return `<button class="tile ${cls}" data-act="${act}" data-t="${esc(t)}" ${extra}>${vozKeys.has(norm(t))?`<span class="mic" aria-label="con su voz">${img('voz')}</span>`:''}${img(t)}<span>${esc(t)}</span>${edit&&act==='rm'?'<span class="x" aria-hidden="true">✕</span>':''}</button>`;
 }
@@ -895,7 +910,7 @@ function cfgHTML(){
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
  ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.5 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-5','Opus 5.5'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
  ${waCfg()}
- <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
+ <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo, y la tablet avisa si se queda con poca batería. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
  <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
  <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
@@ -1274,7 +1289,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();panArranca();
+applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
 }
 </script>
 </body>
