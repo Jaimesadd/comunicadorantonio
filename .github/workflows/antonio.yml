@@ -1,0 +1,39 @@
+name: Antonio lo prueba
+on:
+  push:
+    paths: ['**.html', '**.js', 'mp/**', 'pruebas/antonio/**', '.github/workflows/antonio.yml']
+    branches-ignore: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  partes:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.l.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - id: l
+        run: echo "lista=$(node pruebas/antonio/probar.mjs --lista)" >> "$GITHUB_OUTPUT"
+  prueba:
+    needs: partes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.partes.outputs.lista) }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: node pruebas/antonio/probar.mjs --partes=${{ matrix.parte }} --salida=informe
+      - if: always()
+        run: cat informe/informe.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: antonio-${{ matrix.parte }}
+          path: informe
