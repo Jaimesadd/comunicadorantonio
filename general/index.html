@@ -418,7 +418,7 @@ function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('
 const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
 function faltaTel(q){const c=$('call'); // sin teléfonos no se puede enviar: se dice, en vez de esconder el botón. Con barrido es solo un aviso breve, que no se puede elegir
- c.innerHTML=S.scan?`<div class="falta">📱 ${esc(q)}<small>Se ponen en Más opciones → Ajustes → Teléfonos</small></div>`:`<button data-act="tab" data-v="cfg">📱 ${esc(q)}<small>Toca aquí para ponerlos en Ajustes</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.innerHTML=S.scan?`<div class="falta">📱 ${esc(q)}<small>Se ponen en Más opciones → Ajustes → Más ajustes → Teléfonos</small></div>`:`<button data-act="tels">📱 ${esc(q)}<small>Toca aquí para ponerlos en Ajustes</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,S.scan?6000:15000)}
 function sendCard(t){const c=$('call');if(!t)return hideCall();if(!sendable().length)return faltaTel('Para enviarlo por WhatsApp faltan los teléfonos');
  c.innerHTML=`<button class="tg" data-act="sendpick" data-t="${esc(t)}">📤 Enviar a…<small>«${esc(t)}»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
@@ -439,7 +439,7 @@ function offerCall(t){
  const p=personOf(t);if(!p)return sendCard(t);
  const num=(S.tel[p]||'').replace(/[^\d+]/g,'');const c=$('call');
  if(!num&&S.scan)return faltaTel('Falta el teléfono de '+p);
- if(!num)c.innerHTML=`<button data-act="tab" data-v="cfg">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ if(!num)c.innerHTML=`<button data-act="tels">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  else{const wa=num.replace(/^\+/,'').replace(/^00/,''),wn=wa.length===9?'34'+wa:wa; // móviles españoles sin prefijo
   const txt=lastTxt&&!personOf(lastTxt)?lastTxt:'';
   if(S.waHelper){c.innerHTML=(txt?`<button class="wa" data-act="wasend" data-v="${esc(p)}">Enviar WhatsApp a ${esc(p)}<small>«${esc(txt)}»</small></button>`:'')+
@@ -946,6 +946,7 @@ function act(b){
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a.startsWith('ll'))llAct(a,v);
  else if(a.startsWith('wa')&&!['wasend','wachat'].includes(a))waAct(a,v);
+ else if(a==='tels'){hideCall();tab='cfg';render();const d=document.querySelector('details.more'),i=document.querySelector('[data-tel]');if(d)d.open=true;if(i)i.closest('.row').scrollIntoView({block:'start'})} // directo a los teléfonos
  else if(a==='tab'){hideCall();if(v!=='kb'&&waTo){waTo=null;waBar()}if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
  tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
