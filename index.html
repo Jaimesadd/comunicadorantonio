@@ -1232,10 +1232,14 @@ function scanStep(){if(TOUR)return;
  if(SC.hold)return;
  if(!SC.rows.length)scanBuild();
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
+ SC.ant={rows:SC.rows,ri:SC.ri,ii:SC.ii,mode:SC.mode,loops:SC.loops,t:performance.now()};
  if(SC.mode==='row'){SC.ri=(SC.ri+1)%SC.rows.length}
  else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=2){SC.mode='row';SC.loops=0}}}
  scanPaint();
 }
+/* La cámara tarda un poco en ver que ha cerrado los ojos, más si la tablet va lenta. Si la casilla ha avanzado en ese rato, quería la de antes. */
+function scanAtras(abiertos){const a=SC.ant;SC.ant=null;if(TOUR||!a||a.rows!==SC.rows||SC.paused||a.t<abiertos-250)return;
+ SC.ri=a.ri;SC.ii=a.ii;SC.mode=a.mode;SC.loops=a.loops;scanPaint()}
 /* Si algo aparece o cambia solo (un mensaje, una llamada, un aviso), quien ya estaba cerrando los ojos quería otra cosa.
    Solo se elige si lo marcado es lo mismo que al empezar el gesto y lleva un momento a la vista; si no, no se elige nada. */
 const SC_VISTO=1200;SC.nuevo=0;SC.ctx='';
@@ -1415,7 +1419,7 @@ const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin c
 function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
  const hueco=now-(BL.lec||now);BL.lec=now;if(BL.ea&&hueco>300)BL.ea+=hueco-300; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
  if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;BL.visto=now;return true} // visto: última lectura con los ojos cerrados
- if(!BL.ea)return false;
+ if(!BL.ea){BL.abto=now;return false} // abto: última lectura con los ojos abiertos
  BL.dip=BL.dip||now;if(++BL.dipN<2||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
 function eyeRearma(rel,th,now){ // tras elegir o volver, tiene que abrir los ojos de verdad: una lectura mala no vale (si venía de tenerlos cerrados, eyeSigue ya lo ha esperado)
  if(BL.armed)return;if(rel>=th*0.7){BL.abre=0;return}
@@ -1437,7 +1441,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(eyeSigue(rel,th,now)){
   if(BL.dip)return; // quizá los ha abierto: ni cuenta ni elige hasta saberlo; la casilla se queda quieta
-  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false;BL.t0=Date.now();BL.sig=scanSig()}const held=now-BL.ea;
+  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false;BL.t0=Date.now();if(BL.abto)scanAtras(BL.abto);BL.sig=scanSig()}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
   if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}
