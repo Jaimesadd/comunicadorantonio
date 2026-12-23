@@ -586,7 +586,7 @@ function Vigilar-Boton {
     # si Windows no tiene ninguna ventana activa ($del a cero), tambien hace falta el boton
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
-        if ($cambia) { Apuntar-Comunicador $del }
+        if ($cambia -or -not $script:Conocido.exe) { Apuntar-Comunicador $del }
         # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
         if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; [void](Buscar-Tapa); if ([Ayu.Ven]::IsIconic($del)) { $script:Tapado = $true } }
         if (-not $script:Tapado) {
