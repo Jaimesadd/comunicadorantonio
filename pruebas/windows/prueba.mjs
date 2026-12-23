@@ -62,7 +62,8 @@ try{
  }else{
   const n=await nav([[0,14],[1,4.5]]);
   fs.writeFileSync(D+'yt.html',YT);await n.otra('file:///C:/falso/yt.html');const pv=veces('video en pausa');await wait(1500);console.log('en YouTube',JSON.stringify(await n.ev(st)),delante());pantalla('14-youtube-ojos');await vuelve(n,'YouTube');ck('YouTube: queda en pausa',veces('video en pausa')>pv,reg().slice(-300));
-  ps("Start-Process 'whatsapp://send?phone=34600111222'");await espera(()=>/WhatsApp/.test(delante()),20);console.log('en WhatsApp',delante(),JSON.stringify(await n.ev(st)));await vuelve(n,'WhatsApp');
+  // por «Ver chat», como lo abre Antonio
+  await n.ev(()=>fetch('http://localhost:47813/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'prueba-chat',phone:'34600111222',text:''})}).then(r=>r.status));ck('ver chat: WhatsApp delante',!!await espera(()=>/WhatsApp/.test(delante()),20),delante());console.log('en WhatsApp',delante(),JSON.stringify(await n.ev(st)));await vuelve(n,'WhatsApp');
   ck('sin errores JS (ojos)',!n.errores.length,n.errores);
   // la camara deja de funcionar estando fuera
   await n.ev(()=>{document.querySelector('#blinkcam').srcObject.getVideoTracks()[0].stop()});await bloc();let t0=Date.now();await wait(30000);ck('sin camara: no vuelve enseguida',!seVe(),[delante(),centro()]);
