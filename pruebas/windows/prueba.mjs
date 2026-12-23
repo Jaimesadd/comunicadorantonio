@@ -27,6 +27,8 @@ const centro=()=>ps(`Add-Type 'using System;using System.Runtime.InteropServices
 const minimiza=()=>ps(U+'Get-Process msedge|?{$_.MainWindowHandle -ne 0}|%{[void][U]::ShowWindow($_.MainWindowHandle,6)};[void][U]::ShowWindow([U]::GetForegroundWindow(),6)');
 // abre el Bloc de notas y lo deja delante (minimizar lo anterior le da el sitio)
 const bloc=async()=>{ps('Start-Process notepad;Start-Sleep 2');if(/Comunicador/.test(delante()))minimiza();ps("(New-Object -ComObject WScript.Shell).AppActivate('Notepad')");await wait(500)};
+// la instalacion deja abierta la Configuracion de Windows: se quita, y si algo sigue delante se vuelve con el propio boton
+const alFrente=async pg=>{ps('Get-Process SystemSettings -ErrorAction SilentlyContinue|Stop-Process -Force');await pg.bringToFront();await wait(4000);if(!/Comunicador/.test(delante())){const b=await espera(boton);await wait(1000);if(b)pulsa(b);await wait(3000)}};
 const espera=async(f,s=12)=>{for(let i=0;i<s*2;i++){const x=await f();if(x)return x;await wait(500)}return null};
 try{
  // 1. instalar como lo haria JAIME: doble clic
@@ -72,7 +74,7 @@ try{
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
  }else if(process.env.PARTE==='4'){
  // 8. que Antonio no se quede nunca sin el boton
- ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await pg.bringToFront();await wait(4000);
+ ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await alFrente(pg);
  const cur=async(n,s)=>{const t0=Date.now(),b=await espera(boton,s);ck(n,!!b,b||[delante(),centro(),reg().slice(-300)]);if(!b)pantalla('90-'+Date.now()%1e6);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');return b};
  await bloc();await cur('sale el boton',12);ck('un guardian y un ayudante',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  para('Servidor');await cur('si se cierra el ayudante, revive y vuelve el boton',60);
@@ -93,8 +95,8 @@ try{
  spawn('cmd',['/c','start','','/min',path.join(R,'ayudante','instalar-ayudante-whatsapp.cmd')],{detached:true,stdio:'ignore'}).unref();await wait(25000);ck('instalar encima no duplica',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  }else{
  // 7. boton Volver encima de cualquier programa
- ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
- await pg.bringToFront();await wait(4000);ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
+ ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await alFrente(pg);
+ ck('con el comunicador delante no hay boton',!boton(),[boton(),delante()]);
  const fuera=bloc;const cierra=()=>ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");
  await fuera();let b=await espera(boton);ck('sale encima de otro programa',!!b&&centro()==='notepad',[b,centro()]);console.log('boton',JSON.stringify(b));
  ck('grande y arriba a la derecha',b&&b.an>=b.W*.2&&b.al>=b.H*.14&&b.x>b.W*.8&&b.y<b.H*.3,b);pantalla('06-boton-volver');
