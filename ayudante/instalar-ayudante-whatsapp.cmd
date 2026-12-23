@@ -169,7 +169,7 @@ namespace Ayu {
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
-  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool on);
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
@@ -204,6 +204,7 @@ namespace Ayu {
    System.Threading.Thread.Sleep(120);
    return GetForegroundWindow() == h; }
   public static void PararMusica() { keybd_event(0xB2, 0, 1, UIntPtr.Zero); keybd_event(0xB2, 0, 3, UIntPtr.Zero); } // tecla Detener: nunca pone en marcha nada
+  public static void Maximizar(IntPtr h) { ShowWindow(h, 3); }
   public static void Minimizar(IntPtr h) { ShowWindow(h, 6); }
   public static double Inactivo() { var i = new LII(); i.cb = 8; GetLastInputInfo(ref i); return unchecked((uint)Environment.TickCount - i.t) / 1000.0; }
  }
@@ -505,24 +506,32 @@ function Pausar-Videos {
     if (-not $n) { [Ayu.Ven]::PararMusica() }
 }
 function Buscar-Tapa {
-    # la ventana que tapa la mayor parte de la pantalla sin ser el comunicador, o cero
+    # la ventana que ocupa la mayor parte de la pantalla sin ser el comunicador, o cero.
+    # Deja en $script:Tapado si el comunicador no se ve bien.
     $z = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $tapan = @()
     foreach ($q in @(0.5, 0.5), @(0.25, 0.4), @(0.75, 0.4), @(0.25, 0.75), @(0.75, 0.75)) {
         $x = [Ayu.Ven]::EnPunto($z.X + $z.Width * $q[0], $z.Y + $z.Height * $q[1])
         if ($x -eq [IntPtr]::Zero -or (Es-Comunicador $x) -or ($script:Boton -and $x -eq $script:Boton.Handle)) { continue }
         $tapan += $x
     }
+    $script:Tapado = $false
     if ($tapan.Count -lt 3) { return [IntPtr]::Zero }
     $x = ($tapan | Group-Object | Sort-Object Count -Descending | Select-Object -First 1).Group[0]
     $n = ''; try { $n = (Get-Process -Id ([Ayu.Ven]::Proceso($x)) -ErrorAction Stop).ProcessName } catch { }
-    if ($n -eq 'explorer' -or $n -match $RX_OJOS) { return [IntPtr]::Zero }
+    if ($n -match $RX_OJOS) { return [IntPtr]::Zero }
+    $script:Tapado = $true
+    if ($n -eq 'explorer') { return [IntPtr]::Zero }   # el escritorio no se minimiza
     return $x
 }
-function Destapar-Comunicador {
+function Destapar-Comunicador($com) {
     # una ventana «siempre encima» puede seguir tapandolo aunque ya este activo
     for ($i = 0; $i -lt 4; $i++) {
         $x = Buscar-Tapa
-        if ($x -eq [IntPtr]::Zero) { return }
+        if ($x -eq [IntPtr]::Zero) {
+            # nada lo tapa, pero su ventana es pequena: se agranda
+            if ($script:Tapado -and $com) { [Ayu.Ven]::Maximizar($com) }
+            return
+        }
         [Ayu.Ven]::Minimizar($x); Start-Sleep -Milliseconds 300
     }
 }
@@ -541,7 +550,7 @@ function Volver-Ahora {
     }
     elseif (Volver-Pestana) { $como = 'pestana'; if ($deWA) { [Ayu.Ven]::Minimizar($wa); [void][Ayu.Ven]::Activar((Buscar-Ventana $RX_COM)) } }
     if ($como) {
-        Destapar-Comunicador
+        $com = Buscar-Ventana $RX_COM; if ($com -ne [IntPtr]::Zero) { Destapar-Comunicador $com }
         $script:Chat = $null; $script:Tapado = $false
         # el boton se queda un momento tapando su sitio: una segunda pulsacion no toca nada del comunicador
         $script:QuitarEn = (Get-Date).AddMilliseconds(1500)
@@ -563,7 +572,7 @@ function Vigilar-Boton {
         # el navegador puede abrirse detras de lo que hay delante
         if (($ya - $script:UltEncima).TotalMilliseconds -ge 500) {
             $script:UltEncima = $ya; $com = Buscar-Ventana $RX_COM
-            if ($com -ne [IntPtr]::Zero -and [Ayu.Ven]::Activar($com)) { Destapar-Comunicador }
+            if ($com -ne [IntPtr]::Zero -and [Ayu.Ven]::Activar($com)) { Destapar-Comunicador $com }
         }
     }
     elseif ($script:EsperaAbrir -ne [DateTime]::MinValue) { $script:EsperaAbrir = [DateTime]::MinValue; Texto-Boton ([char]0x2190 + ' Volver') }
@@ -574,12 +583,12 @@ function Vigilar-Boton {
         if ($lleva -lt 3) { return }
     }
     $del = [Ayu.Ven]::GetForegroundWindow()
-    if ($del -eq [IntPtr]::Zero) { return }   # cambiando de ventana
+    # si Windows no tiene ninguna ventana activa ($del a cero), tambien hace falta el boton
     $cambia = $del -ne $script:UltDelante; $script:UltDelante = $del
     if ((Es-Comunicador $del) -or (Es-Comunicador ([Ayu.Ven]::Principal($del)))) {
         if ($cambia) { Apuntar-Comunicador $del }
         # activo no es lo mismo que visible: algo «siempre encima» puede estar tapandolo
-        if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; $script:Tapado = (Buscar-Tapa) -ne [IntPtr]::Zero }
+        if (($ya - $script:UltTapa).TotalSeconds -ge 1) { $script:UltTapa = $ya; [void](Buscar-Tapa); if ([Ayu.Ven]::IsIconic($del)) { $script:Tapado = $true } }
         if (-not $script:Tapado) {
             $script:Fuera = $null; $script:EsperaAbrir = [DateTime]::MinValue
             if ($script:Boton) { Quitar-Boton }

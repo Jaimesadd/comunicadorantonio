@@ -81,6 +81,9 @@ try{
  spawn('powershell',['-ExecutionPolicy','Bypass','-File',D+'tapa.ps1'],{detached:true,stdio:'ignore'}).unref();await wait(6000);pantalla('10-tapado');let b=await cur('encima de una ventana a pantalla completa',5);
  await wait(1000);if(b)pulsa(b);await wait(1500);ck('y vuelve desde ella',/Comunicador/.test(delante()),delante());ck('se ve el comunicador, no la otra ventana',await pg.evaluate(()=>document.visibilityState)==='visible','');pantalla('11-vuelve-de-tapa');
  ps("Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\"|?{$_.CommandLine -like '*tapa.ps1*'}|%{Stop-Process -Id $_.ProcessId -Force}");
+ // comunicador en una ventana pequena: al volver ocupa la pantalla
+ await wait(1500);ps(U+'[void][U]::ShowWindow([U]::GetForegroundWindow(),9)');await pg.evaluate(()=>0);const chica=ps(U.replace("SetCursorPos(int x,int y);","SetCursorPos(int x,int y);[DllImport(\"user32.dll\")]public static extern bool MoveWindow(IntPtr h,int x,int y,int w,int a,bool r);")+"Get-Process msedge|?{$_.MainWindowHandle -ne 0}|%{[void][U]::ShowWindow($_.MainWindowHandle,9);[U]::MoveWindow($_.MainWindowHandle,0,0,500,400,$true)}");
+ b=await cur('con el comunicador en pequeno, sale el boton',12);await wait(1000);if(b)pulsa(b);await wait(2500);const an=await pg.evaluate(()=>[innerWidth,screen.width]);ck('y se pone a pantalla completa',an[0]>an[1]*.9&&!boton(),[an,chica]);pantalla('12-agrandado');
  // el navegador se cierra de golpe
  ps("Get-Process msedge|Stop-Process -Force");await wait(1500);ps("Get-Process notepad -ErrorAction SilentlyContinue|Stop-Process -Force");b=await cur('si el navegador se cierra de golpe, sale el boton',12);await wait(1000);if(b)pulsa(b);ck('y lo abre otra vez',!!await espera(()=>/Comunicador/.test(delante()),40),delante());
  // instalar encima, como hara JAIME
