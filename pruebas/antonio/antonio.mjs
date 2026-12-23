@@ -124,7 +124,7 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
    const k=v.caja.join('|');if(k&&k!==ant){ant=k;vistas.add(k);
     if(v.caja.some(es)){
     if(vistas.size===1&&!pausas&&!v.solo){const t1=Date.now();let u=v;while(Date.now()-t1<ritmo*1.2&&u.caja.join('|')===k){await espera(90);u=await A.ve()}if(u.caja.join('|')!==k){ant=u.caja.join('|');vistas.add(ant);if(!u.caja.some(es))continue}} // ya estaba iluminada al mirar: puede quedarle poco, así que espera a la siguiente vuelta (si es la única, la elige)
-    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await (ms?A.cierra(ms):A.gesto());await espera(1400);const f=await A.ve();A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
+    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await (ms?A.cierra(ms):A.gesto());await espera(800);let f=await A.ve();for(const t=Date.now();Date.now()-t<600&&f.titulo===w.titulo&&f.encima===w.encima&&f.mensaje===w.mensaje&&f.caja.join()===w.caja.join();f=await A.ve())await espera(80);A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
    await espera(90)}
   A.apunta(`no encuentro «${que}»`);return {ok:false,s:(Date.now()-t0)/1000,vistas:[...vistas],ve:await A.ve()}};
  return A}
