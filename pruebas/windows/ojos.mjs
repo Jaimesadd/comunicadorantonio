@@ -9,7 +9,7 @@ async function cdp(url){const ws=new WebSocket(url);await new Promise((s,n)=>{ws
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=P[m.id];delete P[m.id];m.error?p.n(new Error(m.error.message)):p.s(m.result)}else(on[m.method]||[]).forEach(f=>f(m.params))};
  return{on:(k,f)=>(on[k]=on[k]||[]).push(f),pide:(method,params={})=>new Promise((s,n)=>{P[++id]={s,n};ws.send(JSON.stringify({id,method,params}))})}}
 export async function abre({exe,R,perfil,camara,web,datos,args=[],puerto=9333,app=false}){
- const p=spawn(exe,['--remote-debugging-port='+puerto,'--user-data-dir='+perfil,'--no-first-run','--no-default-browser-check','--start-maximized','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+camara,'--disable-features=LocalNetworkAccessChecks',...args,(app?'--app=':'')+'about:blank'],{stdio:'ignore',detached:true});p.unref();
+ const p=spawn(exe,['--remote-debugging-port='+puerto,'--user-data-dir='+perfil,'--no-first-run','--no-default-browser-check','--start-maximized','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-video-capture='+camara,'--disable-features=LocalNetworkAccessChecks',...args,app?'--app=https://jaimesadd.github.io/vacio':'about:blank'],{stdio:'ignore',detached:true});p.unref();
  const lista=()=>fetch(`http://127.0.0.1:${puerto}/json`).then(r=>r.json());let t=null;for(let i=0;i<60&&!t;i++){await wait(500);t=await lista().then(L=>L.find(x=>x.type==='page'&&!x.url.startsWith('edge:'))).catch(()=>null)}
  if(!t)throw new Error('el navegador no abre');
  const c=await cdp(t.webSocketDebuggerUrl),errores=[];
