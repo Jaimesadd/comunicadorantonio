@@ -72,7 +72,7 @@ try{
  }else if(process.env.PARTE==='4'){
  // 8. que Antonio no se quede nunca sin el boton
  ps("Get-Process WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");await pg.bringToFront();await wait(4000);
- const cur=async(n,s)=>{const t0=Date.now(),b=await espera(boton,s);ck(n,!!b,reg().slice(-300));console.log('       a los',Math.round((Date.now()-t0)/1000),'s');return b};
+ const cur=async(n,s)=>{const t0=Date.now(),b=await espera(boton,s);ck(n,!!b,b||[delante(),centro(),reg().slice(-300)]);if(!b)pantalla('90-'+Date.now()%1e6);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');return b};
  await bloc();await cur('sale el boton',12);ck('un guardian y un ayudante',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);
  para('Servidor');await cur('si se cierra el ayudante, revive y vuelve el boton',60);
  para('Guardian');await wait(12000);ck('si se cierra el guardian, revive',cuantos('Guardian')===1&&cuantos('Servidor')===1,[cuantos('Guardian'),cuantos('Servidor')]);

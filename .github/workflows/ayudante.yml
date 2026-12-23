@@ -24,7 +24,7 @@ jobs:
       - run: node pruebas/windows/prueba.mjs
         env:
           PARTE: ${{ matrix.parte }}
-          FOTOS: ${{ (matrix.so == 'windows-2025' || matrix.parte == '3') && '1' || '' }}
+          FOTOS: ${{ (matrix.so == 'windows-2025' || matrix.parte > '2') && '1' || '' }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:

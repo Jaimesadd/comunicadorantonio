@@ -631,6 +631,22 @@ function Abrir-WhatsApp($com) {
     if ($ok) { return @('hecho', '') } else { return @('fallo', 'no_abre') }
 }
 
+$script:AbreWA = $null
+function Vigilar-ArranqueWA {
+    # WhatsApp recien abierto al arrancar: se minimiza y queda delante lo que habia
+    if (-not $script:AbreWA) { return }
+    $a = $script:AbreWA; $h = Ventana-WA
+    if ($h -ne [IntPtr]::Zero) {
+        if (-not $a.visto) { $a.visto = Get-Date; return }
+        if (((Get-Date) - $a.visto).TotalSeconds -lt 2) { return }   # deja que termine de abrirse
+        $script:AbreWA = $null; $estaba = Esta-Delante $h
+        if ($script:Chat) { return }   # ya lo esta usando
+        [Ayu.Ven]::Minimizar($h)
+        if ($estaba -and $a.delante -ne [IntPtr]::Zero -and -not [Ayu.Ven]::IsIconic($a.delante)) { [void][Ayu.Ven]::Activar($a.delante) }
+    }
+    elseif ((Get-Date) -gt $a.fin) { $script:AbreWA = $null }
+}
+
 # ---------- mensajes que llegan: avisos de Windows ----------
 $script:Oyente = $null; $script:Vistos = @{}
 function Esperar-WinRT($op, $tipo, [int]$ms = 8000) {
@@ -684,6 +700,7 @@ function Recoger-Avisos {
 
 # ---------- trabajos ----------
 function Hacer-Trabajo($t) {
+    $script:AbreWA = $null
     $com = [Ayu.Ven]::GetForegroundWindow()
     if ($com -ne (Buscar-Ventana $RX_COM)) { $com = [IntPtr]::Zero }
     $r = @('duda', '')
@@ -710,6 +727,7 @@ function Bucle-Principal {
         if ($S.cola.TryDequeue([ref]$t)) { Hacer-Trabajo $t }
         [System.Windows.Forms.Application]::DoEvents()
         # un fallo del boton no puede parar los mensajes, ni al reves
+        try { Vigilar-ArranqueWA } catch { $script:AbreWA = $null; Registrar ('Arranque: ' + $_.Exception.Message) }
         try { Vigilar-Boton } catch { Registrar ('Boton: ' + $_.Exception.Message); try { Quitar-Boton } catch { }; Start-Sleep -Milliseconds 500 }
         if ($S.volver -ne $volver) { $volver = $S.volver; try { [IO.File]::WriteAllText((Join-Path $CARPETA 'volver.txt'), $volver) } catch { } }
         $ya = Get-Date
@@ -836,7 +854,11 @@ else {
         Leer-Conocido
         Iniciar-Servidor
         Preparar-Avisos
-        if (-not (Hay-WhatsApp)) { [void](Abrir-WhatsApp ([Ayu.Ven]::GetForegroundWindow())) }
+        if (-not (Hay-WhatsApp)) {
+            # sin esperar: el boton Volver tiene que estar listo cuanto antes
+            $script:AbreWA = @{ delante = [Ayu.Ven]::GetForegroundWindow(); fin = (Get-Date).AddSeconds(60) }
+            Abrir-Enlace 'whatsapp:'
+        }
         Bucle-Principal
     } catch { Registrar ('Error grave: ' + $_.Exception.Message) }
     finally { $S.fin = $true; try { $S.listener.Stop() } catch { }; $mutex.ReleaseMutex(); [Environment]::Exit(0) }
