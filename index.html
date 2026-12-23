@@ -118,6 +118,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 .call.on{display:flex}.call.on>*{flex:1 1 0;min-width:0}.call.on>[data-act=nocall]{flex:0 0 calc(64px*var(--z))}
 .call a.wa,.call button.wa{background:#25d366;color:#05371b}.call button.wa2{background:#128c7e;color:#fff}.call button.tg{background:#229ed9;color:#fff}.call button small{display:block;font-size:calc(14px*var(--z));font-weight:600}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .call a,.call button{min-height:calc(84px*var(--z));border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:calc(22px*var(--z));text-decoration:none;border:0}
+.call .falta{min-height:calc(84px*var(--z));border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:calc(18px*var(--z));background:var(--card);color:var(--ink);border:2px dashed var(--line)}
 .call a{background:#1e8e3e;color:#fff;box-shadow:0 6px 18px rgb(0 0 0/.25)}
 .call img{width:calc(44px*var(--z));height:calc(44px*var(--z));background:#fff;border-radius:50%;padding:3px}
 .call small{display:block;font-size:calc(15px*var(--z));font-weight:400}
@@ -423,7 +424,10 @@ async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
 function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('#confirm .cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
 const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
-function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall();
+function faltaTel(q){const c=$('call'); // sin teléfonos no se puede enviar: se dice, en vez de esconder el botón. Con barrido es solo un aviso breve, que no se puede elegir
+ c.innerHTML=S.scan?`<div class="falta">📱 ${esc(q)}<small>Se ponen en Más opciones → Ajustes → Teléfonos</small></div>`:`<button data-act="tab" data-v="cfg">📱 ${esc(q)}<small>Toca aquí para ponerlos en Ajustes</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,S.scan?6000:15000)}
+function sendCard(t){const c=$('call');if(!t)return hideCall();if(!sendable().length)return faltaTel('Para enviarlo por WhatsApp faltan los teléfonos');
  c.innerHTML=`<button class="tg" data-act="sendpick" data-t="${esc(t)}">📤 Enviar a…<small>«${esc(t)}»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan?30000:15000)}
 function sendTo(p,t){S.sendUse=S.sendUse||{};S.sendUse[p]=(S.sendUse[p]||0)+1;save();
@@ -437,7 +441,7 @@ function famCard(){const c=$('call');
 function offerCall(t){
  const p=personOf(t);if(!p)return sendCard(t);
  const num=(S.tel[p]||'').replace(/[^\d+]/g,'');const c=$('call');
- if(!num&&S.scan)return hideCall();
+ if(!num&&S.scan)return faltaTel('Falta el teléfono de '+p);
  if(!num)c.innerHTML=`<button data-act="tab" data-v="cfg">${img('tel')}Falta el teléfono de ${esc(p)}. Ponlo en Ajustes</button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  else{const wa=num.replace(/^\+/,'').replace(/^00/,''),wn=wa.length===9?'34'+wa:wa; // móviles españoles sin prefijo
   const txt=lastTxt&&!personOf(lastTxt)?lastTxt:'';
