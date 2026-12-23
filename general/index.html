@@ -1308,7 +1308,7 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
 function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
- const hueco=now-(BL.lec||now),max=Math.min(300,Math.max(150,1.5*(BL.rit||90)));BL.lec=now;BL.rit=(BL.rit||90)*0.8+Math.min(hueco,300)*0.2;if(BL.ea&&hueco>max)BL.ea+=hueco-max; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
+ const hueco=now-(BL.lec||now),max=Math.min(400,Math.max(150,2.5*(BL.rit||90)));BL.lec=now;BL.rit=(BL.rit||90)*0.8+Math.min(hueco,300)*0.2;if(BL.ea&&!BL.ready&&hueco>max)BL.ea+=hueco-max; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
  if(rel>th*(BL.ea?0.7:1)){if(BL.ea&&BL.dip&&!BL.ready)BL.ea+=now-BL.dip; // dos parpadeos seguidos no son unos ojos cerrados
   BL.dip=0;BL.dipN=0;BL.visto=now;BL.nC=BL.ea?(BL.nC||0)+1:1;return true} // visto: última lectura con los ojos cerrados
  if(!BL.ea){BL.abto=now;return false} // abto: última lectura con los ojos abiertos
