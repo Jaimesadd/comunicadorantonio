@@ -139,6 +139,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 body.scanning .scango{display:none}
 .masrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.scango{font:inherit;font-size:15px;font-weight:700;color:#fff;background:#ff7a00;border:0;border-radius:999px;padding:8px 16px}
 #blinkcam{position:fixed;right:6px;top:92px;width:72px;height:96px;object-fit:cover;border-radius:10px;border:3px solid #888;z-index:26;display:none;transform:scaleX(-1);pointer-events:none}
+body.scanning :is(#llBar,#waBar,#ocioBar){padding-right:88px} /* sitio para la cámara: no puede tapar Colgar */
 #blinkcam.on{display:block}#blinkcam.shut{border-color:#ff7a00}#blinkcam.ok{border-color:#1fbf4a;border-width:6px}
 #mudo{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:32;display:none;border:4px solid #fff;border-radius:16px;background:#b3261e;color:#fff;font:inherit;font-weight:800;font-size:calc(24px*var(--z));min-height:calc(72px*var(--z));padding:8px 24px;max-width:94vw;box-shadow:0 4px 18px #0008}#mudo.on{display:block}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none;max-width:90vw}
@@ -181,6 +182,18 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 #waBar.on{display:flex}#waBar.mal{background:#b3261e}#waBar.bien{background:#1e7b34}
 #watxt{flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#wabtns{display:flex;gap:6px;flex:none}
 #waBar button{min-height:calc(64px*var(--z));min-width:calc(64px*var(--z));font-size:calc(20px*var(--z));border:0;border-radius:12px;background:#fff;color:#111;font-weight:800;padding:0 16px}
+/* llamadas (23-dic) */
+#llBar{display:none;gap:8px;align-items:center;margin-top:8px;background:#0b5d1e;color:#fff;border-radius:14px;padding:6px 6px 6px 14px;font-weight:800;font-size:calc(20px*var(--z))}
+#llBar.on{display:flex}#llBar.mal{background:#b3261e}#llBar.fin{background:#444}#lltxt{flex:1;min-width:0;overflow-wrap:anywhere}#llbtns{display:flex;gap:12px;flex:none}
+#llBar button{min-height:calc(76px*var(--z));min-width:calc(76px*var(--z));font:inherit;font-size:calc(20px*var(--z));line-height:1.1;border:0;border-radius:12px;background:#fff;color:#111;font-weight:800;padding:0 16px}#llBar .colgar{background:#c8102e;color:#fff;border:3px solid #fff;margin-left:14px}
+@media(max-width:699px){#llBar{flex-wrap:wrap}#llbtns{width:100%}#llbtns button{flex:1}}
+#ll{position:fixed;inset:0;z-index:23;background:var(--bg);display:none;flex-direction:column;justify-content:center;gap:28px;padding:20px}
+#ll.on{display:flex}#ll p{margin:0;text-align:center;font-weight:800;font-size:clamp(30px,6vw,72px);line-height:1.15;overflow-wrap:anywhere}#ll p small{display:block;font-size:clamp(17px,2.4vw,28px);font-weight:600;color:var(--mut);margin-top:10px}
+#llops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(230px*var(--z))),1fr));gap:28px}
+#llops button{min-height:min(calc(190px*var(--z)),30vh);border:3px solid var(--line);border-radius:22px;font:inherit;font-weight:800;font-size:clamp(24px,3.4vw,42px);line-height:1.1;background:var(--card);color:var(--ink);padding:8px}
+@media(max-width:699px){#llops{gap:18px}#llops button{min-height:15vh}}
+#llops .si{background:#1e7b34;border-color:#1e7b34;color:#fff}#llops .no{background:#c8102e;border-color:#c8102e;color:#fff}#ll.espera #llops{opacity:.45}
+.call button.ll{background:#1e7b34;color:#fff}
 #wam{position:fixed;inset:0;z-index:19;background:var(--bg);display:none;flex-direction:column;gap:12px;padding:14px}
 #wam.on{display:flex}
 #wam h1{margin:0;font-size:calc(28px*var(--z));display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}#wam h1 small{font-size:calc(17px*var(--z));color:var(--mut);font-weight:400}
@@ -207,6 +220,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
     </div>
   </div>
   <div id="ocioBar"><span id="ociotxt"></span><button data-act="ociovol" data-v="-1" aria-label="Bajar volumen">🔉</button><button data-act="ociovol" data-v="1" aria-label="Subir volumen">🔊</button><button data-act="ociostop" style="background:#111;color:#fff;border:3px solid #fff">■ Apagar radio</button></div>
+  <div id="llBar"><span id="lltxt" role="status"></span><span id="llbtns"></span></div>
   <div id="waBar"><span id="watxt" role="status"></span><span id="wabtns"></span></div>
 </div>
 <nav class="bar" aria-label="Botones principales">
@@ -220,6 +234,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <div class="over" id="confirm"><div><p id="cftxt"></p><div class="cfbtns"><button class="cfy" data-act="cfyes">✓ Sí, enviar</button><button class="cfn" data-act="cfno">✕ No</button></div></div></div>
 <div class="over" id="alarm"><div><p>¡NECESITO AYUDA!</p><small id="sosinfo"></small><button data-act="stopsos">Parar</button></div></div>
 <div class="call" id="call"></div>
+<div id="ll" role="dialog" aria-label="Llamada"></div>
 <div id="wam" role="dialog" aria-label="Mensaje de WhatsApp"></div>
 <div id="fotos"><img id="fotoimg" alt="Foto de la familia"><div class="ovbtns"><button data-act="foto" data-v="-1">◀ Anterior</button><button data-act="foto" data-v="1">Siguiente ▶</button><button class="cerrar" data-act="fotoclose">✕ Cerrar</button></div></div>
 <div id="video"><div class="ovbtns" style="grid-template-columns:1fr"><button class="cerrar" data-act="videoclose">✕ Cerrar el vídeo</button></div><iframe id="vidframe" title="Vídeo" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
@@ -255,7 +270,7 @@ const BASE={
  cui:['Cámbiame de postura','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Colócame la cabeza','Estírame las piernas','Muéveme los brazos','Necesito aspirar','Tengo flemas','Ajústame la mascarilla','Me hace daño la mascarilla','Se escapa aire de la mascarilla','Revisa el respirador','Me falta el aire','Tengo calor','Tengo frío','Tápame','Destápame','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ráscame la cabeza','Ráscame la nariz','Límpiame los ojos','Mójame los labios','Sécame el sudor','Ponme crema','Sube la persiana','Baja la persiana'],
  ocio:['Pon la tele','Pon el fútbol','Pon las noticias','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Léeme algo']};
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
-const DEF={z:1,waHelper:false,waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-6',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
+const DEF={z:1,waHelper:false,volver:'ad',waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-6',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 if(S.aiModel==='claude-opus-5-5')S.aiModel='claude-opus-5-6'; // quien tenía el Opus anterior pasa al nuevo
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
@@ -403,7 +418,7 @@ async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
  try{const r=await fetch(TG+S.tgKey+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgChat,text:'Antonio: '+txt})});
   const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
   return r.ok}catch(e){return false}}
-function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('.cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
+function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('#confirm .cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
 const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
 function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall();
@@ -425,7 +440,7 @@ function offerCall(t){
  else{const wa=num.replace(/^\+/,'').replace(/^00/,''),wn=wa.length===9?'34'+wa:wa; // móviles españoles sin prefijo
   const txt=lastTxt&&!personOf(lastTxt)?lastTxt:'';
   if(S.waHelper){c.innerHTML=(txt?`<button class="wa" data-act="wasend" data-v="${esc(p)}">Enviar WhatsApp a ${esc(p)}<small>«${esc(txt)}»</small></button>`:'')+
-   `<button class="wa2" data-act="wachat" data-v="${esc(p)}">Ver chat de ${esc(p)}<small>en WhatsApp</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+   `<button class="ll" data-act="llpide" data-v="${esc(p)}">📞 Llamar a ${esc(p)}</button><button class="wa2" data-act="wachat" data-v="${esc(p)}">Ver chat de ${esc(p)}<small>en WhatsApp</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
    c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000);return}
   c.innerHTML=`<a href="tel:${num}">${img('tel')}<span>Llamar a ${esc(p)}<small>${esc(S.tel[p])}</small></span></a>`+
   `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${wn}${txt?'?text='+encodeURIComponent(txt):''}"><span>WhatsApp a ${esc(p)}<small>${txt?'«'+esc(txt)+'»':'Abrir el chat'}</small></span></a>`+
@@ -496,7 +511,7 @@ const waNombre=m=>waQuien(m.de)||m.de;
 const waClave=m=>waNombre(m);
 const waMs=()=>S.waMsgs||[];
 const waSinLeer=()=>{const v=new Set();return waMs().filter(m=>!m.l&&!v.has(waClave(m))&&v.add(waClave(m)))}; // uno por persona, el más antiguo primero
-function waLibre(){return !document.hidden&&!TOUR&&!waSt&&!waMal.length&&!waTo&&!document.querySelector('#alarm.on,#confirm.on,#fotos.on,#video.on,#big.on,#calib.on,#call.on,#wam.on')&&!['kb','send','dolq','wam',...SCAN_PAUSA].includes(tab)}
+function waLibre(){return !document.hidden&&!TOUR&&!waSt&&!waMal.length&&!waTo&&!document.querySelector('#alarm.on,#confirm.on,#fotos.on,#video.on,#big.on,#calib.on,#call.on,#wam.on,#ll.on')&&LL.estado==='nada'&&!llHace&&!['kb','send','dolq','wam',...SCAN_PAUSA].includes(tab)}
 function waRecibe(L){const ya=new Set(S.waSeen||[]),pri=!S.waSeen,ah=Date.now();let nuevos=[];
  L.forEach(m=>{if(ya.has(m.k))return;ya.add(m.k);if(pri&&ah-m.t>6e5)return;nuevos.push({k:m.k,de:String(m.de),x:String(m.texto),t:m.t})}); // la primera vez no saca mensajes viejos
  S.waSeen=[...ya].slice(-300);if(nuevos.length)S.waMsgs=[...waMs(),...nuevos].slice(-60);
@@ -504,13 +519,13 @@ function waRecibe(L){const ya=new Set(S.waSeen||[]),pri=!S.waSeen,ah=Date.now();
  beep(660,120,0.14);setTimeout(()=>beep(880,160,0.14),170);if(tab==='wam')render();
  if(waConv){if(!waCd){const y=$('wamt').scrollTop;waPinta();$('wamt').scrollTop=y;waRescan()}} // más de la misma persona, o el botón «Siguiente»
  else{const f=nuevos.find(m=>ah-m.t<6e5);if(f&&waLibre())waAbre(waClave(f))}
- if(S.waLee&&!document.querySelector('#alarm.on')&&!TOUR)nuevos.forEach(m=>waOir([m],nuevos[0]===m));
+ if(S.waLee&&LL.estado==='nada'&&!document.querySelector('#alarm.on')&&!TOUR)nuevos.forEach(m=>waOir([m],nuevos[0]===m));
  waBar()}
 async function waTick(){let ms=3000;
- if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
+ if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}&camara=${!S.scan||!S.gest||S.gest==='no'?'no':S.gest==='up'?'up':'ojos'}&mudo=${navigator.userActivation&&!navigator.userActivation.hasBeenActive?1:0}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
   if(r&&r.ok){waFallos=0;waHay=true;ms=1500;waInfo=r;waSes=r.sesion;waN=r.n;if(!S.waV2){S.waV2=1;save();if(tab==='cfg')render()}
-   if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;waRecibe(r.mensajes||[])}
-  else if(++waFallos>=3){waHay=false;ms=8000}
+   if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;llRecibe(r.llamada);waRecibe(r.mensajes||[])}
+  else if(++waFallos>=3){waHay=false;ms=8000;llRecibe(null)}
   waBar()}
  setTimeout(waTick,ms)}
 function waOir(L,corta=true){if(corta)stopAll();duck();let ant='';L.forEach(m=>{const g=waGrupo(m),q=waNombre(m),tx=m.x.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu,' ').replace(/https?:\/\/\S+/g,'un enlace').trim()||'un emoji';
@@ -563,13 +578,72 @@ function waAct(a,v){
  else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
-const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.3?'⚠ Hay uno nuevo, con llamadas y el botón «Volver»: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
 function waCfg(){const e=waEstado();
  const n=Object.entries(S.waN||{});
- return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, y enseña aquí los mensajes que llegan. Hay que instalarlo una vez en la tablet.</small><small id="waest" style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
+ return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, enseña aquí los mensajes que llegan, y llama, contesta y cuelga. Hay que instalarlo una vez en la tablet.</small><small id="waest" style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
  <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
- <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}`:''}</div>`}
+ <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}
+ <div><b>Sitio del botón «Volver»</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Si Antonio elige con la cámara, no necesita pulsarlo: vuelve ${S.gest==='up'?'mirando arriba':'cerrando los ojos'} 3 segundos. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp.</small></div>${seg('volver',[['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
+
+/* ---------- llamadas por WhatsApp (con el ayudante): llamar, contestar y colgar sin salir de aquí ---------- */
+const LL_POR={...WA_POR,sin_boton:'no encuentro el botón de llamar de WhatsApp',no_empieza:'WhatsApp no ha empezado la llamada',ya_en_llamada:'ya hay otra llamada',cancelado:'la has cancelado',viejo:'hay que poner el ayudante nuevo (Ajustes)',parado:'el ayudante está parado',no_contesta:'WhatsApp no la ha cogido',no_rechaza:'WhatsApp no la ha rechazado',no_cuelga:'WhatsApp no cuelga. Pide ayuda',ya_no:'ya ha terminado'};
+let LL={estado:'nada',n:0,quien:'',desde:0},llHace=null,llMal=null,llFin=0,llPide=null,llVista='',llBtn='',llBloq=0,llA='';
+const llOcup=()=>['colgar','contestar','rechazar'].includes(llHace);
+const llOjos=()=>!!S.scan&&camOn(); // elige con la cámara: WhatsApp no debe quitársela ni sacarle de aquí
+const llNombre=()=>{const q=LL.quien||(llA&&LL.estado!=='entrante'?llA:'');return q?(waQuien(q)||q):''};
+const llTiempo=()=>{const s=Math.max(0,Math.floor((Date.now()-LL.desde)/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function llRecibe(x){const a=LL.estado;LL=x&&x.estado?x:{estado:'nada',n:LL.n,quien:'',desde:0};
+ if(LL.estado!==a){
+  if(a==='nada'){hideCall();ocioPausa();if($('big').classList.contains('on'))$('big').classList.remove('on');if(waCd){clearInterval(waCdT);waCd=null;waPinta()}llMal=null;llPide=null;llFin=0}
+  if(LL.estado==='nada'){llFin=Date.now()+6000;llHace=null;if(pend&&pend.ll){pend=null;$('confirm').classList.remove('on')}setTimeout(llPinta,6100)}
+  else if(a==='entrante'&&llOcup())llHace=null}
+ if(LL.estado==='entrante'&&TOUR)tourEnd();
+ llPinta()}
+function llPinta(){ // la pantalla grande (llamar a… / te llaman) y la franja de arriba
+ const b=(a,l,v,c='')=>`<button class="${c}" data-act="${a}"${v!=null?` data-v="${esc(v)}"`:''}>${l}</button>`;
+ const alarma=$('alarm').classList.contains('on');let k='',h='';
+ if(LL.estado==='entrante'&&!alarma){const q=llNombre();k='e'+LL.n+'|'+q+'|'+(llOcup()?1:0)+'|'+(llMal?llMal.m:'');
+  h=`<p>📞 ${q?`Te llama ${esc(q)}`:'Te llaman por WhatsApp'}<small>${llOcup()?'Un momento…':llMal?'⚠ '+esc(LL_POR[llMal.m]||'Ha fallado')+'. Prueba otra vez.':'Al contestar te oirán'+(llOjos()?'':' y quizá te vean')+'. Habla con tus frases, como siempre.'}</small></p>`+(llOcup()?'':`<div id="llops">${b('llcontesta','✓ Contestar',null,'si')}${b('llrechaza','✕ No contestar',null,'no')}${b('sos','🆘 AYUDA')}</div>`)}
+ else if(llPide&&!alarma){const oj=llOjos();k='p'+llPide+'|'+oj;h=`<p>¿Llamar a ${esc(llPide)}?<small>Se verá WhatsApp un momento y volverás aquí solo.${oj?' Será solo con voz.':''}</small></p><div id="llops">${oj?b('llvoz','📞 Llamar',null,'si'):b('llvideo','🎥 Videollamada',null,'si')+b('llvoz','📞 Solo voz')}${b('llno','✕ No llamar',null,'no')}</div>`}
+ const e=$('ll');if(k!==llVista){const nueva=k.split('|')[0]!==llVista.split('|')[0];llVista=k;e.innerHTML=h;e.classList.toggle('on',!!k);
+  if(k&&nueva){llBloq=Date.now()+1200;e.classList.add('espera');clearTimeout(llPinta.t);llPinta.t=setTimeout(()=>e.classList.remove('espera'),1200)} // recién aparecida no hace caso: quizá ya miraba ahí
+  waRescan()}
+ let c='',t='',x='';const q=llNombre();
+ if(LL.estado==='llamando'||LL.estado==='en_curso'){t=llHace==='colgar'?'Colgando…':LL.estado==='llamando'?`📞 Llamando${q?' a '+q:''}…`:`📞 En llamada${q?' con '+q:''} · ${llTiempo()}`;
+  if(llMal)t='⚠ '+(LL_POR[llMal.m]||'Ha fallado');
+  if(BL.caida&&llOjos()&&llHace!=='colgar'){c='mal';t=`⚠ Sin cámara no veo tus ojos. Cuelgo en ${Math.max(0,Math.ceil((LL_SINCAM-Date.now()+BL.caida)/1000))} s`}
+  if(llHace!=='colgar')x=(LL.estado==='en_curso'?b('llespera','✋ Espera, escribo'):'')+(llOjos()?'':b('llver','👁 Ver'))+b('llcolgar','Colgar',null,'colgar')}
+ else if(llHace){t=`Llamando a ${llHace}…`}
+ else if(llMal){c='mal';t=llMal.m==='cancelado'?`Llamada a ${llMal.p} cancelada`:`⚠ No se ha podido llamar a ${llMal.p}: ${LL_POR[llMal.m]||'ha fallado'}.`;x=(llMal.m==='viejo'?'':b('llotra','Reintentar'))+b('llok','✕')}
+ else if(llFin>Date.now()){c='fin';t='Llamada terminada'}
+ const B=$('llBar');B.className=c;B.classList.toggle('on',!!t);if($('lltxt').textContent!==t)$('lltxt').textContent=t;
+ const s=c+(t?1:0)+x;if(llBtn!==s){llBtn=s;$('llbtns').innerHTML=x;if(tab==='home')requestAnimationFrame(fitHome);waRescan()}}
+const LL_SINCAM=30000; // sin cámara no puede colgar ni pedir nada: a los 30 s se cuelga y la cámara vuelve
+setInterval(()=>{const act=LL.estado==='en_curso'||LL.estado==='llamando';if(act&&BL.caida&&llOjos()&&!llOcup()&&Date.now()-BL.caida>LL_SINCAM){BL.caida=Date.now();llHaz('colgar','/colgar',45)}if(act)llPinta()},1000);
+async function llTrabajo(ruta,datos,seg){ // pide algo al ayudante y espera a saber cómo ha ido: '' = bien
+ const id=waId(),d={...datos,id};let r=await wh(ruta,d);
+ if(!r){if(ruta!=='/llamar')return 'parado';location.href='antonio-wa://abrir/';for(let i=0;i<40&&!r;i++){await waEspera(1000);const m=await wh('/mensajes');if(m&&m.ok)r=await wh(ruta,d)}if(!r)return 'parado'}
+ if(!r.ok)return parseFloat(waInfo.version)<2.3?'viejo':'telefono';
+ const t0=Date.now();while(Date.now()-t0<seg*1000){await waEspera(300);const q=await wh('/trabajo?id='+id);if(!q||!q.ok)continue;if(q.estado==='hecho')return '';if(q.estado==='fallo')return q.motivo||'error';if(q.estado==='duda'||q.estado==='desconocido')return 'error'}
+ return 'error'}
+async function llLlama(p,video){if(llHace||LL.estado!=='nada')return;llHace=p;llA=p;llMal=null;ocioPausa();stopAll();llPinta();
+ const m=await llTrabajo('/llamar',{phone:waNum(p),video},100);if(llHace===p)llHace=null;if(m&&LL.estado==='nada'){llMal={p,video,m};beep(300,350,0.16)}llPinta()}
+async function llHaz(que,ruta,seg){if(llOcup())return;const n=LL.n;llHace=que;llMal=null;llPinta();const m=await llTrabajo(ruta,{n},seg);if(llHace===que)llHace=null;
+ if(m&&LL.n===n&&LL.estado!=='nada'){llMal={m};beep(300,350,0.16)}llPinta()}
+function llAct(a,v){
+ if(['llvideo','llvoz','llno','llcontesta','llrechaza'].includes(a)&&Date.now()<llBloq)return;
+ if(a==='llpide'){hideCall();if(LL.estado!=='nada'||llHace)return toast('Ya hay una llamada');if(!waTel(v))return toast('Revisa el teléfono de '+v+' en Ajustes');llPide=v;llPinta()}
+ else if(a==='llno'){llPide=null;llPinta()}
+ else if(a==='llvideo'||a==='llvoz'){const p=llPide;llPide=null;llPinta();if(p)llLlama(p,a==='llvideo')}
+ else if(a==='llcontesta'){llA='';llHaz('contestar','/contestar',20)}
+ else if(a==='llrechaza')llHaz('rechazar','/rechazar',20);
+ else if(a==='llcolgar'){const n=LL.n;confirmar({ll:1,q:'¿Colgar la llamada?',si:'✓ Sí, colgar',go:()=>{if(LL.n===n&&LL.estado!=='nada')llHaz('colgar','/colgar',45)}})}
+ else if(a==='llver')wh('/verllamada',{id:waId()});
+ else if(a==='llespera')say('Espera, estoy escribiendo');
+ else if(a==='llotra'){const x=llMal;llMal=null;llPinta();if(x)llLlama(x.p,x.video)}
+ else if(a==='llok'){llMal=null;llPinta()}}
 
 /* ---------- panel de administrador: recoge los cambios que Jaime hace desde su ordenador ----------
    Si no hay internet o el panel falla, el comunicador sigue igual con lo último guardado en este aparato. */
@@ -595,7 +669,7 @@ function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
  if(cs.length){if(RADIO&&cs.includes('ocioVol'))RADIO.volume=S.ocioVol;applyCfg();if(tab!=='kb')render();last=Date.now();down=null;waRescan()}} // si cambia el tamaño, un momento sin pulsaciones
 const panVacio=()=>!Object.values(S.tel).some(Boolean)&&!Object.values(S.custom).some(L=>L.length)&&!Object.values(S.hidden).some(L=>L.length)&&!S.musica&&!S.videos;
 // nunca cambiar los botones mientras los está usando: ni con algo abierto, ni dentro de una lista
-const panQuieto=()=>!document.querySelector('.over.on,#wam.on,#fotos.on,#video.on,#call.on')&&!TOUR&&!edit&&!waCd&&!waTo&&(['home','kb','mas','his'].includes(tab)||Date.now()-panUso>300000)&&tab!=='cfg'&&tab!=='voz';
+const panQuieto=()=>!document.querySelector('.over.on,#wam.on,#fotos.on,#video.on,#call.on')&&!TOUR&&!edit&&!waCd&&!waTo&&LL.estado==='nada'&&!llHace&&!llPide&&(['home','kb','mas','his'].includes(tab)||Date.now()-panUso>300000)&&tab!=='cfg'&&tab!=='voz';
 const panPinta=()=>{if(!['home','kb','mas','his'].includes(tab)){render();waRescan()}}; // en Inicio no cambia nada: mejor no mover los botones que mira
 // cambiar el tamaño mueve los botones, y actualizar vacía la pantalla: solo si lleva un rato sin usarlo
 const panLibre=()=>panQuieto()&&!RADIO&&!msg.trim()&&(tab==='home'?Date.now()-panUso>20000:Date.now()-panUso>300000);
@@ -673,7 +747,7 @@ const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-d
 function sos(){
  if($('alarm').classList.contains('on'))return;
  if(waCd){clearInterval(waCdT);waCd=null;waPinta()}
- hideCall();ocioPausa();$('alarm').classList.add('on');sosEnviado=false;sosT.forEach(clearTimeout);sosT=[];
+ hideCall();ocioPausa();$('alarm').classList.add('on');llPinta();sosEnviado=false;sosT.forEach(clearTimeout);sosT=[];
  try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
  // sirena fuerte: sube y baja de tono
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();
@@ -694,7 +768,7 @@ function sos(){
   const rep=()=>{if(!$('alarm').classList.contains('on'))return;tgSend(`🆘 SIGUE SONANDO LA ALARMA (${hora()}). Nadie la ha parado.`);sosT.push(setTimeout(rep,180000))};sosT.push(setTimeout(rep,180000))};
  cuenta();
 }
-function stopSos(){$('alarm').classList.remove('on');clearInterval(beepT);sosT.forEach(clearTimeout);sosT=[];stopAll();$('sosinfo').textContent='';
+function stopSos(){$('alarm').classList.remove('on');llPinta();clearInterval(beepT);sosT.forEach(clearTimeout);sosT=[];stopAll();$('sosinfo').textContent='';
  if(sosEnviado){tgSend(`✅ Alarma parada a las ${hora()}.`);toast('Alarma parada. Avisado a la familia')}else toast('Alarma parada')}
 
 /* ---------- dolor: mapa del cuerpo y escala del 1 al 10 ---------- */
@@ -787,7 +861,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic b · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic c · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -936,7 +1010,7 @@ function cfgHTML(){
  <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo, y la tablet avisa si se queda con poca batería. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
  <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
- <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen dos botones: «Llamar» y «WhatsApp» (con la última frase que dijo). Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
+ <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen los botones para llamarla y para mandarle un WhatsApp con la última frase que dijo. Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  ${ocioCfg()}
  ${panCfg()}
@@ -966,7 +1040,8 @@ function act(b){
  panUso=Date.now();
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
- if(a.startsWith('wa')&&!['wasend','wachat'].includes(a))waAct(a,v);
+ if(a.startsWith('ll'))llAct(a,v);
+ else if(a.startsWith('wa')&&!['wasend','wachat'].includes(a))waAct(a,v);
  else if(a==='tab'){hideCall();if(v!=='kb'&&waTo){waTo=null;waBar()}if(v==='kb'&&msg&&(msg===lastTxt||personOf(msg)))setMsg(''); // al ir a escribir, no seguir pegado a la última frase elegida
  tab=v;render();window.scrollTo(0,0);if(S.scan)scanApply()}
  else if(a==='calib'){calibrar()}
@@ -1034,14 +1109,15 @@ function act(b){
 const SC={mode:'row',rows:[],ri:0,ii:0,loops:0,timer:null,last:0,steps:0,paused:false};
 const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'};
 function scanBuild(){
- const ov=['#alarm.on','#confirm.on','#wam.on','#fotos.on','#video.on','#big.on'].find(q=>document.querySelector(q));
- if(['#confirm.on','#wam.on','#fotos.on','#video.on'].includes(ov)){SC.rows=[...document.querySelectorAll(ov+' button')].map(b=>[b]);return}
+ const ov=['#alarm.on','#ll.on','#confirm.on','#wam.on','#fotos.on','#video.on','#big.on'].find(q=>document.querySelector(q));
+ if(['#ll.on','#confirm.on','#wam.on','#fotos.on','#video.on'].includes(ov)){SC.rows=[...document.querySelectorAll(ov+' button')].map(b=>[b]);return}
  if(ov){SC.rows=[[document.querySelector(ov+' button')||document.querySelector(ov)]];return}
  const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
  const call=[...document.querySelectorAll('#call.on [data-act], #call.on a')];if(call.length)rows.unshift(call);
  const ob=[...document.querySelectorAll('#ocioBar.on [data-act]')];if(ob.length)rows.unshift(ob);
+ const lb=[...document.querySelectorAll('#llBar.on [data-act]')];if(lb.length)rows.unshift(lb);
  const wb=[...document.querySelectorAll('#waBar.on [data-act]')];if(wb.length)rows.unshift(wb);
  if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
@@ -1075,6 +1151,7 @@ async function playLow(u){
 }
 let AUD_WAS=false;document.addEventListener('pointerdown',()=>{AUD_WAS=!!(ACX&&ACX.state==='running');audioUnlock()},true);document.addEventListener('keydown',audioUnlock,true);
 $('mudo').addEventListener('click',()=>{audioUnlock();sonoYa(true)});
+document.addEventListener('keydown',()=>{if($('mudo').classList.contains('on')){audioUnlock();setTimeout(miraSonido,50)}}); // el ayudante de Windows pulsa una tecla para dar sonido: quitar el aviso en cuanto lo haya
 function scanSay(e){
  if(!S.scanRead)return;
  const t=(e.dataset.t||e.getAttribute('aria-label')||e.textContent||'').replace(/[✕▶]/g,'').trim();if(!t)return;
@@ -1104,6 +1181,9 @@ function tourSteps(){
   T('Con Escribir puedes formar tus propias palabras, letra a letra.',()=>{tab='home';render();return document.querySelector('.top .wr')}),
   T('En Ocio puedes poner la radio. Para apagarla, elige el botón Apagar radio, arriba en rosa. Sale en todas las pantallas mientras suena.',()=>{tab='ocio';render();$('ociotxt').textContent='📻 '+(radioN||'Cadena SER');$('ocioBar').classList.add('on');return $('ocioBar').querySelector('[data-act=ociostop]')}),
   S.waHelper&&T('Cuando te escriban por WhatsApp, verás el mensaje en grande. Puedes oírlo y responder con un botón.',()=>{tab='per';render();return $('main').querySelector('[data-v=wam]')}),
+  S.waHelper&&T('Para llamar, entra en Personas, elige a alguien y después Llamar. Se verá WhatsApp un momento y volverás aquí solo. Entonces habla con tus frases, como siempre. Para terminar, elige Colgar, arriba.',()=>{tab='per';render();return $('main').querySelector('.grid')}),
+  S.waHelper&&T('Si te llaman, saldrá aquí en grande. Elige Contestar o No contestar.',()=>{tab='home';render();return null}),
+  S.waHelper&&T('Si sales a WhatsApp, a YouTube o a otro programa, '+(S.scan&&S.gest&&S.gest!=='no'?(S.gest==='up'?'mira hacia arriba':'cierra los ojos')+' tres segundos y vuelves aquí.':'verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.'),()=>{tab='home';render();return null}),
   T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
@@ -1181,14 +1261,20 @@ $('scanstop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropag
 $('scanstop').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();scanOff()});
 $('scanpad').addEventListener('pointerdown',e=>{e.preventDefault();padDown=Date.now();clearTimeout(padHold);padHold=setTimeout(scanOff,4000);
  if(!AUD_WAS){audioUnlock();$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();return}
- scanSelect()});
+ BL.caida=0;scanSelect()}); // si alguien toca la pantalla, no está solo
 $('scanpad').addEventListener('pointerup',()=>clearTimeout(padHold));
 $('scanpad').addEventListener('pointercancel',()=>clearTimeout(padHold));
 document.addEventListener('keydown',e=>{if(!S.scan)return;if([' ','Enter','Spacebar','ArrowRight','ArrowDown','MediaPlayPause','AudioVolumeUp','AudioVolumeDown'].includes(e.key)||e.keyCode===13||e.keyCode===32){e.preventDefault();scanSelect()}});
 /* ---------- cámara: asentir con la cabeza o parpadeo largo (librería alojada en mp/) ---------- */
 let BL={fl:null,stream:null,run:false,shutAt:0,bp:null,by:null,devAt:0,cool:0,busy:false};
 const NOD_P={1:4,2:6,3:10},NOD_Y={1:0.03,2:0.05,3:0.09}; // grados de giro / desplazamiento de la nariz (en alturas de cara)
-function camOff(){BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
+function camOff(){clearTimeout(BL.retry);BL.retry=0;BL.caida=0;BL.nTry=0;BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
+/* si la cámara falla o se la queda otro programa: se reintenta siempre. Nunca se apaga sola la forma de elegir de Antonio */
+function camCae(){if(!BL.run)return;gestProg(null);BL.run=false;BL.ea=0;BL.caida=Date.now();if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint()}
+setInterval(()=>{if(!BL.run)return;const v=$('blinkcam'),n=Date.now(),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:v.currentTime;if(document.hidden||BL.fq<0||q!==BL.fq){BL.fq=q;BL.fqAt=n;if(!document.hidden&&v.paused)v.play().catch(()=>{});return}
+ if(n-BL.fqAt>4000)camCae()},1000); // imagen congelada: la tiene otro programa
+function camReint(e){const st=$('camst');st.classList.add('on');camSt(e==='programa'?'Detector: reintento…':'Sin cámara: reintento…',0);$('blinkcam').classList.remove('on','shut','ok');
+ clearTimeout(BL.retry);BL.nTry=(BL.nTry||0)+1;BL.retry=setTimeout(()=>{BL.retry=0;blinkApply()},e==='permiso'?30000:Math.min(15000,2000*BL.nTry))}
 function beep(f,ms,g){try{if(!ACX||ACX.state!=='running')return;const o=ACX.createOscillator(),k=ACX.createGain();o.frequency.value=f;k.gain.value=g||0.12;o.connect(k);k.connect(ACX.destination);const t=ACX.currentTime;k.gain.setTargetAtTime(0,t+ms/1000*0.7,0.02);o.start(t);o.stop(t+ms/1000+0.05)}catch(e){}}
 function gestProg(f){ // f: 0..1 mientras dura el gesto; null al terminar
  const e=document.querySelector('.scanon');
@@ -1201,39 +1287,54 @@ async function camModel(m,fs,gpu){return m.FaceLandmarker.createFromOptions(fs,{
 async function camLoad(){
  const v=$('blinkcam');BL.err='cámara';
  try{$('camst').classList.add('on');camSt('Abriendo cámara');
-  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream}
+  if(!BL.stream){BL.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});v.srcObject=BL.stream;const tr=BL.stream.getVideoTracks()[0];if(tr)tr.addEventListener('ended',()=>{if(BL.stream&&BL.stream.getVideoTracks()[0]===tr)camCae()})}
   await v.play();v.classList.add('on');
   if(!BL.fl){BL.err='programa';camSt('Cargando…');const m=await import(new URL('mp/vision_bundle.mjs',location.href).href);
    const fs=await m.FilesetResolver.forVisionTasks(new URL('mp/wasm',location.href).href);
    BL.m=m;BL.fs=fs;const safari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
    if(safari)BL.fl=await camModel(m,fs,false);else try{BL.fl=await camModel(m,fs,true)}catch(e){BL.fl=await camModel(m,fs,false)}}
-  return true}catch(e){console.error(e);return false}}
-let GEST0=false; // ¿elegía ya con la cámara al abrir la página?
+  return true}catch(e){console.error(e);if(e&&e.name==='NotAllowedError')BL.err='permiso';return false}}
+function camPaso(now,fuente,v){ // mira un fotograma: dentro del comunicador se elige; fuera, solo se puede volver
+ const fuera=document.hidden||!!(S.waHelper&&waHay&&waInfo.fuera);
+ if(fuera!==BL.fuera){BL.fuera=fuera;BL.ea=0;BL.ready=false;BL.armed=false;gestProg(null);v.classList.remove('shut')} // al entrar o salir, primero tiene que abrir los ojos
+ try{const r=BL.fl.detectForVideo(fuente,now),ve=!!(r.faceLandmarks&&r.faceLandmarks.length);
+  if(fuera&&S.waHelper&&now-(BL.lat||-9999)>2000){BL.lat=now;wh('/ojos',{ve})} // el ayudante sabe así que la cámara le sigue viendo
+  if(!ve){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
+  else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}
+   if(fuera)eyeFuera(r,now);else{nodStep(r,now,v);eyeStep(r,now,v)}}
+  BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
+  if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}
+}
+async function camOculta(){ // con otro programa delante el navegador para el bucle normal: aquí manda cada fotograma de la cámara
+ if(BL.oculta||!BL.run||!document.hidden||!S.waHelper||!BL.stream||!window.MediaStreamTrackProcessor)return;
+ BL.oculta=true;let l=null;
+ try{l=new MediaStreamTrackProcessor({track:BL.stream.getVideoTracks()[0]}).readable.getReader();
+  const c=document.createElement('canvas'),x=c.getContext('2d');let ult=0;
+  while(BL.run&&document.hidden){const {done,value:f}=await l.read();if(done)break;const now=performance.now();
+   try{if(now-ult<80)continue;ult=now;c.width=320;c.height=Math.round(320*f.displayHeight/f.displayWidth);x.drawImage(f,0,0,c.width,c.height)}finally{f.close()}
+   camPaso(now,c,$('blinkcam'))}
+ }catch(e){console.error(e)}
+ if(l)l.cancel().catch(()=>{});BL.oculta=false}
+document.addEventListener('visibilitychange',()=>camOculta());
 async function blinkApply(){
  if(!camOn()){camOff();return}
  if(!S.scan){S.scan=true;save();scanApply();return}
  if(SCAN_PAUSA.includes(tab)||BL.run||BL.busy)return;
  BL.busy=true;
  try{
-  if(!BL.ret)toast('Preparando la cámara…');const v=$('blinkcam');
+  if(!BL.nTry)toast('Preparando la cámara…');const v=$('blinkcam');
   const ok=await camLoad();if(!ok)throw BL.err;
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
-  BL.ret=false;BL.run=true;BL.bp=null;BL.by=null;BL.devAt=0;
+  BL.run=true;BL.nTry=0;BL.caida=0;BL.fq=-1;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   if($('mudo').classList.contains('on'))miraSonido(); // con la cámara en marcha algunos navegadores ya dejan sonar
-  let lastT=0;
+  let lastT=0;delete BL.foto;const llega=()=>{if(!BL.run)return;BL.foto=performance.now();v.requestVideoFrameCallback(llega)};if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(llega); // cuándo llegó la última imagen
   const loop=()=>{if(!BL.run)return;const now=performance.now();
-   if(now-lastT>=50&&v.readyState>=2){lastT=now;try{const r=BL.fl.detectForVideo(v,now);
-    if(!r.faceLandmarks||!r.faceLandmarks.length){if(!BL.lost)BL.lost=now;camSt('No veo la cara',0);BL.devAt=0;if(!BL.ea||now-BL.lost>400){BL.ea=0;v.classList.remove('shut');gestProg(null)}if(now-BL.lost>1500){SC.hold=true;$('scanbadge').textContent='No veo la cara · espero'}}
-    else{if(BL.lost){BL.lost=0;SC.hold=false;if(!SC.paused)$('scanbadge').textContent='Barrido · toca para elegir'}}
-    if(r.faceLandmarks&&r.faceLandmarks.length)
-    {nodStep(r,now,v);eyeStep(r,now,v)}BL.errs=0}catch(e){ // si el detector falla seguido (pasa en algunos Mac), se rehace sin tarjeta gráfica
-     if(++BL.errs===20&&BL.m&&!BL.cpu){BL.cpu=true;camSt('Reiniciando…');camModel(BL.m,BL.fs,false).then(f=>{BL.fl=f;BL.errs=0}).catch(()=>camSt('Error del detector'))}}}
-   requestAnimationFrame(loop)};loop();
- }catch(e){console.error(e);if(!BL.ret)toast(BL.err==='programa'?'No se pudo cargar el detector de cara':'No se pudo abrir la cámara: revisa el permiso del navegador');
-  camOff();BL.busy=false;
-  if(GEST0){BL.ret=true;$('camst').classList.add('on');camSt('Sin cámara: reintentando');clearTimeout(BL.rt);BL.rt=setTimeout(blinkApply,10000)} // ya la usaba al abrir: no quitarle su forma de elegir por un fallo pasajero
-  else{S.gest='no';save();render()}}
+   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;const pista=BL.stream&&BL.stream.getVideoTracks()[0];
+    if(!pista||pista.readyState!=='live'||now-BL.foto>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
+    else camPaso(now,v,v)}
+   requestAnimationFrame(loop)};loop();camOculta();
+ }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
  BL.busy=false;
 }
 function pick(){if(!S.scan)return;if(!scanStarted){audioUnlock();scanStarted=true;$('scanbadge').textContent='Barrido · toca para elegir';SC.last=Date.now();setTimeout(scanReset,200);return}SC.last=0;scanSelect()}
@@ -1269,9 +1370,18 @@ function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mient
  if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;return true}
  if(!BL.ea)return false;
  BL.dip=BL.dip||now;return ++BL.dipN<2||now-BL.dip<120}
-function aInicio(){if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
+function aInicio(){if(llPide){llPide=null;llPinta()}if($('confirm').classList.contains('on')){$('confirm').classList.remove('on');pend=null}
  $('big').classList.remove('on');videoClose();fotosClose(); // vuelve de verdad: cierra también lo que haya abierto encima (la alarma no)
  hideCall();if(waConv)waCierra();tab='home';render();window.scrollTo(0,0);toast('Inicio');setTimeout(scanReset,150)}
+function eyeFuera(r,now){ // en otro programa: ojos cerrados (o mirando arriba) 3 s = volver al comunicador. Un parpadeo corto no hace nada
+ const G=S.gest==='up'?'up':'blink',{x,cal,rel,th}=eyeRel(r,G);
+ if(eyeSigue(rel,th,now)){if(!BL.armed||BL.volviendo)return;if(!BL.ea){BL.ea=now;BL.ready=false}
+  if(!BL.ready&&now-BL.ea>=1200){BL.ready=true;beep(700,120,0.16)}   // «te estoy viendo, sigue»
+  if(now-BL.ea>=HOME_MS){BL.armed=false;BL.ready=false;BL.ea=0;beep(330,300,0.18);volverAqui()}
+ }else{BL.ea=0;BL.ready=false;if(rel<th*0.7)BL.armed=true;eyeReposo(x,cal)}
+}
+async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;
+ try{aInicio();for(let i=0;i<8;i++){const r=await wh('/volver',{});if(r&&r.ok){waInfo.fuera=false;break}await waEspera(700)}}finally{BL.volviendo=false}}
 function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const G=S.gest;if(G!=='blink'&&G!=='up')return;
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
@@ -1336,7 +1446,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-GEST0=camOn();applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
+applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
 }
 </script>
 </body>
