@@ -242,6 +242,7 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <script src="voz.js?v=1812"></script>
 <script src="frases.js?v=1812"></script>
 <script src="etiquetas.js?v=1812"></script>
+<script src="panel.js?v=2312"></script>
 <script>
 {
 const KEY='antonio.comunicador.v1';
@@ -271,7 +272,11 @@ if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let tab='home',msg='',edit=false;
-const PEOPLE=['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Jaime'];
+const PER0=['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Jaime'];
+const PEOPLE=Array.isArray(S.per)&&S.per.length?S.per.slice():PER0.slice(); // S.per: solo si se cambian desde el panel
+const pIco=()=>PEOPLE.forEach(p=>{if(!IM[p])IM[p]=IM['Tonino']});pIco(); // persona nueva: dibujo de persona
+// los nombres salen de PEOPLE; Jaime ya tiene su botón «Llama a Jaime»
+const basePer=()=>[...PEOPLE.filter(p=>p!=='Jaime'),...BASE.per.filter(t=>!PER0.includes(t)&&(t!=='Llama a Jaime'||PEOPLE.includes('Jaime')))];
 const personOf=t=>{const n=norm(t);return PEOPLE.find(p=>{const q=norm(p);return n===q||n==='llama a '+q||n==='llama al '+q})};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -391,7 +396,7 @@ async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
  try{const r=await fetch(TG+S.tgKey+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgChat,text:'Antonio: '+txt})});
   const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
   return r.ok}catch(e){return false}}
-function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('#confirm .cfy').textContent='✓ '+(o.si||'Sí, enviar');$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
+function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('#confirm .cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
 const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
 function sendCard(t){const c=$('call');if(!t||!sendable().length)return hideCall();
@@ -612,11 +617,107 @@ function llAct(a,v){
  else if(a==='llvideo'||a==='llvoz'){const p=llPide;llPide=null;llPinta();if(p)llLlama(p,a==='llvideo')}
  else if(a==='llcontesta'){llA='';llHaz('contestar','/contestar',20)}
  else if(a==='llrechaza')llHaz('rechazar','/rechazar',20);
- else if(a==='llcolgar'){const n=LL.n;confirmar({ll:1,q:'¿Colgar la llamada?',si:'Sí, colgar',go:()=>{if(LL.n===n&&LL.estado!=='nada')llHaz('colgar','/colgar',45)}})}
+ else if(a==='llcolgar'){const n=LL.n;confirmar({ll:1,q:'¿Colgar la llamada?',si:'✓ Sí, colgar',go:()=>{if(LL.n===n&&LL.estado!=='nada')llHaz('colgar','/colgar',45)}})}
  else if(a==='llver')wh('/verllamada',{id:waId()});
  else if(a==='llespera')say('Espera, estoy escribiendo');
  else if(a==='llotra'){const x=llMal;llMal=null;llPinta();if(x)llLlama(x.p,x.video)}
  else if(a==='llok'){llMal=null;llPinta()}}
+
+/* ---------- panel de administrador: recoge los cambios que Jaime hace desde su ordenador ----------
+   Si no hay internet o el panel falla, el comunicador sigue igual con lo último guardado en este aparato. */
+const PK='antonio.panel',PV='23-dic';
+let panUso=0,panSt='',panSha=null,panUlt='',panT=0,panOcup=false,panTO=null;
+const panLee=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
+const panCats=()=>CATS.filter(c=>BASE[c.id]).map(c=>({id:c.id,n:c.n,b:c.id==='per'?basePer().filter(t=>!PEOPLE.includes(t)):BASE[c.id]}));
+const lin=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function panEstado(){const l={per:PEOPLE.slice(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
+ Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});l.fotos=(S.panFotos||[]).slice();
+ const cfg={};Object.keys(PANEL.CFG).forEach(k=>{cfg[k]=S[k]??0.8}); // solo ocioVol puede faltar
+ return PANEL.limpio({l,tel:S.tel,cfg,ord:S.ord||{}})}
+function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
+ const dif=k=>JSON.stringify(a.l[k]||[])!==JSON.stringify(n.l[k]||[]);
+ if(dif('per')&&n.l.per.length){S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
+ if(dif('fav'))S.fav=n.l.fav;
+ ['radios','musica','videos','waResp'].forEach(k=>{if(dif(k))S[k]=n.l[k].join('\n')});
+ Object.keys(BASE).forEach(c=>{if(dif('c:'+c))S.custom[c]=n.l['c:'+c];if(dif('h:'+c))S.hidden[c]=n.l['h:'+c]});
+ if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel;
+ if(JSON.stringify(a.ord||{})!==JSON.stringify(n.ord||{}))S.ord=n.ord;
+ if(dif('fotos'))S.panFotos=n.l.fotos;
+ const cs=Object.keys(n.cfg||{}).filter(k=>n.cfg[k]!==a.cfg[k]);cs.forEach(k=>{S[k]=n.cfg[k]});
+ if(cs.length){if(RADIO&&cs.includes('ocioVol'))RADIO.volume=S.ocioVol;applyCfg();if(tab!=='kb')render();last=Date.now();down=null;waRescan()}} // si cambia el tamaño, un momento sin pulsaciones
+const panVacio=()=>!Object.values(S.tel).some(Boolean)&&!Object.values(S.custom).some(L=>L.length)&&!Object.values(S.hidden).some(L=>L.length)&&!S.musica&&!S.videos;
+// nunca cambiar los botones mientras los está usando: ni con algo abierto, ni dentro de una lista
+const panQuieto=()=>!document.querySelector('.over.on,#wam.on,#fotos.on,#video.on,#call.on')&&!TOUR&&!edit&&!waCd&&!waTo&&LL.estado==='nada'&&!llHace&&!llPide&&(['home','kb','mas','his'].includes(tab)||Date.now()-panUso>300000)&&tab!=='cfg'&&tab!=='voz';
+const panPinta=()=>{if(!['home','kb','mas','his'].includes(tab)){render();waRescan()}}; // en Inicio no cambia nada: mejor no mover los botones que mira
+// cambiar el tamaño mueve los botones, y actualizar vacía la pantalla: solo si lleva un rato sin usarlo
+const panLibre=()=>panQuieto()&&!RADIO&&!msg.trim()&&(tab==='home'?Date.now()-panUso>20000:Date.now()-panUso>300000);
+const PUB=Date.parse(document.lastModified)||0,CARGA=Date.now();let panCfgE=false,panAv='',panFm=0,panFl=0;
+// ¿puede sonar esta página recién abierta sin que nadie toque la pantalla? Se comprueba al abrir; ante la duda, no
+let SUENA=false;try{const a=new (window.AudioContext||window.webkitAudioContext)();a.resume().catch(()=>{});setTimeout(()=>{SUENA=a.state==='running'&&!!navigator.userActivation&&!navigator.userActivation.hasBeenActive;a.close();panUlt=''},1500)}catch(e){}
+async function panRecarga(){if(!S.panRec)return;
+ if(camOn()&&!SUENA){panAv='camara';return} // con la cámara, si el navegador pide un toque para sonar, tras recargar se quedaría sin voz
+ if(!panLibre()){panAv='uso';return}
+ try{const u=location.pathname+location.search,r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;const h=await r.text();if(!/<\/html>\s*$/.test(h)||!h.includes(KEY))throw 0;
+  for(const m of h.matchAll(/<script src="([\w./?=-]+)"/g)){const x=await fetch(new URL(m[1],location.href),{cache:'reload'});if(!x.ok)throw 0;await x.arrayBuffer()}} // todo descargado antes de soltar lo que funciona
+ catch(e){panAv='red';return}
+ if(!panLibre()||!navigator.onLine){panAv='uso';return}
+ delete S.panRec;save();location.reload()}
+async function panFotos(c){const q=S.panFotos||[],K=(await ftx('readonly',st=>st.getAllKeys()))||[],mias=K.filter(k=>/^p:/.test(k));let cam=false;
+ for(const k of mias)if(!q.includes(k.slice(2))){await ftx('readwrite',st=>st.delete(k));cam=true}
+ for(const id of q)if(!mias.includes('p:'+id)){const b=await PANEL.leerFoto(c,id).catch(e=>{if(e.estado===0||e.estado===401)throw e;return null});
+   if(b&&(S.panFotos||[]).includes(id)){await ftx('readwrite',st=>st.put(b,'p:'+id));cam=true}}
+ const F=((await ftx('readonly',st=>st.getAllKeys()))||[]);panFm=F.filter(k=>/^p:/.test(k)).length;panFl=F.length-panFm;if(cam)await contarFotos()}
+async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!navigator.onLine)return;panOcup=true;
+ try{
+  if(S.panRev==null){ // primera vez, o se borraron los datos de este aparato: recuperar la última copia
+   if(panVacio()){const L=await PANEL.aparatos(c);const o=L.find(x=>x.id===c.id)||L.sort((x,y)=>(y.n===c.n)-(x.n===c.n)||y.t-x.t)[0];
+    if(o&&panVacio()&&panLee()){if(!panQuieto()){panSt='En espera: se aplicará al volver a Inicio';return}const a=panEstado();panPon(a,{l:{...a.l,...o.st.l},tel:o.st.tel,cfg:{...a.cfg,...o.st.cfg},ord:o.st.ord});S.panRev=o.rev||0;save();panPinta()}}
+   if(S.panRev==null){S.panRev=0;save()}}
+  const aj=await PANEL.leer(c,'ajustes.json');const P=PANEL.pendientes(aj&&aj.d,S.panRev);
+  if(P.length){const todas=P.flatMap(x=>x.ops),listo=todas.some(o=>Array.isArray(o)&&o[0]==='cfg')?panLibre():panQuieto();
+   panCfgE=todas.some(o=>Array.isArray(o)&&o[0]==='cfg');if(!listo){panSt='Hay cambios esperando: se aplicarán cuando no lo esté usando';return}
+   const a=panEstado();let n=a;P.forEach(x=>{n=PANEL.aplicar(n,x.ops);
+    x.ops.filter(o=>PANEL.vale(o)&&o[1]==='per').forEach(o=>{const v=o[0]==='='?o[3]:null; // nombres de WhatsApp ya reconocidos
+     if(o[0]!=='+')Object.keys(S.waN||{}).forEach(k=>{if(S.waN[k]===o[2]){if(v)S.waN[k]=v;else delete S.waN[k]}})})});
+   panPon(a,n);if(todas.some(o=>Array.isArray(o)&&o[0]==='recarga'))S.panRec=1;S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
+  try{await panFotos(c)}catch(e){if(e&&e.estado!=null)throw e} // sin sitio para fotos: lo demás sigue
+  await panRecarga();
+  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze,BAT&&[Math.ceil(BAT.level*10),BAT.charging],!!(S.tgKey&&S.tgChat)]);
+  if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,cam:camOn()?(SUENA?'suena':'muda'):'',bat:batEst(),rev:S.panRev,st,cats:panCats()};
+   if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
+   try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
+   panUlt=h;panT=Date.now()}
+  panSt='✓ Conectado. Última comprobación: '+hora()}
+ catch(e){panSt=e.estado===401||e.estado===403||e.estado===404?'⚠ La llave ya no vale: hay que conectar otra vez desde el panel. Lo guardado aquí sigue funcionando.':'Sin conexión con el panel. Lo guardado aquí sigue funcionando.'}
+ finally{panOcup=false;const e=$('panest');if(e)e.textContent=panSt;clearTimeout(panTO);panTO=setTimeout(panTick,60000)}}
+function panEnlace(t){const c=window.PANEL&&PANEL.descifra(t);if(!c)return toast('Ese enlace no es del panel');
+ const v=panLee();if(v&&v.r===c.r&&v.t===c.t){toast('Este aparato ya está conectado al panel');return panTick()}
+ confirmar({q:'¿Conectar este aparato con el panel de administrador?',si:'✓ Sí, conectar',go:async()=>{
+  toast('Conectando…');try{await PANEL.comprobar(c)}catch(e){return toast(e.estado===0?'Sin internet: prueba otra vez':'No se ha podido conectar: '+e.message)}
+  const u=navigator.userAgent,n=/Windows/.test(u)?'Tablet Windows':/iPad/.test(u)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':'Otro aparato';
+  const mismo=v&&v.r===c.r; // llave nueva para el mismo almacén: sigue siendo el mismo aparato
+  try{localStorage.setItem(PK,JSON.stringify({...c,id:mismo?v.id:waId(),n:mismo?v.n:n,alta:mismo?v.alta:Date.now()}))}catch(e){return toast('No se ha podido guardar')}
+  if(!mismo){delete S.panRev;save()}panSha=null;panUlt='';toast('✓ Conectado al panel');if(tab==='cfg')render();panTick()}})}
+function panQuitar(){localStorage.removeItem(PK);delete S.panRev;save();panSt='';panSha=null;panUlt='';render();toast('Desconectado del panel')}
+function panCfg(){const c=panLee();
+ return `<div class="row"><div style="width:100%"><b>Panel de administrador</b><small>Para cambiar teléfonos, personas, frases y enlaces desde otro ordenador. Se conecta una sola vez con el enlace que da el panel.</small><small id="panest" style="color:var(--ink);font-weight:700;margin-top:6px">${c?esc(panSt||'Conectado. Comprobando…'):'Sin conectar.'}</small></div>
+ ${c?'<div class="seg"><button data-act="panoff">Desconectar</button></div>':'<label class="tel"><span>Enlace</span><input type="text" autocomplete="off" id="panin" placeholder="Pega aquí el enlace del panel"></label><div class="seg"><button data-act="pansave">Conectar</button></div>'}</div>`}
+function panHash(){if(!/panel=/.test(location.hash))return;const h=location.hash;history.replaceState(null,'',location.pathname+location.search);panEnlace(h)} // que la llave no se quede en la barra
+function panArranca(){addEventListener('hashchange',panHash);addEventListener('online',()=>setTimeout(panTick,2000));addEventListener('storage',e=>{if(e.key===PK){panSha=null;panUlt='';panTick()}});
+ panHash();panTO=setTimeout(panTick,4000);setInterval(()=>{if(!panOcup&&(/esper/i.test(panSt)&&(panCfgE?panLibre():panQuieto())||S.panRec&&panAv==='uso'&&panLibre()))panTick()},5000)}
+
+/* ---------- batería: sin batería se queda sin voz ---------- */
+// un aviso al 20 % y otro al 10 %; se guarda aparte para no repetirlo al recargar ni con dos ventanas abiertas
+const BK='antonio.bat';let BAT=null,batOcup=false;
+async function batMira(){if(!BAT||batOcup)return;const n=Math.round(BAT.level*100);let d=null;try{d=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}const av=(d&&d.n)||101;
+ if(BAT.charging||n>25){if(d)localStorage.removeItem(BK);return}
+ const lim=n<=10?10:n<=20?20:0;if(!lim||av<=lim||!S.tgKey||!S.tgChat)return;
+ batOcup=true;localStorage.setItem(BK,JSON.stringify({n:lim}));
+ const ok=await Promise.race([new Promise(r=>setTimeout(r,30000,false)),tgSend(`🔋 A la tablet le queda un ${n} % de batería y no está cargando. Si se apaga, no podrá hablar ni pedir ayuda.`)]);
+ if(!ok)d?localStorage.setItem(BK,JSON.stringify(d)):localStorage.removeItem(BK); // sin internet: se vuelve a intentar al minuto
+ batOcup=false}
+function batArranca(){if(!navigator.getBattery)return;navigator.getBattery().then(b=>{BAT=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,batMira));batMira();setInterval(batMira,60000)}).catch(()=>{})}
+const batEst=()=>BAT?{n:Math.round(BAT.level*100),c:!!BAT.charging,tg:!!(S.tgKey&&S.tgChat)}:null;
 
 /* ---------- alarma ---------- */
 let actx=null,beepT=null,sosT=[],sosEnviado=false;
@@ -721,11 +822,12 @@ function ocioCfg(){return `<div class="row"><div style="width:100%"><b>Ocio: rad
  <b style="margin-top:10px">Música (YouTube)</b><textarea id="musicain" rows="3" class="ta" placeholder="Sus canciones | https://www.youtube.com/playlist?list=...">${esc(S.musica||'')}</textarea>
  <b style="margin-top:10px">Vídeos (YouTube)</b><textarea id="videosin" rows="3" class="ta" placeholder="Goles del Madrid | https://www.youtube.com/watch?v=...">${esc(S.videos||'')}</textarea>
  <div class="seg" style="margin-top:8px"><button data-act="ociosave">Guardar enlaces</button><button data-act="radiodef">Emisoras de serie</button></div>
- <b style="margin-top:14px">Fotos de la familia</b><small>Hay ${nFotos} fotos. Se guardan solo en este dispositivo.</small>
+ <b style="margin-top:14px">Fotos de la familia</b><small>Hay ${nFotos} fotos. Las que añadas aquí se guardan solo en este dispositivo.</small>
  <div class="seg" style="margin-top:8px"><label class="file">Añadir fotos<input type="file" id="fotosin" accept="image/*" multiple></label><button data-act="fotosdel">Borrar todas las fotos</button></div></div></div>`}
 
 /* ---------- pantallas ---------- */
-function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[];return [...(BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own]}
+function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[],L=[...(id==='per'?basePer():BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own],O=S.ord&&S.ord[id];if(!O||!O.length)return L;
+ const p=new Map(O.map((t,i)=>[t,i])),q=(o,i)=>id==='per'&&!o.own&&PEOPLE.includes(o.t)?i-1e6:p.has(o.t)?p.get(o.t):1e6+i;return L.map((o,i)=>[q(o,i),o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])} // el orden se pone desde el panel; las personas van siempre primero
 function tile(t,cls,act,extra=''){
  return `<button class="tile ${cls}" data-act="${act}" data-t="${esc(t)}" ${extra}>${vozKeys.has(norm(t))?`<span class="mic" aria-label="con su voz">${img('voz')}</span>`:''}${img(t)}<span>${esc(t)}</span>${edit&&act==='rm'?'<span class="x" aria-hidden="true">✕</span>':''}</button>`;
 }
@@ -737,7 +839,7 @@ addEventListener('resize',()=>requestAnimationFrame(fitHome));
 function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div>`}
 function render(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 22-dic · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: OpenMoji (CC BY-SA 4.0). · Versión 23-dic · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -837,7 +939,7 @@ function suggest(){ // aprende las palabras que más usa y cuáles suele poner d
  const words=msg.toLowerCase().replace(/[¿?¡!.,]/g,' ').trim().split(/\s+/).filter(Boolean);const prev=part?words[words.length-2]:words[words.length-1];const prev2=part?words[words.length-3]:words[words.length-2];
  const pn=prev?norm(prev):'';const tri=(S.tri||{})[prev2+' '+prev]||{},now=Date.now(),LT=S.lt||{};
  const score=w=>(S.learn[w]||0)*3+((S.bi[prev]||{})[w]||0)*8+(tri[w]||0)*14+((BI0[pn]||{})[norm(w)]||0)*2+(LT[w]&&now-LT[w]<7*864e5?4:0);
- let pool=[...new Set([...Object.keys(S.learn),...WORDS,...WORDS_GEN])];
+ let pool=[...new Set([...Object.keys(S.learn),...PEOPLE,...WORDS,...WORDS_GEN])];
  if(part)pool=pool.filter(w=>norm(w).startsWith(pn0)&&w.toLowerCase()!==part); // sin tildes: «rapi» también encuentra «rápido»
  else if(!S.bi[prev]&&!BI0[pn]&&!Object.keys(tri).length)pool=[...new Set(['quiero','tengo','me','estoy','no','sí','llama','por favor','gracias',...Object.keys(S.learn).sort((a,b)=>S.learn[b]-S.learn[a]).slice(0,6)])];
  else pool=pool.filter(w=>score(w)>0);
@@ -883,12 +985,13 @@ function cfgHTML(){
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
  ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.5 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-5','Opus 5.5'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
  ${waCfg()}
- <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
+ <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo, y la tablet avisa si se queda con poca batería. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
  <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
  <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
- <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen los botones para llamarla y para mandarle un WhatsApp con la última frase que dijo. Los números se guardan solo en este dispositivo.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
+ <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen los botones para llamarla y para mandarle un WhatsApp con la última frase que dijo. Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  ${ocioCfg()}
+ ${panCfg()}
  <div class="row"><div><b>Tamaño</b></div>${seg('z',[[0.85,'A-'],[1,'A'],[1.2,'A+'],[1.45,'A++']])}</div>
  <div class="row"><div><b>Alto contraste</b><small>Negro y amarillo</small></div>${seg('hc',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Velocidad de la voz del móvil</b></div>${seg('rate',[[0.8,'Lenta'],[1,'Normal'],[1.2,'Rápida']])}</div>
@@ -900,13 +1003,14 @@ function cfgHTML(){
  <div class="row"><div><b>Modo editar frases</b><small>Para quitar frases</small></div>${seg('edit',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Probar voz del móvil</b><small>${voice?esc(voice.name):'Buscando voz en español…'}</small></div><div class="seg"><button data-act="test">▶</button></div></div>
  </details>
- <p class="hint">Todo se guarda en este móvil. Si se borran los datos del navegador, se pierden favoritas y asignaciones.</p></div>`;
+ <p class="hint">Todo se guarda en este aparato. Si se borran los datos del navegador, ${panLee()?'los teléfonos, las personas, las frases y los enlaces se recuperan conectando otra vez el panel; lo demás se pierde':'se pierden los teléfonos, las frases añadidas y los ajustes'}.</p></div>`;
 }
 function applyCfg(){document.body.classList.toggle('gaze',!!S.gaze);const r=document.documentElement;r.style.setProperty('--z',S.z);r.classList.toggle('hc',!!S.hc);r.style.setProperty('--hold',(S.hold||1)+'ms')}
 function copy(txt,ok){(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok)).catch(()=>{$('main').insertAdjacentHTML('beforeend','<textarea style="width:100%;height:220px;font-size:16px;margin-top:12px">'+esc(txt)+'</textarea>');toast('Cópialo de abajo')})}
 
 /* ---------- acciones ---------- */
 function act(b){
+ panUso=Date.now();
  const a=b.dataset.act,v=b.dataset.v,t=b.dataset.t;
  b.classList.add('fired');setTimeout(()=>b.classList.remove('fired'),250);
  if(a.startsWith('ll'))llAct(a,v);
@@ -923,6 +1027,8 @@ function act(b){
  else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
  else if(a==='cfyes'){$('confirm').classList.remove('on');const o=pend;pend=null;if(o)o.go()}
  else if(a==='cfno'){$('confirm').classList.remove('on');pend=null}
+ else if(a==='pansave')panEnlace(($('panin')||{}).value||'')
+ else if(a==='panoff'){if(b.dataset.sure)panQuitar();else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Desconectar'},3000)}}
  else if(a==='tgfind')tgFind()
  else if(a==='tgtest')tgSend('Prueba del comunicador ✓').then(ok=>toast(ok?'✓ Prueba enviada':'No se pudo: revisa la clave y el grupo'))
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
@@ -933,7 +1039,7 @@ function act(b){
  else if(a==='copylote')copy(lote(loteSel).map(x=>(/[?]$/.test(x)?x:x.replace(/[.!¡]+$/,'')+'.')+' <break time="2.0s" />').join('\n'),'Texto del lote copiado');
  else if(a==='telpaste'){const txt=($('telpaste')||{}).value||'';let ok=[],bad=[];
   txt.split(/\n/).forEach(l=>{const m=l.match(/^\s*([^:=\-–\d]+?)\s*[:=\-–]?\s*(\+?[\d][\d\s.]{5,})\s*$/);if(!m){if(l.trim())bad.push(l.trim());return}
-   const n=norm(m[1]);const p=PEOPLE.find(x=>{const q=norm(x);return q===n||q+'s'===n||q+'es'===n||n.startsWith(q)});
+   const n=norm(m[1]);const p=PEOPLE.find(x=>norm(x)===n)||PEOPLE.find(x=>{const q=norm(x);return q+'s'===n||q+'es'===n||n.startsWith(q+' ')}); // «Anabel» no es «Ana»
    if(p){S.tel[p]=m[2].trim();ok.push(p)}else bad.push(m[1].trim())});
   save();render();toast(ok.length+' números guardados'+(bad.length?' · No reconocidos: '+bad.join(', '):''))}
  else if(a==='test')robot('Hola, soy Antonio');
@@ -957,7 +1063,7 @@ function act(b){
  else if(a==='fotos')fotosOpen();
  else if(a==='foto'){if(FOTOS.length){fotoI=(fotoI+(+v)+FOTOS.length)%FOTOS.length;fotoShow()}}
  else if(a==='fotoclose')fotosClose();
- else if(a==='fotosdel'){if(b.dataset.sure){ftx('readwrite',st=>st.clear()).then(contarFotos).then(render);toast('Fotos borradas')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar todas las fotos'},3000)}}
+ else if(a==='fotosdel'){if(b.dataset.sure){S.panFotos=[];save();ftx('readwrite',st=>st.clear()).then(contarFotos).then(render);toast('Fotos borradas')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar todas las fotos'},3000)}}
  else if(a==='ociosave'){S.radios=$('radiosin').value;S.musica=$('musicain').value;S.videos=$('videosin').value;save();const n=radios().length+lineas(S.musica).length+lineas(S.videos).length;toast(n+' botones guardados')}
  else if(a==='radiodef'){S.radios=null;save();render();toast('Emisoras de serie puestas')}
  else if(a==='stopsos')stopSos();
@@ -1132,8 +1238,8 @@ const NOD_P={1:4,2:6,3:10},NOD_Y={1:0.03,2:0.05,3:0.09}; // grados de giro / des
 function camOff(){clearTimeout(BL.retry);BL.retry=0;BL.caida=0;BL.nTry=0;BL.run=false;SC.hold=false;if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;$('blinkcam').classList.remove('on','shut','ok');$('camst').classList.remove('on')}
 /* si la cámara falla o se la queda otro programa: se reintenta siempre. Nunca se apaga sola la forma de elegir de Antonio */
 function camCae(){if(!BL.run)return;gestProg(null);BL.run=false;BL.ea=0;BL.caida=Date.now();if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint()}
-setInterval(()=>{if(!BL.run)return;const v=$('blinkcam'),n=Date.now(),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:v.currentTime;if(document.hidden||BL.ct<0||q!==BL.ct){BL.ct=q;BL.ctAt=n;if(!document.hidden&&v.paused)v.play().catch(()=>{});return}
- if(n-BL.ctAt>4000)camCae()},1000); // imagen congelada: la tiene otro programa
+setInterval(()=>{if(!BL.run)return;const v=$('blinkcam'),n=Date.now(),q=v.getVideoPlaybackQuality?v.getVideoPlaybackQuality().totalVideoFrames:v.currentTime;if(document.hidden||BL.fq<0||q!==BL.fq){BL.fq=q;BL.fqAt=n;if(!document.hidden&&v.paused)v.play().catch(()=>{});return}
+ if(n-BL.fqAt>4000)camCae()},1000); // imagen congelada: la tiene otro programa
 function camReint(e){const st=$('camst');st.classList.add('on');camSt(e==='programa'?'Detector: reintento…':'Sin cámara: reintento…',0);$('blinkcam').classList.remove('on','shut','ok');
  clearTimeout(BL.retry);BL.nTry=(BL.nTry||0)+1;BL.retry=setTimeout(()=>{BL.retry=0;blinkApply()},e==='permiso'?30000:Math.min(15000,2000*BL.nTry))}
 function beep(f,ms,g){try{if(!ACX||ACX.state!=='running')return;const o=ACX.createOscillator(),k=ACX.createGain();o.frequency.value=f;k.gain.value=g||0.12;o.connect(k);k.connect(ACX.destination);const t=ACX.currentTime;k.gain.setTargetAtTime(0,t+ms/1000*0.7,0.02);o.start(t);o.stop(t+ms/1000+0.05)}catch(e){}}
@@ -1186,11 +1292,13 @@ async function blinkApply(){
   if(!BL.nTry)toast('Preparando la cámara…');const v=$('blinkcam');
   const ok=await camLoad();if(!ok)throw BL.err;
   if(!camOn()||!S.scan||SCAN_PAUSA.includes(tab)){BL.busy=false;camOff();return}
-  BL.run=true;BL.nTry=0;BL.caida=0;BL.ct=-1;BL.bp=null;BL.by=null;BL.devAt=0;
+  BL.run=true;BL.nTry=0;BL.caida=0;BL.fq=-1;BL.bp=null;BL.by=null;BL.devAt=0;
   BL.eb=null;BL.ea=0;BL.armed=true;toast({nod:'Cámara lista: baja y sube la cabeza para elegir',blink:'Cámara lista: cierra los ojos un momento para elegir',up:'Cámara lista: mira hacia arriba un momento para elegir'}[S.gest]);
   let lastT=0;
   const loop=()=>{if(!BL.run)return;const now=performance.now();
-   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;camPaso(now,v,v)}
+   if(!document.hidden&&now-lastT>=50&&v.readyState>=2){lastT=now;if(v.currentTime!==BL.ct){BL.ct=v.currentTime;BL.ctT=now}
+    if(now-BL.ctT>3000){camSt('La cámara no responde',0);BL.ea=0;gestProg(null)} // imagen congelada: no es que le esté viendo
+    else camPaso(now,v,v)}
    requestAnimationFrame(loop)};loop();camOculta();
  }catch(e){console.error(e);if(!BL.nTry)toast(BL.err==='programa'?'No se pudo cargar el detector de cara. Lo intento otra vez':BL.err==='permiso'?'La cámara no tiene permiso: dáselo en el navegador':'No se pudo abrir la cámara. Lo intento otra vez');if(BL.stream)BL.stream.getTracks().forEach(t=>t.stop());BL.stream=null;camReint(BL.err)}
  BL.busy=false;
@@ -1299,7 +1407,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();
+applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
 }
 </script>
 </body>

@@ -45,13 +45,14 @@ try{
  const datos={calma:1,calma2:1,waHelper:true,waV2:1,scan:true,gest:'blink',tel:{Aida:'600111222'}};let puerto=9333;
  const st=()=>[document.visibilityState,(document.querySelector('main h1')||{}).textContent||'',document.querySelector('#call').className,document.querySelector('#camst').textContent,document.querySelector('#blinkcam').readyState];
  const nav=async L=>{const n=await abre({exe,R,perfil:path.join(process.env.TEMP,'ojos'+puerto),puerto:puerto++,camara:video(R,D+'cara'+puerto+'.mjpeg',L),web:'https://jaimesadd.github.io/comunicadorantonio/',datos});
-  const l=await espera(async()=>/Ojos|Abre|Contando/.test((await n.ev(st))[3]),60);ck('la camara ve los ojos',!!l,await n.ev(st));console.log('dentro',JSON.stringify(await n.ev(st)));await wait(3000);return n};
+  const l=await espera(async()=>/Ojos|Abre|Contando/.test((await n.ev(st))[3]),60);ck('la camara ve los ojos',!!l,await n.ev(st));ck('tiene sonido sin tocar nada',!!await espera(()=>n.ev(()=>navigator.userActivation.hasBeenActive&&new AudioContext().state==='running'),15),await n.ev(()=>navigator.userActivation.hasBeenActive));console.log('dentro',JSON.stringify(await n.ev(st)));await wait(3000);return n};
  const matar=()=>ps("Get-Process msedge,notepad,WhatsApp -ErrorAction SilentlyContinue|Stop-Process -Force");
+ const seVe=()=>centro()==='msedge'&&/Comunicador/.test(delante()); // activo no basta: puede estar minimizado
  const veces=x=>reg().split(x).length-1;
- const vuelve=async(n,nombre,max=60)=>{const a=veces('Volver con los ojos'),t0=Date.now();const v=await espera(()=>/Comunicador/.test(delante()),max);ck(nombre+': vuelve cerrando los ojos',!!v&&veces('Volver con los ojos')>a,[delante(),reg().slice(-400),await n.ev(st)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');await wait(2500);ck(nombre+': en Inicio y visible',await n.ev(()=>!!document.querySelector('.homeg')&&document.visibilityState==='visible'),await n.ev(st))};
+ const vuelve=async(n,nombre,max=60)=>{const a=veces('Volver con los ojos'),t0=Date.now();const v=await espera(seVe,max);ck(nombre+': vuelve cerrando los ojos',!!v&&veces('Volver con los ojos')>a,[delante(),reg().slice(-400),await n.ev(st)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');await wait(2500);ck(nombre+': en Inicio y visible',await n.ev(()=>!!document.querySelector('.homeg')&&document.visibilityState==='visible'),await n.ev(st))};
  if(process.env.PARTE==='7'){
   let n=await nav([[0,3],[1,1]]);ck('el ayudante sabe que elige con los ojos',/ojos/.test(fs.readFileSync(process.env.LOCALAPPDATA+'\\AyudanteComunicador\\camara.txt','utf8')),'');
-  await bloc();ck('sale tambien el boton',!!await espera(boton),delante());pantalla('13-boton-con-ojos');await wait(2000);const a=await n.ev(st);await wait(20000);const b=await n.ev(st);ck('parpadeos de 1 segundo: ni vuelve ni elige',!/Comunicador/.test(delante())&&a.slice(1,3).join()===b.slice(1,3).join(),[delante(),a,b]);
+  await bloc();ck('sale tambien el boton',!!await espera(boton),delante());pantalla('13-boton-con-ojos');await wait(2000);const a=await n.ev(st);await wait(20000);const b=await n.ev(st);ck('parpadeos de 1 segundo: ni vuelve ni elige',!seVe()&&a.slice(1,3).join()===b.slice(1,3).join(),[delante(),a,b]);
   n.cierra();matar();await wait(3000);
   n=await nav([[0,14],[1,4.5]]);await bloc();console.log('con el Bloc de notas',JSON.stringify(await n.ev(st)));await vuelve(n,'otro programa');ck('y el boton se quita',!boton(),'');
   minimiza();await wait(1500);console.log('minimizado',JSON.stringify(await n.ev(st)));await vuelve(n,'minimizado');
@@ -62,10 +63,10 @@ try{
   ps("Start-Process 'whatsapp://send?phone=34600111222'");await espera(()=>/WhatsApp/.test(delante()),20);console.log('en WhatsApp',delante(),JSON.stringify(await n.ev(st)));await vuelve(n,'WhatsApp');
   ck('sin errores JS (ojos)',!n.errores.length,n.errores);
   // la camara deja de funcionar estando fuera
-  await n.ev(()=>{document.querySelector('#blinkcam').srcObject.getVideoTracks()[0].stop()});await bloc();let t0=Date.now();await wait(30000);ck('sin camara: no vuelve enseguida',!/Comunicador/.test(delante()),delante());
-  ck('sin camara: vuelve solo',!!await espera(()=>/Comunicador/.test(delante()),70)&&/Vuelve solo: la camara no funciona/.test(reg()),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
+  await n.ev(()=>{navigator.mediaDevices.getUserMedia=()=>Promise.reject(new Error('ocupada'));document.querySelector('#blinkcam').srcObject.getVideoTracks()[0].stop()});await bloc();let t0=Date.now();await wait(30000);ck('sin camara: no vuelve enseguida',!seVe(),[delante(),centro()]);
+  ck('sin camara: vuelve solo',!!await espera(seVe,70)&&/Vuelve solo: la camara no funciona/.test(reg()),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
   // se cierra el navegador entero y nadie toca nada
-  await wait(2500);matar();t0=Date.now();ck('navegador cerrado: lo abre solo',!!await espera(()=>/Comunicador/.test(delante()),110),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
+  await wait(2500);matar();t0=Date.now();ck('navegador cerrado: lo abre solo',!!await espera(seVe,110),[delante(),reg().slice(-300)]);console.log('       a los',Math.round((Date.now()-t0)/1000),'s');
  }
  matar();
  }else{
@@ -114,7 +115,7 @@ try{
  if(process.env.PARTE==='5')for(const m of ['normal','menu','titulo','encogida']){modo(m);const a=lls().length;await pide();const e1=await espera(async()=>['llamando','en_curso'].includes((await est()).estado),50);
   ck(m+': llama a su numero, una vez, con video',!!e1&&lls().slice(a).join()==='llama|34600111222|video',[lls().slice(a),await txt('#lltxt')]);
   ck(m+': vuelve solo al comunicador',!!await espera(com,10),delante());await wait(5000);ck(m+': y se queda en el comunicador',com(),delante());ck(m+': no queda el boton Volver puesto',!boton(),boton());
-  ck(m+': la llamada sigue en curso',(await est()).estado==='en_curso',await est());ck(m+': lo dice en la franja',/En llamada/.test(await txt('#lltxt')),await txt('#lltxt'));if(m==='normal'||m==='encogida')pantalla('10-llamada-'+m);
+  ck(m+': la llamada sigue en curso',(await est()).estado==='en_curso',await est());ck(m+': lo dice en la franja',!!await espera(async()=>/En llamada/.test(await txt('#lltxt')),5),await txt('#lltxt'));if(m==='normal'||m==='encogida')pantalla('10-llamada-'+m);
   if(m==='normal'){await clic('main [data-v=per]').catch(()=>{});await clic('.bar .home');await clic('main [data-v=emo]');await clic('[data-act=say][data-t="Te quiero"]');ck('dice una frase en la llamada',/Te quiero/.test(await txt('#msg')),'');
    await clic('[data-act=llver]');ck('ver la llamada',!!await espera(()=>/Videollamada/.test(delante()),8),delante());let b=await espera(boton,8);ck('con el boton Volver encima',!!b,'');pantalla('11-ver-llamada');await wait(1200);if(b)pulsa(b,3);ck('Volver, con triple pulsacion',!!await espera(com,6),delante());ck('sin colgar',(await est()).estado==='en_curso',lls().slice(a));
    const q=enviados().length,t=await manda();ck('manda un WhatsApp sin cortar la llamada',/Enviado/.test(t)&&enviados().length===q+1&&(await est()).estado==='en_curso'&&com(),[t,await est(),delante()])}
