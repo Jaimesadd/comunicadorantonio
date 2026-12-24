@@ -562,6 +562,7 @@ function waMarca(k){waMs().forEach(m=>{if(waClave(m)===k)m.l=1});save()}
 function waCierra(){clearInterval(waCdT);waCd=null;if(waConv)waMarca(waConv);waConv=null;waPick=false;$('wam').classList.remove('on');if(tab==='wam')render();waBar();waRescan()}
 function waResponde(t){const L=waLeidos(),d=L.length&&waDest(L[L.length-1]);if(!d||!d.tel)return; // una mirada para responder y 4 segundos para echarse atrás
  waCd={t,d,n:4};waPinta();waRescan();clearInterval(waCdT);waCdT=setInterval(()=>{if($('alarm').classList.contains('on')){clearInterval(waCdT);waCd=null;waPinta();return}
+  if(S.scan&&BL.ea)return; // tiene los ojos cerrados: puede estar cancelando, así que la cuenta espera
   if(--waCd.n>0)return waCdTxt();const x=waCd;waCierra();waEnviar(x.d.n,x.d.tel,x.t)},1000)}
 function waAct(a,v){
  if(['waresp','waesc','wapick','waes','wasig','wacerrar','waoir','wabaja'].includes(a)&&Date.now()<waLock)return;
@@ -872,7 +873,7 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic i · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 23-dic j · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -1231,10 +1232,14 @@ function scanStep(){if(TOUR)return;
  if(SC.hold)return;
  if(!SC.rows.length)scanBuild();
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
+ SC.ant={rows:SC.rows,ri:SC.ri,ii:SC.ii,mode:SC.mode,loops:SC.loops,t:performance.now()};
  if(SC.mode==='row'){SC.ri=(SC.ri+1)%SC.rows.length}
  else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=2){SC.mode='row';SC.loops=0}}}
  scanPaint();
 }
+/* La cámara tarda un poco en ver que ha cerrado los ojos, más si la tablet va lenta. Si la casilla ha avanzado en ese rato, quería la de antes. */
+function scanAtras(abiertos){const a=SC.ant;SC.ant=null;if(TOUR||!a||a.rows!==SC.rows||SC.paused||a.t<abiertos-100-1.7*(BL.rit||90))return;
+ SC.ri=a.ri;SC.ii=a.ii;SC.mode=a.mode;SC.loops=a.loops;scanPaint()}
 /* Si algo aparece o cambia solo (un mensaje, una llamada, un aviso), quien ya estaba cerrando los ojos quería otra cosa.
    Solo se elige si lo marcado es lo mismo que al empezar el gesto y lleva un momento a la vista; si no, no se elige nada. */
 const SC_VISTO=1200;SC.nuevo=0;SC.ctx='';
@@ -1412,9 +1417,9 @@ function eyeRel(r,G){ // cuánto se parece a «ojos cerrados» o «mirando arrib
  return{x,cal,rel:Math.max(0,(x-BL.eb)/Math.max(0.15,top-BL.eb)),th:cal?0.5:EYE_TH[G]}}
 const eyeReposo=(x,cal)=>{if(!cal)BL.eb+=(Math.min(x,0.6)-BL.eb)*0.03}; // sin calibrar: se adapta a cómo tiene los ojos en reposo
 function eyeSigue(rel,th,now){ // con una cara de verdad la lectura baila: mientras cuenta, una racha corta de lecturas «abiertos» no corta la cuenta (una sola imagen mala estropea varias)
- const hueco=now-(BL.lec||now);BL.lec=now;if(BL.ea&&hueco>300)BL.ea+=hueco-300; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
+ const hueco=now-(BL.lec||now);BL.lec=now;BL.rit=(BL.rit||90)*0.8+Math.min(hueco,300)*0.2;if(BL.ea&&hueco>300)BL.ea+=hueco-300; // la tablet se ha atascado: ese rato no lo ha visto, así que no cuenta como ojos cerrados
  if(rel>th*(BL.ea?0.7:1)){BL.dip=0;BL.dipN=0;BL.visto=now;return true} // visto: última lectura con los ojos cerrados
- if(!BL.ea)return false;
+ if(!BL.ea){BL.abto=now;return false} // abto: última lectura con los ojos abiertos
  BL.dip=BL.dip||now;if(++BL.dipN<2||now-BL.dip<(BL.armed&&BL.dip-BL.ea>1500?600:400))return true;BL.dip=0;BL.dipN=0;return false}
 function eyeRearma(rel,th,now){ // tras elegir o volver, tiene que abrir los ojos de verdad: una lectura mala no vale (si venía de tenerlos cerrados, eyeSigue ya lo ha esperado)
  if(BL.armed)return;if(rel>=th*0.7){BL.abre=0;return}
@@ -1436,7 +1441,7 @@ function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
  if(eyeSigue(rel,th,now)){
   if(BL.dip)return; // quizá los ha abierto: ni cuenta ni elige hasta saberlo; la casilla se queda quieta
-  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false;BL.t0=Date.now();BL.sig=scanSig()}const held=now-BL.ea;
+  BL.abre=0;if(!BL.ea){BL.ea=now;BL.ready=false;BL.t0=Date.now();if(BL.abto)scanAtras(BL.abto);BL.sig=scanSig()}const held=now-BL.ea;
   if(!BL.armed){camSt('Abre los ojos',1);return}
   v.classList.add('shut');
   if(held<ms){camSt('Contando…',held/ms);gestProg(held/ms)}

@@ -61,11 +61,11 @@ function dentro({abierta,cerrada,cara,camara}){
   Object.defineProperty(window,'speechSynthesis',{value:S,configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=String(t);this.volume=1;this.rate=1}}
 }
 
-export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,tam=[1368,912],lento=0,mudoPermitido=false,pagina=''}){
+export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,tam=[1368,912],oscuro=false,lento=0,mudoPermitido=false,pagina='',mas={},antes=''}){
  const srv=url?null:await sirve(raiz),base=(url||srv.url)+pagina;
  const nav=await pw.chromium.launch({channel:process.env.ANTONIO_CANAL||undefined,args:mudoPermitido?['--autoplay-policy=no-user-gesture-required']:[]}); // por defecto, como un navegador de verdad: sin tocar la pantalla no hay sonido
- const ctx=await nav.newContext({viewport:{width:tam[0],height:tam[1]},locale:'es-ES',timezoneId:'Europe/Madrid'});
- const mundo={enviados:[],telegram:[],fuera:[],mensajes:[],n:0,ayudante:false,internet:true,pedidos:[],llamada:null,wa:'enviado',trabajos:{}};
+ const ctx=await nav.newContext({viewport:{width:tam[0],height:tam[1]},colorScheme:oscuro?'dark':'light',locale:'es-ES',timezoneId:'Europe/Madrid'});
+ const mundo={enviados:[],telegram:[],fuera:[],mensajes:[],n:0,ayudante:false,internet:true,pedidos:[],llamada:null,wa:'enviado',trabajos:{},eleven:[],gastado:0,claude:[],almacen:{}};
  // nada sale de aquí: WhatsApp, Telegram, radio, ElevenLabs y Claude son imitaciones
  const J=(r,o)=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify(o)});
  await ctx.route(u=>!u.href.startsWith(new URL(base).origin),async r=>{const q=r.request(),u=new URL(q.url());let d=null;try{d=q.postDataJSON()}catch(e){}
@@ -77,18 +77,25 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
    return J(r,{ok:true})}
   if(!mundo.internet)return r.abort('internetdisconnected');
   if(u.host==='api.telegram.org'){mundo.telegram.push({ruta:u.pathname.split('/').pop(),texto:d&&d.text});return J(r,{ok:true,result:[]})}
+  if(u.host==='api.elevenlabs.io'){if(/text-to-speech/.test(u.pathname)){mundo.eleven.push({voz:u.pathname.split('/').pop(),texto:d.text});return r.fulfill({status:200,contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'},body:tono})}return J(r,{character_count:mundo.gastado,character_limit:40000})}
+  if(u.host==='api.anthropic.com'){if(q.method()==='POST')mundo.claude.push(d.model);return J(r,{stop_reason:'end_turn',content:[{type:'text',text:'Hoy me apetece ver el mar\nHola a todos, os quiero\nHola, qué tal el día'}]})}
+  if(u.host==='api.github.com'){const f=u.pathname.split('/contents/')[1];if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}});
+   if(!f)return J(r,{private:true});if(q.method()==='PUT'){mundo.almacen[f]=d.content;return J(r,{content:{sha:'s'+Date.now()}})}
+   if(mundo.almacen[f])return J(r,{sha:'s1',content:mundo.almacen[f]});const L=Object.keys(mundo.almacen).filter(k=>k.startsWith(f+'/')).map(k=>({name:k.split('/').pop()}));return L.length?J(r,L):r.fulfill({status:404,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:'{}'})}
   if(q.isNavigationRequest()){mundo.fuera.push(u.href);return r.fulfill({status:200,contentType:'text/html',body:'<h1>Fuera del comunicador: '+u.host+'</h1>'})}
   if(q.resourceType()==='media')return r.fulfill({status:200,contentType:'audio/wav',body:tono});
   return r.abort()});
  const cx={abierta:'data:image/jpeg;base64,'+fs.readFileSync(path.join(AQUI,'cara-abierta.jpg'),'base64'),cerrada:'data:image/jpeg;base64,'+fs.readFileSync(path.join(AQUI,'cara-cerrada.jpg'),'base64'),cara:CARAS[cara],camara};
  await ctx.addInitScript(`(${dentro})(${JSON.stringify(cx)})`);
  const clave=pagina.includes('general')?'comunicador.general.v1':'antonio.comunicador.v1';
+ for(const k in mas)await ctx.addInitScript(`if(!localStorage.getItem('${k}'))localStorage.setItem('${k}',${JSON.stringify(JSON.stringify(mas[k]))})`);
  if(datos)await ctx.addInitScript(`if(!localStorage.getItem('${clave}'))localStorage.setItem('${clave}',${JSON.stringify(JSON.stringify(Object.assign({calma:1,calma2:1},datos)))})`);
+ if(antes)await ctx.addInitScript(antes);
  const pg=await ctx.newPage();const errores=[];pg.on('pageerror',e=>errores.push(e.message));pg.on('popup',p=>mundo.fuera.push('pestaña nueva: '+p.url()));
  // OJO: page.evaluate de Playwright cuenta como un toque de la persona y activa el sonido. Por eso aquí se mira siempre por CDP con userGesture:false.
  const cdp=await ctx.newCDPSession(pg);if(lento)await cdp.send('Emulation.setCPUThrottlingRate',{rate:lento});
  const mira=async(f,...a)=>{const r=await cdp.send('Runtime.evaluate',{expression:`(${f})(...${JSON.stringify(a)})`,awaitPromise:true,returnByValue:true,userGesture:false});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
- const A={pg,ctx,mundo,errores,mira,base,clave,diario:[]};
+ const A={pg,ctx,cdp,mundo,errores,mira,base,clave,diario:[]};
  A.apunta=t=>{A.diario.push(new Date().toISOString().slice(14,21)+' '+t);if(process.env.VER)console.log('      ·',t)};
  A.entra=async()=>{await pg.goto(base);for(let i=0;i<100&&!await mira(()=>!!(document.querySelector('main')||{}).firstChild).catch(()=>false);i++)await espera(200)};
  A.foto=async n=>{if(carpeta){const f=path.join(carpeta,n+'.jpg');await pg.screenshot({path:f,type:'jpeg',quality:70});return f}};
@@ -102,8 +109,8 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
  A.ojos=c=>mira(c=>{window.__A.cerrados=c;window.__A.desde=c?performance.now():0},c);
  A.cara=o=>mira(o=>{Object.assign(window.__A,o)},o);
  A.cierra=async ms=>{await A.ojos(1);await espera(ms);await A.ojos(0)};
- // para elegir cierra los ojos hasta oír el segundo pitido («ya vale»), como haría una persona; si no hay sonido, cuenta él
- A.gesto=async()=>{const p=await mira(()=>window.__A.pitidos||0),t=Date.now();await A.ojos(1);while(Date.now()-t<2200){await espera(60);const n=await mira(()=>window.__A.pitidos||0)-p;if(n>=2&&Date.now()-t>500)break;if(!n&&Date.now()-t>1150&&!await mira(()=>navigator.userActivation.hasBeenActive))break}await espera(120);await A.ojos(0)};
+ // para elegir cierra los ojos hasta oír el segundo pitido («ya vale»), como haría una persona; si no hay sonido o suena la sirena, cuenta él
+ A.gesto=async()=>{if((await A.ve()).encima==='alarm')return A.cierra(1100);const p=await mira(()=>window.__A.pitidos||0),t=Date.now();await A.ojos(1);while(Date.now()-t<2200){await espera(60);const n=await mira(()=>window.__A.pitidos||0)-p;if(n>=2&&Date.now()-t>500)break;if(!n&&Date.now()-t>1150&&!await mira(()=>navigator.userActivation.hasBeenActive))break}await espera(120);await A.ojos(0)};
  A.toca=async q=>{await pg.click(q,{timeout:4000})}; // esto lo hace el acompañante, no Antonio
  A.fin=async()=>{await nav.close();srv&&srv.cierra()};
  await A.entra();
@@ -117,7 +124,7 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
    const k=v.caja.join('|');if(k&&k!==ant){ant=k;vistas.add(k);
     if(v.caja.some(es)){
     if(vistas.size===1&&!pausas&&!v.solo){const t1=Date.now();let u=v;while(Date.now()-t1<ritmo*1.2&&u.caja.join('|')===k){await espera(90);u=await A.ve()}if(u.caja.join('|')!==k){ant=u.caja.join('|');vistas.add(ant);if(!u.caja.some(es))continue}} // ya estaba iluminada al mirar: puede quedarle poco, así que espera a la siguiente vuelta (si es la única, la elige)
-    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await (ms?A.cierra(ms):A.gesto());await espera(800);const f=await A.ve();A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
+    await espera(250+Math.random()*350);const w=await A.ve();if(!w.caja.some(es))continue;const r=await A.reloj(),p=await A.mira(()=>window.__A.pitidos||0);await (ms?A.cierra(ms):A.gesto());await espera(800);let f=await A.ve();for(const t=Date.now();Date.now()-t<600&&f.titulo===w.titulo&&f.encima===w.encima&&f.mensaje===w.mensaje&&f.caja.join()===w.caja.join();f=await A.ve())await espera(80);A.apunta(`elijo «${k}» en ${v.titulo} -> ${f.titulo} [${f.caja.slice(0,2)}] pitidos ${await A.mira(()=>window.__A.pitidos||0)-p} ${f.estado} ${f.camara}`);return {ok:true,s:(Date.now()-t0)/1000,desde:r,pausas,tapa:w.tapa,ve:f}}}
    await espera(90)}
   A.apunta(`no encuentro «${que}»`);return {ok:false,s:(Date.now()-t0)/1000,vistas:[...vistas],ve:await A.ve()}};
  return A}
