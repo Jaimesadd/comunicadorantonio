@@ -38,7 +38,7 @@ try{
  console.log('ventanas:',ps("Get-Process|?{$_.MainWindowTitle}|%{$_.ProcessName+' = '+$_.MainWindowTitle}"));
  ps("(New-Object -ComObject WScript.Shell).AppActivate('Ayudante de WhatsApp');Start-Sleep 1;(New-Object -ComObject WScript.Shell).SendKeys('{ENTER}')");
  ck('arranca con Windows',fs.existsSync(process.env.APPDATA+'\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ayudante WhatsApp comunicador.lnk'),'');
- if(['7','8'].includes(process.env.PARTE)){
+ if(['7','8','9','10'].includes(process.env.PARTE)){
  // 9. volver con los ojos, por la cámara y sin tocar nada
  ps("Get-Process WhatsApp,SystemSettings -ErrorAction SilentlyContinue|Stop-Process -Force");
  const exe=['C:\\Program Files (x86)','C:\\Program Files'].map(x=>x+'\\Microsoft\\Edge\\Application\\msedge.exe').find(x=>fs.existsSync(x));
@@ -59,6 +59,30 @@ try{
   await bloc();console.log('con el Bloc de notas',JSON.stringify(await n.ev(st)));await vuelve(n,'otro programa');ck('y el boton se quita',!boton(),'');
   minimiza();await wait(1500);console.log('minimizado',JSON.stringify(await n.ev(st)));await vuelve(n,'minimizado');
   ck('sin errores JS (ojos)',!n.errores.length,n.errores);
+ }else if(process.env.PARTE==='9'){
+  // 11. el ayudante falla con otro programa delante. Antonio solo cierra los ojos cada poco, y nadie le ayuda
+  const n=await nav([[0,14],[1,4.5]],true);const tarda=async(nombre,max)=>{const t0=Date.now(),v=await espera(seVe,max),s=Math.round((Date.now()-t0)/1000);ck(nombre+`: vuelve él solo en menos de ${max} s`,!!v,[delante(),reg().slice(-500)]);console.log('       a los',s,'s');if(!v)pantalla('15-atrapado-'+Date.now()%1e6);return v};
+  await bloc();para('Servidor');await tarda('se cierra el ayudante',90);
+  await wait(4000);await bloc();para('Guardian','Servidor');console.log('quedan',cuantos('Guardian'),cuantos('Servidor'),cuantos('Reserva'));await tarda('se cierran el ayudante y el guardián',120);
+  await wait(4000);await bloc();para('Reserva','Guardian','Servidor');console.log('quedan',cuantos('Guardian'),cuantos('Servidor'),cuantos('Reserva'));await tarda('se cierra todo',170);
+  await wait(4000);await bloc();ps(`Add-Type 'using System;using System.Runtime.InteropServices;public class N{[DllImport("ntdll.dll")]public static extern int NtSuspendProcess(IntPtr h);}';Get-CimInstance Win32_Process -Filter "Name='powershell.exe'"|?{$_.CommandLine -like '*-File*Modo Servidor*'}|%{[N]::NtSuspendProcess((Get-Process -Id $_.ProcessId).Handle)}`);await tarda('el ayudante se queda colgado',150);
+  ck('al final hay uno de cada',!!await espera(()=>cuantos('Guardian')===1&&cuantos('Servidor')===1&&cuantos('Reserva')===1,90),[cuantos('Guardian'),cuantos('Servidor'),cuantos('Reserva')]);
+  ck('sin errores JS (fallos)',!n.errores.length,n.errores);
+ }else if(process.env.PARTE==='10'){
+  // 12. ayudante parado con el comunicador delante: elegir con los ojos no es un toque, y el navegador puede preguntar o no hacer nada
+  const n=await nav([[0,3]],true);para('Reserva','Guardian','Servidor');const f=()=>n.ev(()=>[document.querySelector('#waBar').className,document.querySelector('#watxt').textContent,[...document.querySelectorAll('#wabtns button')].map(b=>b.textContent).join('|')]);
+  const x=await espera(async()=>{const t=await f();return /parad/.test(t[1])&&t},30);ck('avisa de que está parado',!!x,await f());console.log('franja',JSON.stringify(x));pantalla('16-franja-parado');
+  ck('no ofrece un botón que él no puede usar',!/Arrancar/.test((x||[])[2]||''),x);
+  await n.ev(()=>{const b=document.querySelector('[data-act=waarranca]');if(b)b.click()});await wait(4000);pantalla('17-tras-elegir');console.log('ventanas:',ps("Get-Process|?{$_.MainWindowTitle}|%{$_.ProcessName+' = '+$_.MainWindowTitle}"),'| delante',delante());
+  ck('arranca sin que nadie toque nada',!!await espera(()=>pedir('/mensajes'),100),[cuantos('Guardian'),cuantos('Servidor')]);
+  ck('la franja se quita sola',!!await espera(async()=>!/parad/.test((await f())[1]),20),await f());pantalla('18-despues');
+  // un mensaje pedido con el ayudante parado: sale una sola vez, sin preguntas del navegador
+  para('Reserva','Guardian','Servidor');const a=enviados().length;await n.ev(()=>{waEnviar('Aida','34600111222','Te quiero')});await wait(5000);pantalla('19-enviar-parado');
+  ck('un mensaje pedido con el ayudante parado sale una vez',!!await espera(async()=>/✓ Enviado/.test((await f())[1]),160)&&enviados().length-a===1,[await f(),enviados().length-a]);
+  await wait(1500);ck('y sigue en el comunicador',seVe(),delante());ck('sin errores JS (parado)',!n.errores.length,n.errores);
+  // en la tablet se instala sin ser administrador: la reserva se tiene que poder poner igual
+  fs.writeFileSync(D+'normal.ps1',"$env:AYUDANTE_PRUEBA='1';. (Join-Path $env:LOCALAPPDATA 'AyudanteComunicador\\ayudante.ps1');$TAREA='Prueba sin administrador';$a=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators');$r=Poner-Reserva;Set-Content C:\\falso\\normal.txt \"admin=$a reserva=$r\"");
+  ps(`runas /trustlevel:0x20000 "powershell -NoProfile -ExecutionPolicy Bypass -File ${D}normal.ps1"`);const no=await espera(()=>{try{return fs.readFileSync(D+'normal.txt','utf8').trim()}catch(e){return ''}},40);ck('la reserva se pone sin ser administrador',no==='admin=False reserva=True',[no,reg().slice(-300)]);
  }else{
   const n=await nav([[0,14],[1,4.5]]);
   fs.writeFileSync(D+'yt.html',YT);await n.otra('file:///C:/falso/yt.html');const pv=veces('video en pausa');await wait(1500);console.log('en YouTube',JSON.stringify(await n.ev(st)),delante());pantalla('14-youtube-ojos');await vuelve(n,'YouTube');ck('YouTube: queda en pausa',veces('video en pausa')>pv,reg().slice(-300));
@@ -104,7 +128,7 @@ try{
  ck('llega el mensaje',/Hola tio/.test(await txt('#wam')),e&&e.avisos);
  if(/Hola tio/.test(await txt('#wam'))){const a=enviados().length;await clic('[data-act=waresp][data-v="Luego te digo"]');await wait(4500);const t=await final();ck('responde',/✓/.test(t)&&enviados().length-a===1,[t,enviados()])}
  // 6. enlace con el ayudante parado: lo arranca y no duplica
- para('Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
+ para('Reserva','Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
  }else if(process.env.PARTE==='5'||process.env.PARTE==='6'){
@@ -192,7 +216,7 @@ try{
  ck('sin errores JS (volver)',!errs.length,errs);await cx.close();await wait(2000);b=await espera(boton);ck('sale con el comunicador cerrado',!!b,delante());await wait(1000);if(b)pulsa(b,2);
  const ab=await espera(()=>/Comunicador/.test(delante()),40);ck('lo vuelve a abrir',!!ab,delante());pantalla('09-reabierto');
  // reinicio del ayudante con el comunicador cerrado
- ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force");para('Guardian','Servidor');await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
+ ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force");para('Reserva','Guardian','Servidor');await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
  ps("Invoke-Item ([Environment]::GetFolderPath('Startup')+'\\Ayudante WhatsApp comunicador.lnk')");b=await espera(boton,60);ck('tras reiniciar sale sin abrir antes el comunicador',!!b,reg().slice(-400));
  }
  ck('sin errores JS',!errs.length,errs);await cx.close().catch(()=>{});

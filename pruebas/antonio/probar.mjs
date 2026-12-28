@@ -137,6 +137,15 @@ async sin_internet(){
  await paso(A,'Sí / No');if((await hasta(A,v=>v.titulo==='Sí / No')).titulo==='Inicio')await paso(A,'Sí / No'); // si el sonido se activa justo entonces, el recuadro vuelve a empezar y hay que repetir
  let e=await paso(A,'Gracias');nota(suena(await oye(A,e.desde||0),'Gracias'),'Sin internet sigue hablando con su voz');
  await cierra3(A);e=await paso(A,'Pedir ayuda');let t='';for(let i=0;i<40&&!/No se pudo/.test(t);i++){await espera(500);t=await A.mira(()=>document.getElementById('sosinfo').textContent)}await A.foto('pantalla-alarma-sin-internet');nota(/No se pudo avisar a Aida y Tonino: no hay internet/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
+async ayudante_caido(){ // el ayudante de Windows se para: él no puede arrancarlo ni contestar a una pregunta del navegador
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);await espera(2500);const nav=[];await A.cdp.send('Page.enable');A.cdp.on('Page.frameRequestedNavigation',e=>nav.push(e.url));
+ A.mundo.ayudante=false;let v=await hasta(A,v=>/parado/.test(v.franja),20000);nota(/Se arranca solo/.test(v.franja)&&!await A.mira(()=>!!document.querySelector('[data-act=waarranca]')),'Si el ayudante se para, lo dice y no ofrece un botón que él no puede usar',v.franja);await A.foto('pantalla-ayudante-parado');
+ await paso(A,'Siento');const e=await paso(A,'Te quiero');nota(suena(await oye(A,e.desde),'Te quiero'),'Con el ayudante parado sigue hablando con su voz');
+ await paso(A,/^📤?\s*Enviar a…/);await paso(A,'Aida');await paso(A,/Sí, enviar/);await espera(5000);v=await A.ve();nota(/Enviando a Aida/.test(v.franja)&&!A.mundo.enviados.length,'Un mensaje pedido entonces espera',v.franja);
+ A.mundo.ayudante=true;v=await hasta(A,v=>/Enviado a Aida/.test(v.franja),15000);nota(/Enviado a Aida/.test(v.franja)&&A.mundo.enviados.length===1,'Y sale una sola vez cuando el ayudante vuelve',[v.franja,A.mundo.enviados]);
+ A.mundo.ayudante=false;A.mundo.enviados.length=0;await espera(7000);await cierra3(A);await paso(A,'Pedir ayuda');await espera(8000);const s=(await A.ve()).encima;A.mundo.ayudante=true;let t='';for(let i=0;i<80&&!/✓ Aviso enviado/.test(t);i++){await espera(500);t=await A.mira(()=>document.getElementById('sosinfo').textContent)}
+ nota(s==='alarm'&&/✓ Aviso enviado/.test(t)&&A.mundo.enviados.length===2,'AYUDA suena con el ayudante parado y avisa a la familia en cuanto vuelve',[s,t,A.mundo.enviados]);
+ nota(!nav.some(u=>/^antonio-wa/.test(u)),'Nunca abre una pregunta del navegador que no puede contestar',nav);nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
 async tablet_lenta(){
  const A=await nueva({datos:{scanSpd:2500},lento:process.env.CI?1.5:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');const v=await hasta(A,v=>v.titulo==='Necesito');nota(e.ok&&v.titulo==='Necesito','Con la tablet lenta elige bien',v.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
 async doble(){
