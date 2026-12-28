@@ -20,7 +20,7 @@ Si la cámara deja de funcionar estando fuera, vuelve solo tras 1 minuto sin usa
 
 La esquina se elige en Ajustes › Más ajustes › Ayudante de WhatsApp › Sitio del botón «Volver».
 
-Son dos procesos que se vigilan: si uno se cierra o se cuelga, el otro lo arranca. No puede salir encima de la pantalla de bloqueo ni de los permisos de administrador de Windows.
+Son dos procesos que se vigilan: si uno se cierra o se cuelga, el otro lo arranca. Si se cierran los dos, los arranca la reserva, una tarea de Windows («Ayudante WhatsApp comunicador» en el Programador de tareas) que Windows abre otra vez en un minuto si también se cierra. Si Antonio pide volver mientras el ayudante está caído, la petición espera hasta 3 minutos y se cumple en cuanto arranca. No puede salir encima de la pantalla de bloqueo ni de los permisos de administrador de Windows.
 
 ## Llamadas
 
@@ -33,4 +33,4 @@ En el comunicador: Personas › la persona › «Llamar» › «Videollamada» o
 - En WhatsApp, el micrófono y la cámara tienen que tener permiso: haz una llamada de prueba a mano la primera vez.
 - Los botones se buscan por su nombre, en español o inglés. Si WhatsApp los cambia, en `registro.txt` se apuntan los que hay.
 
-Para quitarlo: borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador` y reinicia.
+Para quitarlo: borra la tarea «Ayudante WhatsApp comunicador» del Programador de tareas, borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador` y reinicia.

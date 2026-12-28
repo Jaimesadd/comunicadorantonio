@@ -20,7 +20,9 @@ exit /b
 #   - Llama: abre el chat, COMPRUEBA que es el de esa persona, pulsa llamar y
 #     vuelve al comunicador. Tambien contesta y cuelga, sin tocar WhatsApp.
 #   - Se vigila solo: si el ayudante se cierra o se cuelga, el guardian lo
-#     vuelve a arrancar, y al reves.
+#     vuelve a arrancar, y al reves. Si se cierran los dos, lo hace la reserva,
+#     que es una tarea de Windows: si se cierra todo, Windows la abre otra vez
+#     en un minuto.
 #  Habla con el comunicador por http://localhost:47813, solo dentro de esta
 #  tablet y solo con la web del comunicador. No envia nada a otro sitio.
 #
@@ -29,7 +31,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.3'
+$VERSION_AY = '2.4'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -78,6 +80,7 @@ $S = [hashtable]::Synchronized(@{
     quien    = $null   # quien llama, segun el aviso de Windows
     vigia    = Get-Date
     reabrir  = $false
+    ocupado  = $false   # enviando o llamando: puede tardar mas en dar una vuelta
     latido   = [DateTime]::UtcNow   # ultima vuelta del bucle principal: el guardian lo mira
     volver   = 'ad'   # esquina del boton Volver (a/b = arriba/abajo, d/i = derecha/izquierda)
     camara   = 'no'   # como elige: no, ojos (cerrarlos) o up (mirar arriba). Lo dice el comunicador
@@ -127,7 +130,7 @@ $CODIGO_SERVIDOR = {
                     $lista = @($S.mensajes.ToArray() | Where-Object { $_.n -gt $desde })
                     $vo = [string]$q.QueryString['volver']; if ($vo -match '^[ab][di]$') { $S.volver = $vo }
                     $ca = [string]$q.QueryString['camara']; if ($ca -match '^(no|ojos|up)$') { $S.camara = $ca; $S.mudo = $q.QueryString['mudo'] -eq '1' }
-                    $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; fuera = $S.fuera; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista
+                    $sal = @{ ok = $true; version = $S.version; latido = [int]([DateTime]::UtcNow - $S.latido).TotalSeconds; ocupado = $S.ocupado; fuera = $S.fuera; sesion = $S.sesion; n = $S.n; whatsapp = $S.whatsapp; avisos = $S.avisos; mensajes = $lista
                         llamada = @{ estado = $S.llamada.estado; n = $S.llamada.n; quien = $S.llamada.quien; desde = $S.llamada.desde } }
                 }
                 elseif ($q.HttpMethod -eq 'POST' -and $ruta -eq '/volver') { $S.pedirVolver = $true; $sal = @{ ok = $true } }
@@ -1105,7 +1108,7 @@ function Bucle-Principal {
     while (-not $S.fin) {
         $S.latido = [DateTime]::UtcNow
         $t = $null
-        if ($S.cola.TryDequeue([ref]$t)) { Hacer-Trabajo $t }
+        if ($S.cola.TryDequeue([ref]$t)) { $S.ocupado = $true; try { Hacer-Trabajo $t } finally { $S.latido = [DateTime]::UtcNow; $S.ocupado = $false } }
         [System.Windows.Forms.Application]::DoEvents()
         # un fallo del boton no puede parar los mensajes, ni al reves
         try { Vigilar-ArranqueWA } catch { $script:AbreWA = $null; Registrar ('Arranque: ' + $_.Exception.Message) }
@@ -1134,34 +1137,51 @@ function Parar-Modo([string]$modo) {
 }
 function Parar-Otros {
     # dos veces: se reviven el uno al otro
-    1..2 | ForEach-Object { Parar-Modo 'Guardian'; Parar-Modo 'Servidor'; Start-Sleep -Milliseconds 300 }
+    try { Disable-ScheduledTask -TaskName $TAREA -ErrorAction Stop | Out-Null } catch { }
+    1..2 | ForEach-Object { Parar-Modo 'Reserva'; Parar-Modo 'Guardian'; Parar-Modo 'Servidor'; Start-Sleep -Milliseconds 300 }
 }
 
 # ---------- guardian: Antonio no puede quedarse sin el boton de volver ----------
-$MX_SERVIDOR = 'Local\AyudanteComunicadorWhatsApp'; $MX_GUARDIAN = 'Local\AyudanteComunicadorGuardian'
-$COLGADO = 180   # segundos sin dar una vuelta: mas que el envio mas lento
+$MX_SERVIDOR = 'Local\AyudanteComunicadorWhatsApp'; $MX_GUARDIAN = 'Local\AyudanteComunicadorGuardian'; $MX_RESERVA = 'Local\AyudanteComunicadorReserva'
+$TAREA = 'Ayudante WhatsApp comunicador'
+$COLGADO = 180   # segundos sin dar una vuelta mientras envia: mas que el envio mas lento
+$COLGADO_LIBRE = 60   # ... y cuando no esta enviando nada
 function Esta-Vivo([string]$nombre) {
     $m = $null
     if ([System.Threading.Mutex]::TryOpenExisting($nombre, [ref]$m)) { $m.Dispose(); return $true }
     return $false
 }
 function Vigilar-Servidor {
-    $fallos = 0; $arranques = 0; $desde = [DateTime]::MinValue
+    $fallos = 0; $arranques = 0; $desde = [DateTime]::MinValue; $contesto = $false
     while ($true) {
         if (-not (Esta-Vivo $MX_SERVIDOR)) {
             # da tiempo a arrancar; si falla una y otra vez, espera mas entre intentos
             if (((Get-Date) - $desde).TotalSeconds -ge [Math]::Min(60, 10 + 5 * $arranques)) {
                 if ($desde -ne [DateTime]::MinValue) { Registrar 'Guardian: el ayudante estaba cerrado, se arranca' }
-                Arrancar 'Servidor'; $desde = Get-Date; $arranques++; $fallos = 0
+                Arrancar 'Servidor'; $desde = Get-Date; $arranques++; $fallos = 0; $contesto = $false
             }
         }
         else {
             $e = Pedir '/mensajes'
-            if ($e -and $e.latido -lt $COLGADO) { $fallos = 0; $arranques = 0; $desde = (Get-Date).AddSeconds(-60) }
-            elseif (++$fallos -ge 15) { Registrar 'Guardian: el ayudante no contesta, se reinicia'; Parar-Modo 'Servidor'; $fallos = 0; $desde = (Get-Date).AddSeconds(-60) }
+            if ($e -and $e.latido -lt $(if ($e.ocupado) { $COLGADO } else { $COLGADO_LIBRE })) { $contesto = $true; $fallos = 0; $arranques = 0; $desde = (Get-Date).AddSeconds(-60) }
+            elseif (++$fallos -ge $(if ($contesto) { 6 } else { 15 })) {   # recien arrancado se le da mas tiempo
+                Registrar 'Guardian: el ayudante no contesta, se reinicia'; Parar-Modo 'Servidor'; $fallos = 0; $contesto = $false; $desde = (Get-Date).AddSeconds(-60) }
         }
         Start-Sleep -Seconds 2
     }
+}
+function Poner-Reserva {
+    # Windows mira cada minuto si la reserva esta en marcha. No hace falta ser administrador.
+    # Mientras funciona no se abre otra (IgnoreNew), asi que no parpadea nada en la pantalla
+    try {
+        $a = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument (Orden-Ps '-Modo Reserva')
+        $d = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(-1) -RepetitionInterval (New-TimeSpan -Minutes 1)
+        $c = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
+        $q = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
+        Register-ScheduledTask -TaskName $TAREA -Action $a -Trigger $d -Settings $c -Principal $q -Force -ErrorAction Stop | Out-Null
+        Start-ScheduledTask -TaskName $TAREA -ErrorAction Stop
+        return $true
+    } catch { Registrar ('Reserva: ' + $_.Exception.Message); return $false }
 }
 function Instalar {
     Add-Type -AssemblyName System.Windows.Forms
@@ -1176,6 +1196,7 @@ function Instalar {
         $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Ayudante WhatsApp comunicador.lnk'))
         $l.TargetPath = $ps; $l.Arguments = (Orden-Ps '-Modo Guardian'); $l.WindowStyle = 7; $l.Save()
         Arrancar 'Guardian'
+        $reserva = Poner-Reserva
         $ok = $false
         for ($i = 0; $i -lt 40 -and -not $ok; $i++) { Start-Sleep -Milliseconds 500; $e = Pedir '/mensajes'; $ok = $e -and $e.avisos -ne 'iniciando' }
         if (-not $ok) { throw 'el ayudante no ha arrancado. Mira registro.txt en ' + $CARPETA }
@@ -1184,6 +1205,7 @@ function Instalar {
             $av = "FALTA UN PERMISO para leer los mensajes. Se abre ahora Windows: activa «Acceso a las notificaciones» (tambien para aplicaciones de escritorio)."
             Start-Process 'ms-settings:privacy-notifications'
         }
+        if (-not $reserva) { $av += "`n`nWindows no ha dejado poner la vigilancia de reserva. El ayudante funciona, pero si se cierra del todo habrá que reiniciar la tablet." }
         [void][System.Windows.Forms.MessageBox]::Show("Ayudante instalado. Arranca solo al encender la tablet.`n`nEl botón azul «Volver» sale encima de cualquier programa cuando el comunicador no está delante.`n`n$av`n`nAhora, en el comunicador: Más opciones › Ajustes › Más ajustes › «Ayudante de WhatsApp» = Sí. Si el navegador pregunta por la red local o por aplicaciones de este dispositivo, pulsa Permitir.", 'Ayudante de WhatsApp')
     } catch {
         [void][System.Windows.Forms.MessageBox]::Show('No se ha podido instalar: ' + $_.Exception.Message, 'Ayudante de WhatsApp')
@@ -1226,6 +1248,15 @@ elseif ($Modo -eq 'Guardian') {
     $mutex = New-Object System.Threading.Mutex $true, $MX_GUARDIAN, ([ref]$unico)
     if (-not $unico) { exit }
     Vigilar-Servidor
+}
+elseif ($Modo -eq 'Reserva') {
+    $unico = $false
+    $mutex = New-Object System.Threading.Mutex $true, $MX_RESERVA, ([ref]$unico)
+    if (-not $unico) { exit }
+    while ($true) {
+        if (-not (Esta-Vivo $MX_GUARDIAN)) { Registrar 'Reserva: el guardian estaba cerrado, se arranca'; Arrancar 'Guardian'; Start-Sleep -Seconds 15 }
+        Start-Sleep -Seconds 3
+    }
 }
 else {
     $unico = $false

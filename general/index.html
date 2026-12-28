@@ -413,7 +413,7 @@ const avisados=()=>S.waHelper?avisaA().filter(conTel):[];
 const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+(/^h?i(?!e)/i.test(norm(L[L.length-1]))?' e ':' y ')+L[L.length-1];
 async function avisaWA(D,txt){ // {ok:[personas],duda:[personas],mal:[{p,m}]}. No espera a otros envíos: el ayudante los pone en fila
  const R={ok:[],duda:[],mal:[]};let m=await wh('/mensajes');
- if(!m){location.href='antonio-wa://abrir/';for(let i=0;i<30&&!m;i++){await waEspera(1000);m=await wh('/mensajes')}} // ayudante parado: se arranca
+ if(!m){if(!conOjos())location.href='antonio-wa://abrir/';for(let i=0;i<30&&!m;i++){await waEspera(1000);m=await wh('/mensajes')}} // ayudante parado: se arranca
  if(!m){R.mal=D.map(p=>({p,m:'parado'}));return R}
  const L=[];for(const p of D){const id=waId(),d={id,phone:waNum(p),text:txt};let r=await wh('/enviar',d);if(!r)r=await wh('/enviar',d);L.push({p,id,r})} // el mismo id nunca se envía dos veces
  const t0=Date.now();
@@ -473,6 +473,8 @@ const WH='http://localhost:47813'; // el ayudante, en este mismo aparato
 const WA_RESP='Sí\nNo\nLuego te digo\nTe quiero\nGracias';
 const WA_POR={sin_internet:'no hay internet',numero:'ese número no tiene WhatsApp',sin_sesion:'WhatsApp no está conectado al móvil',parado:'el ayudante está parado',no_abre:'WhatsApp no se abre',chat_no_carga:'el chat no ha cargado',borrador:'había otro texto a medias en ese chat',no_veo:'no puedo comprobar WhatsApp',no_sale:'WhatsApp no lo ha enviado',telefono:'el teléfono no es válido',error:'ha fallado el ayudante'};
 let waHay=null,waInfo={},waFallos=0,waSes='',waN=0,waSt=null,waStT=null,waMal=[],waTo=null,waConv=null,waLock=0,waPick=false,waCd=null,waCdT=null,waMute={},waChain=Promise.resolve(),waBtnPrev='';
+const conOjos=()=>!!S.scan&&camOn(); // elegir con la cámara no cuenta como tocar: los enlaces que abren programas no funcionan o dejan una pregunta del navegador que no puede contestar
+let waParaT=0; // desde cuándo está parado el ayudante
 const waEspera=ms=>new Promise(r=>setTimeout(r,ms));
 async function wh(ruta,datos,ms){const c=new AbortController(),to=setTimeout(()=>c.abort(),ms||3000);
  try{const r=await fetch(WH+ruta,Object.assign({signal:c.signal,cache:'no-store'},datos?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(datos)}:{}));return await r.json()}catch(e){return null}finally{clearTimeout(to)}}
@@ -485,7 +487,7 @@ function waBar(){ // una sola franja arriba: primero los fallos, luego el envío
  else if(waSt){c=waSt.ok?'bien':'';t=waSt.ok?`✓ Enviado a ${waSt.p}: «${waSt.t}»`:`Enviando a ${waSt.p}: «${waSt.t}»…`}
  else if(waTo){t='Respondiendo a '+waTo.n;h=b('waenviar','✓ Enviar')+b('wadejar','✕')}
  else if(U.length){const m=U[0],k=waClave(m);t=`💬 ${waNombre(m)}: ${m.x}`;h=b('waopen',U.length>1?`Leer (${U.length})`:'Leer',k)}
- else if(S.waHelper&&S.waV2&&waHay===false&&!waMute.ay){c='mal';t='El ayudante de WhatsApp está parado: no llegan mensajes.';h=b('waarranca','Arrancar')+b('wamute','✕','ay')}
+ else if(S.waHelper&&S.waV2&&waHay===false&&!waMute.ay){c='mal';if(conOjos()){t=Date.now()-waParaT<180000?'WhatsApp se ha parado. Se arranca solo en un minuto.':'WhatsApp sigue parado: que alguien reinicie la tablet. Hablar y la sirena funcionan.';h=b('wamute','✕','ay')}else{t='El ayudante de WhatsApp está parado: no llegan mensajes.';h=b('waarranca','Arrancar')+b('wamute','✕','ay')}}
  else if(S.waHelper&&waHay&&waInfo.whatsapp===false&&!waMute.wa){c='mal';t='WhatsApp está cerrado: no llegan mensajes.';h=b('waabrir','Abrir')+b('wamute','✕','wa')}
  else if(S.waHelper&&waHay&&['denegado','error'].includes(waInfo.avisos)&&!waMute.av){c='mal';t='Falta un permiso de Windows para leer los mensajes (Ajustes).';h=b('wamute','✕','av')}
  const we=$('waest');if(we)we.textContent=waEstado().replace(/&amp;/g,'&');
@@ -497,6 +499,8 @@ async function waEnviar1(p,tel,t){
  clearTimeout(waStT);waSt={p,t};waBar();const id=waId(),fin=(m,duda)=>{waSt=null;waMal.push({p,tel,t,m,duda});beep(300,350,0.16);waBar()};
  let r=await wh('/enviar',{id,phone:tel,text:t});
  if(r&&!r.ok)return fin('telefono');
+ for(const t1=Date.now();!r&&conOjos()&&Date.now()-t1<120000;){await waEspera(2000);r=await wh('/enviar',{id,phone:tel,text:t})} // con los ojos: espera a que el ayudante se arranque solo
+ if(r?!r.ok:conOjos())return fin(r?'telefono':'parado');
  let visto=!!r;if(!r)location.href=`antonio-wa://send/?phone=${tel}&text=${encodeURIComponent(t)}&id=${id}`; // ayudante parado: este enlace lo arranca con el mismo id
  const t0=Date.now();
  while(Date.now()-t0<(visto?100000:30000)){await waEspera(500);const q=await wh('/trabajo?id='+id);if(!q||!q.ok)continue;
@@ -506,7 +510,7 @@ async function waEnviar1(p,tel,t){
   if(q.estado==='fallo')return fin(q.motivo);
   if(q.estado==='duda')return fin('',true)}
  fin('',true)}
-async function waChat(tel){const id=waId();if(!await wh('/chat',{id,phone:tel}))location.href=`antonio-wa://chat/?phone=${tel}&id=${id}`}
+async function waChat(tel){const id=waId();if(await wh('/chat',{id,phone:tel}))return;if(conOjos())toast('WhatsApp está parado. Se arranca solo: prueba otra vez en un minuto',6000);else location.href=`antonio-wa://chat/?phone=${tel}&id=${id}`}
 /* mensajes recibidos */
 const waTel=p=>waNum(p).length>=9?waNum(p):'';
 const waSolo=t=>String(t).replace(/\D/g,'');
@@ -537,7 +541,7 @@ async function waTick(){let ms=3000;
  if(S.waHelper){const r=await wh(`/mensajes?sesion=${waSes}&desde=${waN}&volver=${S.volver}&camara=${!S.scan||!S.gest||S.gest==='no'?'no':S.gest==='up'?'up':'ojos'}&mudo=${navigator.userActivation&&!navigator.userActivation.hasBeenActive?1:0}`,null,S.waV2?3000:60000); // la primera vez espera a que se conteste al permiso del navegador
   if(r&&r.ok){waFallos=0;waHay=true;ms=1500;waInfo=r;waSes=r.sesion;waN=r.n;if(!S.waV2){S.waV2=1;save();if(tab==='cfg')render()}
    if(waInfo.whatsapp)delete waMute.wa;delete waMute.ay;llRecibe(r.llamada);waRecibe(r.mensajes||[])}
-  else if(++waFallos>=3){waHay=false;ms=8000;llRecibe(null)}
+  else if(++waFallos>=3){if(waHay!==false)waParaT=Date.now();waHay=false;ms=conOjos()?4000:8000;llRecibe(null)}
   waBar()}
  setTimeout(waTick,ms)}
 function waOir(L,corta=true){if(corta)stopAll();duck();let ant='';L.forEach(m=>{const g=waGrupo(m),q=waNombre(m),tx=m.x.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu,' ').replace(/https?:\/\/\S+/g,'un enlace').trim()||'un emoji';
@@ -591,7 +595,7 @@ function waAct(a,v){
  else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
-const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.3?'⚠ Hay uno nuevo, con llamadas y el botón «Volver»: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.4?'⚠ Hay uno nuevo, que se recupera mejor si falla: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
 function avisaCfg(){const L=avisaA(),sin=L.filter(p=>!conTel(p)),hay=avisados();
  return `<div style="width:100%" id="avisacfg"><b>A quién se avisa</b><small>Reciben un WhatsApp cuando pulsa AYUDA, y son la «Familia» de «Enviar a…». Hasta ${AVISA_MAX} personas, con su teléfono puesto.</small><div class="seg" style="margin-top:8px;flex-wrap:wrap">${PEOPLE.map(p=>`<button data-act="avisa" data-v="${esc(p)}" aria-pressed="${L.includes(p)}">${esc(p)}</button>`).join('')}</div>
  <small style="color:var(--ink);font-weight:700;margin-top:8px">${hay.length?`✓ AYUDA avisa a ${esc(lista(hay))}.`:'⚠ Ahora AYUDA solo suena aquí: no avisa a nadie.'}${sin.length?` ⚠ Falta el teléfono de ${esc(lista(sin))}.`:''}</small>${hay.length?'<div class="seg" style="margin-top:8px"><button data-act="avisatest">Enviar prueba</button></div>':''}</div>`}
@@ -1344,8 +1348,8 @@ function eyeFuera(r,now){ // en otro programa: ojos cerrados (o mirando arriba) 
   if(now-BL.ea>=HOME_MS){BL.armed=false;BL.ready=false;BL.ea=0;beep(330,300,0.18);volverAqui()}
  }else{if(BL.ea&&BL.armed&&BL.ready&&BL.visto-BL.ea>=HOME_MS-400){BL.armed=false;beep(330,300,0.18);volverAqui()}eyeRearma(rel,th,now);BL.ea=0;BL.ready=false;eyeReposo(x,cal)}
 }
-async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;
- try{aInicio();for(let i=0;i<8;i++){const r=await wh('/volver',{});if(r&&r.ok){waInfo.fuera=false;break}await waEspera(700)}}finally{BL.volviendo=false}}
+async function volverAqui(){if(!S.waHelper)return;BL.volviendo=true;const t0=Date.now(); // si el ayudante está caído, lo sigue pidiendo hasta que se arranque: Antonio no tiene que volver a cerrar los ojos
+ try{aInicio();for(let i=0;i<8||Date.now()-t0<180000&&(document.hidden||waHay&&waInfo.fuera);i++){const r=await wh('/volver',{});if(r&&r.ok){waInfo.fuera=false;break}await waEspera(700)}}finally{BL.volviendo=false}}
 function eyeStep(r,now,v){ // ojos cerrados o mirar arriba, sostenido un momento
  const G=S.gest;if(G!=='blink'&&G!=='up')return;
  const {x,cal,rel,th}=eyeRel(r,G),ms=EYE_MS[G][S.nodSens]||EYE_MS[G][2];
