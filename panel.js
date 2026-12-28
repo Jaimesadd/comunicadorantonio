@@ -39,7 +39,7 @@ async function aparatos(c){const L=await api(c,'/contents/aparatos');const out=[
 const txt=x=>typeof x==='string'&&x.trim()&&x.length<=400&&!/[\n\r]/.test(x);
 const hay=x=>typeof x==='string'&&!!x.trim();
 const enlace=(k,x)=>!['radios','musica','videos'].includes(k)||/^[^|]*[^|\s][^|]*\|\s*https:\/\/\S+$/.test(x);
-const nombre=(k,x)=>k!=='per'||(x.length<=40&&!!norm(x)&&norm(x)!=='familia'); // «Familia» es el grupo de Telegram
+const nombre=(k,x)=>k!=='per'||(x.length<=40&&!!norm(x)&&norm(x)!=='familia'); // «Familia» son las personas a las que se avisa
 const vale=o=>Array.isArray(o)&&(o[0]==='recarga'?true:o[0]==='ord'?LISTA.test(o[1])&&!/^h:/.test(o[1])&&Array.isArray(o[2])&&o[2].length<=400&&o[2].every(hay):o[0]==='cfg'?Object.prototype.hasOwnProperty.call(CFG,o[1])&&CFG[o[1]].includes(o[2]):o[1]==='fotos'?(o[0]==='+'||o[0]==='-')&&FOTO.test(o[2]):o[0]==='tel'?txt(o[1])&&(o[2]===''||TEL.test(o[2])):LISTA.test(o[1])&&hay(o[2])&&(o[0]==='-'||(o[0]==='+'&&txt(o[2])&&enlace(o[1],o[2])&&nombre(o[1],o[2]))||(o[0]==='='&&txt(o[3])&&enlace(o[1],o[3])&&nombre(o[1],o[3]))));
 function limpio(st){const s={l:{},tel:{},cfg:{},ord:{}};Object.entries((st&&st.ord)||{}).forEach(([k,L])=>{if(LISTA.test('c:'+k)&&Array.isArray(L))s.ord[k]=L.filter(hay)});Object.entries((st&&st.cfg)||{}).forEach(([k,v])=>{if(Object.prototype.hasOwnProperty.call(CFG,k)&&['number','boolean'].includes(typeof v))s.cfg[k]=v});Object.entries((st&&st.l)||{}).forEach(([k,L])=>{if(LISTA.test(k)&&Array.isArray(L))s.l[k]=L.filter(hay)});
  Object.entries((st&&st.tel)||{}).forEach(([p,n])=>{if(typeof n==='string'&&n)s.tel[p]=n});return s}

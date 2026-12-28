@@ -116,7 +116,7 @@ main{padding:10px 10px calc(130px*var(--z))}
 #alarm button{min-height:110px;min-width:260px;border-radius:22px;border:0;background:#fff;color:#000;font-size:34px;font-weight:700}
 .call{position:fixed;left:8px;right:8px;bottom:calc(110px*var(--z));z-index:7;display:none;gap:8px}
 .call.on{display:flex}.call.on>*{flex:1 1 0;min-width:0}.call.on>[data-act=nocall]{flex:0 0 calc(64px*var(--z))}
-.call a.wa,.call button.wa{background:#25d366;color:#05371b}.call button.wa2{background:#128c7e;color:#fff}.call button.tg{background:#229ed9;color:#fff}.call button small{display:block;font-size:calc(14px*var(--z));font-weight:600}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.call a.wa,.call button.wa{background:#25d366;color:#05371b}.call button.wa2{background:#128c7e;color:#fff}.call button.env{background:#229ed9;color:#fff}.call button small{display:block;font-size:calc(14px*var(--z));font-weight:600}.call a small{display:block;font-size:calc(14px*var(--z));font-weight:600;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .call a,.call button{min-height:calc(84px*var(--z));border-radius:18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:calc(22px*var(--z));text-decoration:none;border:0}
 .call .falta{min-height:calc(84px*var(--z));border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:calc(18px*var(--z));background:var(--card);color:var(--ink);border:2px dashed var(--line)}
 .call a{background:#1e8e3e;color:#fff;box-shadow:0 6px 18px rgb(0 0 0/.25)}
@@ -275,6 +275,7 @@ const BASE={
 const WORDS=('almohada silla sol antibiótico antibióticos limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
 const DEF={z:1,waHelper:false,volver:'ad',waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-6',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
+['tgKey','tgChat','tgName'].forEach(k=>delete S[k]); // restos de cuando los avisos iban por Telegram
 if(S.aiModel==='claude-opus-5-5')S.aiModel='claude-opus-5-6'; // quien tenía el Opus anterior pasa al nuevo
 if(!S.calma2){S.calma2=1;S.scanRead=false} // el barrido ya no lee cada opción
 if(!S.calma){S.calma=1;if(S.scanSpd<2500)S.scanSpd=2500} // más tranquilo por defecto
@@ -411,28 +412,36 @@ let callT=null;
 function hideCall(){$('call').classList.remove('on');clearTimeout(callT)}
 let lastTxt='',pend=null;
 const waNum=p=>{const n=(S.tel[p]||'').replace(/[^\d+]/g,'').replace(/^\+/,'').replace(/^00/,'');return n.length===9?'34'+n:n}; // móviles españoles sin prefijo
-const TG='https://api.telegram.org/bot';
-async function tgFind(){if(!S.tgKey)return toast('Primero pon la clave del bot');
- try{const r=await (await fetch(TG+S.tgKey+'/getUpdates')).json();if(!r.ok)return toast('La clave del bot no es válida');
-  const ch=[...r.result].reverse().map(u=>((u.message||u.my_chat_member||u.channel_post||u.edited_message||{}).chat)).find(c=>c&&(c.type==='group'||c.type==='supergroup'));
-  if(!ch)return toast('No encuentro el grupo: escribe algo en el grupo y prueba otra vez');
-  S.tgChat=ch.id;S.tgName=ch.title||'grupo';save();render();toast('Grupo «'+S.tgName+'» guardado')}catch(e){toast('No hay conexión con Telegram')}}
-async function tgSend(txt){if(!S.tgKey||!S.tgChat)return false;
- try{const r=await fetch(TG+S.tgKey+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgChat,text:'Antonio: '+txt})});
-  const u=VOZ_P.get(norm(txt));if(u){const fd=new FormData();fd.append('chat_id',S.tgChat);fd.append('title',txt);fd.append('performer','Antonio');fd.append('audio',await (await fetch(u)).blob(),'antonio.mp3');fetch(TG+S.tgKey+'/sendAudio',{method:'POST',body:fd}).catch(()=>{})}
-  return r.ok}catch(e){return false}}
+/* avisos a la familia: AYUDA, batería y «Familia». Solo con el ayudante, que comprueba que cada mensaje ha salido */
+const AVISA_MAX=3; // van uno detrás de otro y cada uno tarda unos segundos
+const conTel=p=>(S.tel[p]||'').replace(/\D/g,'').length>=9;
+const avisaA=()=>(S.avisa||[]).filter(p=>PEOPLE.includes(p)).slice(0,AVISA_MAX);
+const avisados=()=>S.waHelper?avisaA().filter(conTel):[];
+const lista=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+(/^h?i(?!e)/i.test(norm(L[L.length-1]))?' e ':' y ')+L[L.length-1];
+async function avisaWA(D,txt){ // {ok:[personas],duda:[personas],mal:[{p,m}]}. No espera a otros envíos: el ayudante los pone en fila
+ const R={ok:[],duda:[],mal:[]};let m=await wh('/mensajes');
+ if(!m){location.href='antonio-wa://abrir/';for(let i=0;i<30&&!m;i++){await waEspera(1000);m=await wh('/mensajes')}} // ayudante parado: se arranca
+ if(!m){R.mal=D.map(p=>({p,m:'parado'}));return R}
+ const L=[];for(const p of D){const id=waId(),d={id,phone:waNum(p),text:txt};let r=await wh('/enviar',d);if(!r)r=await wh('/enviar',d);L.push({p,id,r})} // el mismo id nunca se envía dos veces
+ const t0=Date.now();
+ await Promise.all(L.map(async({p,id,r})=>{if(r&&!r.ok)return R.mal.push({p,m:'telefono'});
+  while(Date.now()-t0<100000*(1+D.length)){await waEspera(500);const q=await wh('/trabajo?id='+id);if(!q||!q.ok)continue;
+   if(q.estado==='enviado')return R.ok.push(p);if(q.estado==='fallo')return R.mal.push({p,m:q.motivo});
+   if(q.estado==='duda')return R.duda.push(p);if(q.estado==='desconocido')return r?R.duda.push(p):R.mal.push({p,m:'parado'})}
+  R.duda.push(p)}));
+ return R}
 function confirmar(o){pend=o;$('cftxt').textContent=o.q;document.querySelector('#confirm .cfy').textContent=o.si||'✓ Sí, enviar';$('confirm').classList.add('on');if(S.scan)setTimeout(scanReset,100)}
-const sendable=()=>[...(S.tgChat?['Familia']:[]),...PEOPLE.filter(p=>(S.tel[p]||'').replace(/\D/g,'').length>=9)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
+const sendable=()=>[...(avisados().length?['Familia']:[]),...PEOPLE.filter(conTel)].sort((a,b)=>(a==='Familia'?-1:b==='Familia'?1:((S.sendUse||{})[b]||0)-((S.sendUse||{})[a]||0)));
 let sendTxt='',sendBack='home';
 function faltaTel(q){const c=$('call'); // sin teléfonos no se puede enviar: se dice, en vez de esconder el botón. Con barrido es solo un aviso breve, que no se puede elegir
  c.innerHTML=S.scan?`<div class="falta">📱 ${esc(q)}<small>Se ponen en Más opciones → Ajustes → Más ajustes → Teléfonos</small></div>`:`<button data-act="tels">📱 ${esc(q)}<small>Toca aquí para ponerlos en Ajustes</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(hideCall,S.scan?6000:15000)}
 function sendCard(t){const c=$('call');if(!t)return hideCall();if(!sendable().length)return faltaTel('Para enviarlo por WhatsApp faltan los teléfonos');
- c.innerHTML=`<button class="tg" data-act="sendpick" data-t="${esc(t)}">📤 Enviar a…<small>«${esc(t)}»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.innerHTML=`<button class="env" data-act="sendpick" data-t="${esc(t)}">📤 Enviar a…<small>«${esc(t)}»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},S.scan?30000:15000)}
 function sendTo(p,t){S.sendUse=S.sendUse||{};S.sendUse[p]=(S.sendUse[p]||0)+1;save();
  const fin=()=>{tab=sendBack;render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,150)};
- if(p==='Familia'){tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'));return fin()}
+ if(p==='Familia'){const D=avisados();fin();return D.forEach(q=>waEnviar(q,waNum(q),t))}
  fin();
  if(S.waHelper)waEnviar(p,waNum(p),t);else abreFuera(`https://wa.me/${waNum(p)}?text=${encodeURIComponent(t)}`)}
 /* abre WhatsApp en otra pestaña: el comunicador nunca se cierra. En el móvil, el enlace abre la aplicación */
@@ -440,7 +449,7 @@ function abreFuera(u){let v=null;try{v=window.open(u,'_blank')}catch(e){}if(v){t
  if(/Android|iPhone|iPad/.test(navigator.userAgent)){location.href=u;return}
  toast('El navegador no deja abrir WhatsApp sin tocar la pantalla. Hace falta el ayudante de WhatsApp',6000)}
 function famCard(){const c=$('call');
- c.innerHTML=(lastTxt?`<button class="tg" data-act="tgsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="tg" data-act="tgsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
+ c.innerHTML=(lastTxt?`<button class="env" data-act="famsend" data-v="last">📣 A la familia<small>«${esc(lastTxt)}»</small></button>`:'')+`<button class="env" data-act="famsend" data-v="ven">📣 A la familia<small>«Ven, te necesito»</small></button><button data-act="nocall" aria-label="Cerrar">✕</button>`;
  c.classList.add('on');clearTimeout(callT);callT=setTimeout(()=>{hideCall();if(S.scan)scanReset()},40000)}
 function offerCall(t){
  const p=personOf(t);if(!p)return sendCard(t);
@@ -469,7 +478,7 @@ function setMsg(t){msg=t;$('msg').textContent=msg;if(tab==='kb')renderSugg()}
 /* ---------- WhatsApp: envío comprobado, leer y responder (con el ayudante de la tablet) ---------- */
 const WH='http://localhost:47813'; // el ayudante, en este mismo aparato
 const WA_RESP='Sí\nNo\nLuego te digo\nTe quiero\nGracias';
-const WA_POR={sin_internet:'no hay internet',numero:'ese número no tiene WhatsApp',sin_sesion:'WhatsApp no está conectado al móvil',no_abre:'WhatsApp no se abre',chat_no_carga:'el chat no ha cargado',borrador:'había otro texto a medias en ese chat',no_veo:'no puedo comprobar WhatsApp',no_sale:'WhatsApp no lo ha enviado',telefono:'el teléfono no es válido',error:'ha fallado el ayudante'};
+const WA_POR={sin_internet:'no hay internet',numero:'ese número no tiene WhatsApp',sin_sesion:'WhatsApp no está conectado al móvil',parado:'el ayudante está parado',no_abre:'WhatsApp no se abre',chat_no_carga:'el chat no ha cargado',borrador:'había otro texto a medias en ese chat',no_veo:'no puedo comprobar WhatsApp',no_sale:'WhatsApp no lo ha enviado',telefono:'el teléfono no es válido',error:'ha fallado el ayudante'};
 let waHay=null,waInfo={},waFallos=0,waSes='',waN=0,waSt=null,waStT=null,waMal=[],waTo=null,waConv=null,waLock=0,waPick=false,waCd=null,waCdT=null,waMute={},waChain=Promise.resolve(),waBtnPrev='';
 const waEspera=ms=>new Promise(r=>setTimeout(r,ms));
 async function wh(ruta,datos,ms){const c=new AbortController(),to=setTimeout(()=>c.abort(),ms||3000);
@@ -590,11 +599,15 @@ function waAct(a,v){
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
 const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.3?'⚠ Hay uno nuevo, con llamadas y el botón «Volver»: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+function avisaCfg(){const L=avisaA(),sin=L.filter(p=>!conTel(p)),hay=avisados();
+ return `<div style="width:100%" id="avisacfg"><b>A quién se avisa</b><small>Reciben un WhatsApp cuando pulsa AYUDA y si la tablet se queda con poca batería, y son la «Familia» de «Enviar a…». Hasta ${AVISA_MAX} personas, con su teléfono puesto.</small><div class="seg" style="margin-top:8px;flex-wrap:wrap">${PEOPLE.map(p=>`<button data-act="avisa" data-v="${esc(p)}" aria-pressed="${L.includes(p)}">${esc(p)}</button>`).join('')}</div>
+ <small style="color:var(--ink);font-weight:700;margin-top:8px">${hay.length?`✓ AYUDA avisa a ${esc(lista(hay))}.`:'⚠ Ahora AYUDA solo suena aquí: no avisa a nadie.'}${sin.length?` ⚠ Falta el teléfono de ${esc(lista(sin))}.`:''}</small>${hay.length?'<div class="seg" style="margin-top:8px"><button data-act="avisatest">Enviar prueba</button></div>':''}</div>`}
 function waCfg(){const e=waEstado();
  const n=Object.entries(S.waN||{});
  return `<div class="row"><div><b>Ayudante de WhatsApp (tablet Windows)</b><small>Envía y comprueba que ha salido, enseña aquí los mensajes que llegan, y llama, contesta y cuelga. Hay que instalarlo una vez en la tablet.</small><small id="waest" style="color:var(--ink);font-weight:700;margin-top:6px">${e}</small></div>${seg('waHelper',[[false,'No'],[true,'Sí']])}
  <div class="seg"><a class="file" style="color:inherit;text-decoration:none" href="ayudante/instalar-ayudante-whatsapp.cmd" download>Descargar el ayudante</a></div>
  ${S.waHelper?`<div style="width:100%"><b>Respuestas rápidas</b><small>Una por línea, hasta 8. Salen debajo de cada mensaje.</small><textarea id="warespin" rows="5" class="ta">${esc(S.waResp==null?WA_RESP:S.waResp)}</textarea><div class="seg" style="margin-top:8px"><button data-act="warespsave">Guardar respuestas</button><button data-act="waborra">Borrar mensajes recibidos</button></div>${n.length?`<small style="margin-top:10px">Nombres de WhatsApp reconocidos: ${n.map(([k,p])=>esc(k)+' = '+esc(p)).join(', ')}</small><div class="seg"><button data-act="waolvida">Olvidarlos</button></div>`:''}</div>
+ ${avisaCfg()}
  <div><b>Leer en voz alta los mensajes al llegar</b><small>Con la voz del aparato, no con la suya.</small></div>${seg('waLee',[[false,'No'],[true,'Sí']])}
  <div><b>Sitio del botón «Volver»</b><small>Sale encima de WhatsApp, YouTube o cualquier programa y devuelve al comunicador. Si Antonio elige con la cámara, no necesita pulsarlo: vuelve ${S.gest==='up'?'mirando arriba':'cerrando los ojos'} 3 segundos. Elige una esquina donde no tape nada importante: abajo puede tapar la casilla de escribir de WhatsApp.</small></div>${seg('volver',[['ad','Arriba derecha'],['ai','Arriba izquierda'],['bd','Abajo derecha'],['bi','Abajo izquierda']])}`:''}</div>`}
 
@@ -711,11 +724,12 @@ async function panTick(){const c=panLee();if(!c||!window.PANEL||panOcup||!naviga
    panCfgE=todas.some(o=>Array.isArray(o)&&o[0]==='cfg');if(!listo){panSt='Hay cambios esperando: se aplicarán cuando no lo esté usando';return}
    const a=panEstado();let n=a;P.forEach(x=>{n=PANEL.aplicar(n,x.ops);
     x.ops.filter(o=>PANEL.vale(o)&&o[1]==='per').forEach(o=>{const v=o[0]==='='?o[3]:null; // nombres de WhatsApp ya reconocidos
-     if(o[0]!=='+')Object.keys(S.waN||{}).forEach(k=>{if(S.waN[k]===o[2]){if(v)S.waN[k]=v;else delete S.waN[k]}})})});
+     if(o[0]!=='+')Object.keys(S.waN||{}).forEach(k=>{if(S.waN[k]===o[2]){if(v)S.waN[k]=v;else delete S.waN[k]}});
+     if(o[0]!=='+'&&S.avisa)S.avisa=S.avisa.map(p=>p===o[2]?v:p).filter(Boolean)})}); // y a quién se avisa
    panPon(a,n);if(todas.some(o=>Array.isArray(o)&&o[0]==='recarga'))S.panRec=1;S.panRev=P[P.length-1].rev;save();panPinta();toast('Comunicador actualizado')}
   try{await panFotos(c)}catch(e){if(e&&e.estado!=null)throw e} // sin sitio para fotos: lo demás sigue
   await panRecarga();
-  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze,BAT&&[Math.ceil(BAT.level*10),BAT.charging],!!(S.tgKey&&S.tgChat)]);
+  const st=panEstado(),h=JSON.stringify([st,S.panRev,panFm,panFl,S.panRec?panAv:'',!!S.gaze,BAT&&[Math.ceil(BAT.level*10),BAT.charging],avisados().length]);
   if(h!==panUlt||Date.now()-panT>3*36e5){const f='aparatos/'+c.id+'.json',d={v:1,id:c.id,n:c.n,alta:c.alta,t:Date.now(),ver:PV,pub:PUB,carga:CARGA,rec:S.panRec?panAv:'',fm:panFm,fl:panFl,gaze:!!S.gaze,cam:camOn()?(SUENA?'suena':'muda'):'',bat:batEst(),rev:S.panRev,st,cats:panCats()};
    if(!panSha){const v=await PANEL.leer(c,f).catch(e=>{if(e.estado===-2)return null;throw e});panSha=v&&v.sha}
    try{panSha=await PANEL.escribir(c,f,d,panSha,'Aparato: '+c.n)}catch(e){panSha=null;throw e}
@@ -741,24 +755,26 @@ function panArranca(){addEventListener('hashchange',panHash);addEventListener('o
 
 /* ---------- batería: sin batería se queda sin voz ---------- */
 // un aviso al 20 % y otro al 10 %; se guarda aparte para no repetirlo al recargar ni con dos ventanas abiertas
-const BK='antonio.bat';let BAT=null,batOcup=false;
+const BK='antonio.bat';let BAT=null,batOcup=false,batEsp=0;
 async function batMira(){if(!BAT||batOcup)return;const n=Math.round(BAT.level*100);let d=null;try{d=JSON.parse(localStorage.getItem(BK)||'null')}catch(e){}const av=(d&&d.n)||101;
  if(BAT.charging||n>25){if(d)localStorage.removeItem(BK);return}
- const lim=n<=10?10:n<=20?20:0;if(!lim||av<=lim||!S.tgKey||!S.tgChat)return;
+ const lim=n<=10?10:n<=20?20:0;const D=avisados();if(!lim||av<=lim||!D.length)return;
+ if(Date.now()<batEsp||waHay===null||LL.estado!=='nada'||llHace||document.querySelector('#alarm.on')||(lim>10&&(!waHay||!panLibre())))return; // enviar tapa la pantalla un momento: al 20 % espera a que no la esté usando; al 10 % ya no
  batOcup=true;localStorage.setItem(BK,JSON.stringify({n:lim}));
- const ok=await Promise.race([new Promise(r=>setTimeout(r,30000,false)),tgSend(`🔋 A la tablet le queda un ${n} % de batería y no está cargando. Si se apaga, no podrá hablar ni pedir ayuda.`)]);
- if(!ok)d?localStorage.setItem(BK,JSON.stringify(d)):localStorage.removeItem(BK); // sin internet: se vuelve a intentar al minuto
- batOcup=false}
-function batArranca(){if(!navigator.getBattery)return;navigator.getBattery().then(b=>{BAT=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,batMira));batMira();setInterval(batMira,60000)}).catch(()=>{})}
-const batEst=()=>BAT?{n:Math.round(BAT.level*100),c:!!BAT.charging,tg:!!(S.tgKey&&S.tgChat)}:null;
+ toast('Queda poca batería: aviso a la familia',5000);
+ const R=await avisaWA(D,`🔋 A la tablet de Antonio le queda un ${n} % de batería y no está cargando. Si se apaga, no podrá hablar ni pedir ayuda.`).catch(()=>null),ok=R&&R.ok.length+R.duda.length;
+ if(!ok)d?localStorage.setItem(BK,JSON.stringify(d)):localStorage.removeItem(BK); // no ha salido: se vuelve a intentar en 10 minutos
+ if(!ok)batEsp=Date.now()+6e5;batOcup=false}
+function batArranca(){if(!navigator.getBattery)return;navigator.getBattery().then(b=>{BAT=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,batMira));batMira();setInterval(batMira,10000)}).catch(()=>{})}
+const batEst=()=>BAT?{n:Math.round(BAT.level*100),c:!!BAT.charging,av:!!avisados().length}:null;
 
 /* ---------- alarma ---------- */
-let actx=null,beepT=null,sosT=[],sosEnviado=false;
+let actx=null,beepT=null,sosT=[],SOS=null; // SOS: la alarma de ahora {on, env: a quién le ha llegado, va: enviando, fin: hora en que se paró}
 const hora=()=>new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 function sos(){
  if($('alarm').classList.contains('on'))return;
  if(waCd){clearInterval(waCdT);waCd=null;waPinta()}
- hideCall();ocioPausa();$('alarm').classList.add('on');llPinta();sosEnviado=false;sosT.forEach(clearTimeout);sosT=[];
+ hideCall();ocioPausa();$('alarm').classList.add('on');llPinta();const A=SOS={on:true,env:new Set(),va:false,fin:''};sosT.forEach(clearTimeout);sosT=[];
  try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
  // sirena fuerte: sube y baja de tono
  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();
@@ -772,15 +788,24 @@ function sos(){
  const voz=()=>{if($('alarm').classList.contains('on')){say('Necesito ayuda');sosT.push(setTimeout(voz,10000))}};sosT.push(setTimeout(voz,1500));
  // aviso a la familia: espera 4 segundos por si ha sido sin querer; luego repite cada 3 minutos
  const info=$('sosinfo');
- if(!S.tgChat){info.textContent='Suena solo aquí (Telegram sin configurar)';return}
- let n=4;const cuenta=()=>{if(!$('alarm').classList.contains('on'))return;if(n>0){info.textContent=`Avisando a la familia en ${n}… (Parar si ha sido sin querer)`;n--;sosT.push(setTimeout(cuenta,1000));return}
+ if(!avisados().length){info.textContent=!S.waHelper?'Suena solo aquí: para avisar por WhatsApp hace falta el ayudante':'Suena solo aquí: en Ajustes no hay nadie elegido para avisar';return}
+ let n=4;const cuenta=()=>{if(!A.on)return;if(n>0){info.textContent=`Avisando a la familia en ${n}… (Parar si ha sido sin querer)`;n--;sosT.push(setTimeout(cuenta,1000));return}
   const ult=lastTxt&&lastTxt!=='Necesito ayuda'?` Lo último que dijo: «${lastTxt}».`:'';
-  tgSend(`🆘 ¡AYUDA URGENTE! Ha pulsado la alarma a las ${hora()}.${ult}`).then(ok=>{sosEnviado=sosEnviado||ok;info.textContent=ok?'✓ Aviso enviado a la familia':'⚠ No se pudo avisar: ¿hay internet?'});
-  const rep=()=>{if(!$('alarm').classList.contains('on'))return;tgSend(`🆘 SIGUE SONANDO LA ALARMA (${hora()}). Nadie la ha parado.`);sosT.push(setTimeout(rep,180000))};sosT.push(setTimeout(rep,180000))};
+  sosAvisa(A,`🆘 ¡AYUDA URGENTE! Antonio ha pulsado la alarma a las ${hora()}.${ult}`);
+  const rep=()=>{if(!A.on)return;if(!A.va)sosAvisa(A,`🆘 SIGUE SONANDO LA ALARMA de Antonio (${hora()}). Nadie la ha parado.`);sosT.push(setTimeout(rep,180000))};sosT.push(setTimeout(rep,180000))};
  cuenta();
 }
+/* avisa a todos y, a quien no le llegue, lo intenta otra vez cada 30 segundos mientras suene */
+async function sosAvisa(A,txt){A.va=true;let D=avisados();const info=t=>{if(A.on&&A===SOS)$('sosinfo').textContent=t};
+ info(`Avisando a ${lista(D)} por WhatsApp…`);
+ while(A.on&&D.length){const r=await avisaWA(D,txt).catch(()=>({ok:[],duda:D,mal:[]}));[...r.ok,...r.duda].forEach(p=>A.env.add(p));
+  D=r.mal.filter(x=>!['numero','telefono'].includes(x.m)).map(x=>x.p);
+  info([r.ok.length?`✓ Aviso enviado a ${lista(r.ok)}.`:'',r.duda.length?`⚠ No sé si le ha llegado a ${lista(r.duda)}.`:'',r.mal.length?`⚠ No se pudo avisar a ${lista(r.mal.map(x=>x.p))}: ${WA_POR[r.mal[0].m]||'ha fallado'}.${D.length?' Lo intento otra vez…':''}`:''].filter(Boolean).join(' '));
+  for(let i=0;i<30&&A.on&&D.length;i++)await waEspera(1000)}
+ A.va=false;if(!A.on)sosFin(A)}
+function sosFin(A){if(A.env.size){const D=[...A.env];A.env.clear();avisaWA(D,`✅ Alarma de Antonio parada a las ${A.fin}.`)}}
 function stopSos(){$('alarm').classList.remove('on');llPinta();clearInterval(beepT);sosT.forEach(clearTimeout);sosT=[];stopAll();$('sosinfo').textContent='';
- if(sosEnviado){tgSend(`✅ Alarma parada a las ${hora()}.`);toast('Alarma parada. Avisado a la familia')}else toast('Alarma parada')}
+ const A=SOS;if(!A||!A.on)return;A.on=false;A.fin=hora();toast(A.env.size?'Alarma parada. Se lo digo a la familia':'Alarma parada');if(!A.va)sosFin(A)}
 
 /* ---------- dolor: mapa del cuerpo y escala del 1 al 10 ---------- */
 // [texto del botón, parte, x %, y %]  (el dibujo está de frente: su derecha queda a la izquierda de la pantalla)
@@ -888,7 +913,7 @@ function pinta(){
   let cls='k-'+c.k;if(tab==='sino'){cls=o.t==='Perfectus'?'k-si huge':o.t==='No'?'k-no huge':'k-si'}
   return tile(o.t,cls,edit?'rm':'say',`data-own="${o.own?1:''}" data-i="${o.i??''}"`)}).join('');
  const volver=`<button class="tile volver" data-act="tab" data-v="home">${img('home')}<span>Volver a Inicio</span></button>`;
- m.innerHTML=(tab==='dol'&&!edit?`<div class="head"><h1>${img('dol')}Dolor · ¿dónde le duele?</h1></div>${dolMapa(volver)}<h2 class="sub">Otras frases de dolor</h2><div class="grid">`:head(c)+`<div class="grid">${volver}`)+`${tab==='ocio'&&!edit?ocioHTML():''}${tab==='per'&&S.waHelper&&!edit?`<button class="tile k-per" data-act="tab" data-v="wam"><span style="font-size:calc(56px*var(--z));line-height:1.1">💬</span><span>Mensajes de WhatsApp</span></button>`:''}${tab==='per'&&S.tgChat&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
+ m.innerHTML=(tab==='dol'&&!edit?`<div class="head"><h1>${img('dol')}Dolor · ¿dónde le duele?</h1></div>${dolMapa(volver)}<h2 class="sub">Otras frases de dolor</h2><div class="grid">`:head(c)+`<div class="grid">${volver}`)+`${tab==='ocio'&&!edit?ocioHTML():''}${tab==='per'&&S.waHelper&&!edit?`<button class="tile k-per" data-act="tab" data-v="wam"><span style="font-size:calc(56px*var(--z));line-height:1.1">💬</span><span>Mensajes de WhatsApp</span></button>`:''}${tab==='per'&&avisados().length&&!edit?`<button class="tile k-per fam" data-act="fam">${img('Quiero ver a mi familia')}<span>Avisar a la familia</span></button>`:''}${list}<button class="tile c-add noscan" data-act="add">+<span>Añadir lo escrito arriba</span></button></div>${edit?'<p class="hint">Modo editar: toca una frase para quitarla. Se desactiva en Ajustes.</p>':''}`;
 }
 const KR=['qwertyuiop','asdfghjklñ','zxcvbnm'];
 const KS=['eaosn','rildt','ucmpb','gvyqh','fzjñx'];  // letras por frecuencia en español: las más usadas, antes
@@ -1019,9 +1044,6 @@ function cfgHTML(){
  <label class="tel"><span>Clave</span><input type="password" autocomplete="off" data-el="aiKey" value="${S.aiKey?'••••••••':''}" placeholder="sk-ant-..."></label></div>
  ${S.aiKey?`<div class="row"><div><b>Modelo</b><small>Opus 5.6 escribe mejor. Haiku 5.5 responde antes y gasta mucho menos.</small></div>${seg('aiModel',[['claude-opus-5-6','Opus 5.6'],['claude-haiku-5-5','Haiku 5.5']])}</div>`:''}
  ${waCfg()}
- <div class="row"><div style="width:100%"><b>Avisos a la familia (Telegram)</b><small>Envía frases al grupo de la familia con un toque, con el audio de su voz. AYUDA también avisa al grupo, y la tablet avisa si se queda con poca batería. ${S.tgChat?'Grupo: «'+esc(S.tgName||'')+'» ✓':'Aún no hay grupo.'}</small>
- <label class="tel"><span>Clave del bot</span><input type="password" autocomplete="off" data-el="tgKey" value="${S.tgKey?'••••••••':''}" placeholder="123456:ABC..."></label>
- <div class="seg" style="margin-top:8px"><button data-act="tgfind">Buscar el grupo</button><button data-act="tgtest">Enviar prueba</button></div></div></div>
  <div class="row"><div><b>Teléfonos</b><small>Al elegir una persona, dice su nombre y salen los botones para llamarla y para mandarle un WhatsApp con la última frase que dijo. Los números se guardan en este dispositivo${panLee()?' y en el almacén privado del panel de administrador':' y nunca en la página pública'}.</small></div>${PEOPLE.map(p=>`<label class="tel"><span>${esc(p)}</span><input type="tel" inputmode="tel" data-tel="${esc(p)}" value="${esc(S.tel[p]||'')}" placeholder="Número"></label>`).join('')}
  <div style="width:100%"><b>Pegar lista</b><small>Una persona por línea, por ejemplo «Aida: 610 000 000».</small><textarea id="telpaste" rows="5" style="width:100%;margin-top:8px;font-size:17px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;user-select:text;-webkit-user-select:text"></textarea><div class="seg" style="margin-top:8px"><button data-act="telpaste">Guardar números</button></div></div></div>
  ${ocioCfg()}
@@ -1063,14 +1085,14 @@ function act(b){
  else if(a==='fam')famCard()
  else if(a==='tour')tourStart();
  else if(a==='sendpick'){const tt=t||msg.trim();if(!tt)return toast('Primero di o escribe algo');if(!t&&tab==='kb'&&tt!==lastTxt)learn(tt);hideCall();sendTxt=tt;sendBack=tab==='send'?'home':tab;tab='send';render();window.scrollTo(0,0);if(S.scan)setTimeout(scanReset,120)}
- else if(a==='sendto'){const pp=v,tt=sendTxt;confirmar({q:`¿Enviar «${tt}» a ${pp}${pp==='Familia'?'':' por WhatsApp'}?`,go:()=>sendTo(pp,tt)})}
- else if(a==='tgsend'){const t=v==='last'?lastTxt:'Ven, te necesito';confirmar({q:`¿Enviar «${t}» a la familia?`,go:()=>{hideCall();tgSend(t).then(ok=>toast(ok?'✓ Enviado a la familia':'No se pudo enviar. ¿Hay internet?'))}})}
+ else if(a==='sendto'){const pp=v,tt=sendTxt;confirmar({q:`¿Enviar «${tt}» a ${pp==='Familia'?lista(avisados()):pp} por WhatsApp?`,go:()=>sendTo(pp,tt)})}
+ else if(a==='famsend'){const t=v==='last'?lastTxt:'Ven, te necesito',D=avisados();confirmar({q:`¿Enviar «${t}» a ${lista(D)} por WhatsApp?`,go:()=>{hideCall();D.forEach(p=>waEnviar(p,waNum(p),t))}})}
+ else if(a==='avisa'){const L=avisaA(),i=L.indexOf(v);if(i>=0)L.splice(i,1);else if(!conTel(v))return toast('Primero pon el teléfono de '+v+', más abajo');else if(L.length>=AVISA_MAX)return toast(`Como mucho ${AVISA_MAX} personas: quita antes a otra`);else L.push(v);S.avisa=L;save();render()}
+ else if(a==='avisatest'){const D=avisados();confirmar({q:`¿Enviar un mensaje de prueba a ${lista(D)}?`,go:()=>D.forEach(p=>waEnviar(p,waNum(p),'Prueba del comunicador: por aquí llegarán los avisos de AYUDA.'))})}
  else if(a==='cfyes'){$('confirm').classList.remove('on');const o=pend;pend=null;if(o)o.go()}
  else if(a==='cfno'){$('confirm').classList.remove('on');pend=null}
  else if(a==='pansave')panEnlace(($('panin')||{}).value||'')
  else if(a==='panoff'){if(b.dataset.sure)panQuitar();else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Desconectar'},3000)}}
- else if(a==='tgfind')tgFind()
- else if(a==='tgtest')tgSend('Prueba del comunicador ✓').then(ok=>toast(ok?'✓ Prueba enviada':'No se pudo: revisa la clave y el grupo'))
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
  else if(a==='say'){if(!personOf(t))lastTxt=t;if(tab==='kb')learn(t);setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t);setTimeout(anima,60,b)}
  else if(a==='nocall')hideCall();
@@ -1204,7 +1226,7 @@ function tourSteps(){
   S.waHelper&&T('Para llamar, entra en Personas, elige a alguien y después Llamar. Se verá WhatsApp un momento y volverás aquí solo. Entonces habla con tus frases, como siempre. Para terminar, elige Colgar, arriba.',()=>{tab='per';render();return $('main').querySelector('.grid')}),
   S.waHelper&&T('Si te llaman, saldrá aquí en grande. Elige Contestar o No contestar.',()=>{tab='home';render();return null}),
   S.waHelper&&T('Si sales a WhatsApp, a YouTube o a otro programa, '+(S.scan&&S.gest&&S.gest!=='no'?(S.gest==='up'?'mira hacia arriba':'cierra los ojos')+' tres segundos y vuelves aquí.':'verás un botón azul grande que pone Volver. Elígelo y vuelves aquí.'),()=>{tab='home';render();return null}),
-  T('Si necesitas ayuda urgente, elige AYUDA.'+(S.tgChat?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
+  T('Si necesitas ayuda urgente, elige AYUDA.'+(avisados().length?' También avisa a la familia.':''),()=>{tab='home';render();return document.querySelector('.bar .sos')}),
   T('Ya está. Puedes ver esta guía otra vez en Más opciones, Tutorial.',()=>{tab='home';render();return null})
  ].filter(Boolean)}
 function tourStart(){stopAll();clearInterval(SC.timer);clearTimeout(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
@@ -1494,7 +1516,7 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('click',e=>{if(e.detail===0){const b=e.target.closest('[data-act]');if(b)act(b)}});
 document.addEventListener('change',e=>{
- if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='tgKey'){if(v&&!v.startsWith('•')){S.tgKey=v;S.tgChat=null}else if(!v){S.tgKey='';S.tgChat=null}}else if(k==='aiKey'){if(v&&!v.startsWith('•')){S.aiKey=v;aiCache.clear()}else if(!v)S.aiKey=''}else if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
+ if(e.target.dataset.el){const k=e.target.dataset.el,v=e.target.value.trim();if(k==='aiKey'){if(v&&!v.startsWith('•')){S.aiKey=v;aiCache.clear()}else if(!v)S.aiKey=''}else if(k==='elKey'){if(v&&!v.startsWith('•')){S.elKey=v;elCheck().then(render)}else if(!v)S.elKey=''}else S.elLim=Math.max(0,parseInt(v)||0);save();toast('Guardado');return}
  if(e.target.dataset.tel){S.tel[e.target.dataset.tel]=e.target.value.trim();save();toast('Guardado');return}
  if(e.target.dataset.trozo){const f=e.target.dataset.trozo,v=e.target.value;S.asig[f]=v;save();buildVozP();loadKeys();if(v){toast('«'+v+'» ya suena con su voz');stopAll();playSrc(src(f),()=>{})}else toast('Quitado');return}
  if(e.target.id==='lotein'&&e.target.files.length){loadLote(e.target.files[0]);return}
