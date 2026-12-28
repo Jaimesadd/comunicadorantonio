@@ -136,7 +136,7 @@ async sin_internet(){
  const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);A.mundo.internet=false;A.mundo.wa='fallo';
  await paso(A,'Sí / No');if((await hasta(A,v=>v.titulo==='Sí / No')).titulo==='Inicio')await paso(A,'Sí / No'); // si el sonido se activa justo entonces, el recuadro vuelve a empezar y hay que repetir
  let e=await paso(A,'Gracias');nota(suena(await oye(A,e.desde||0),'Gracias'),'Sin internet sigue hablando con su voz');
- await cierra3(A);e=await paso(A,'Pedir ayuda');await espera(6500);const t=await A.mira(()=>document.getElementById('sosinfo').textContent);await A.foto('pantalla-alarma-sin-internet');nota(/No se pudo avisar a Aida y Tonino: no hay internet/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
+ await cierra3(A);e=await paso(A,'Pedir ayuda');let t='';for(let i=0;i<40&&!/No se pudo/.test(t);i++){await espera(500);t=await A.mira(()=>document.getElementById('sosinfo').textContent)}await A.foto('pantalla-alarma-sin-internet');nota(/No se pudo avisar a Aida y Tonino: no hay internet/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
 async tablet_lenta(){
  const A=await nueva({datos:{scanSpd:2500},lento:process.env.CI?1.5:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');const v=await hasta(A,v=>v.titulo==='Necesito');nota(e.ok&&v.titulo==='Necesito','Con la tablet lenta elige bien',v.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
 async doble(){
