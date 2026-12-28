@@ -80,6 +80,9 @@ try{
   para('Reserva','Guardian','Servidor');const a=enviados().length;await n.ev(()=>{waEnviar('Aida','34600111222','Te quiero')});await wait(5000);pantalla('19-enviar-parado');
   ck('un mensaje pedido con el ayudante parado sale una vez',!!await espera(async()=>/✓ Enviado/.test((await f())[1]),160)&&enviados().length-a===1,[await f(),enviados().length-a]);
   await wait(1500);ck('y sigue en el comunicador',seVe(),delante());ck('sin errores JS (parado)',!n.errores.length,n.errores);
+  // en la tablet se instala sin ser administrador: la reserva se tiene que poder poner igual
+  fs.writeFileSync(D+'normal.ps1',"$env:AYUDANTE_PRUEBA='1';. (Join-Path $env:LOCALAPPDATA 'AyudanteComunicador\\ayudante.ps1');$TAREA='Prueba sin administrador';$a=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators');$r=Poner-Reserva;Set-Content C:\\falso\\normal.txt \"admin=$a reserva=$r\"");
+  ps(`runas /trustlevel:0x20000 "powershell -NoProfile -ExecutionPolicy Bypass -File ${D}normal.ps1"`);const no=await espera(()=>{try{return fs.readFileSync(D+'normal.txt','utf8').trim()}catch(e){return ''}},40);ck('la reserva se pone sin ser administrador',no==='admin=False reserva=True',[no,reg().slice(-300)]);
  }else{
   const n=await nav([[0,14],[1,4.5]]);
   fs.writeFileSync(D+'yt.html',YT);await n.otra('file:///C:/falso/yt.html');const pv=veces('video en pausa');await wait(1500);console.log('en YouTube',JSON.stringify(await n.ev(st)),delante());pantalla('14-youtube-ojos');await vuelve(n,'YouTube');ck('YouTube: queda en pausa',veces('video en pausa')>pv,reg().slice(-300));
