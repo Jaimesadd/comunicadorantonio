@@ -65,8 +65,8 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
  const srv=url?null:await sirve(raiz),base=(url||srv.url)+pagina;
  const nav=await pw.chromium.launch({channel:process.env.ANTONIO_CANAL||undefined,args:mudoPermitido?['--autoplay-policy=no-user-gesture-required']:[]}); // por defecto, como un navegador de verdad: sin tocar la pantalla no hay sonido
  const ctx=await nav.newContext({viewport:{width:tam[0],height:tam[1]},colorScheme:oscuro?'dark':'light',locale:'es-ES',timezoneId:'Europe/Madrid'});
- const mundo={enviados:[],telegram:[],fuera:[],mensajes:[],n:0,ayudante:false,internet:true,pedidos:[],llamada:null,wa:'enviado',trabajos:{},eleven:[],gastado:0,claude:[],almacen:{}};
- // nada sale de aquí: WhatsApp, Telegram, radio, ElevenLabs y Claude son imitaciones
+ const mundo={enviados:[],fuera:[],mensajes:[],n:0,ayudante:false,internet:true,pedidos:[],llamada:null,wa:'enviado',trabajos:{},eleven:[],gastado:0,claude:[],almacen:{}};
+ // nada sale de aquí: WhatsApp, radio, ElevenLabs y Claude son imitaciones
  const J=(r,o)=>r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'},body:JSON.stringify(o)});
  await ctx.route(u=>!u.href.startsWith(new URL(base).origin),async r=>{const q=r.request(),u=new URL(q.url());let d=null;try{d=q.postDataJSON()}catch(e){}
   if(u.port==='47813'){if(!mundo.ayudante)return r.abort();if(q.method()==='OPTIONS')return J(r,{});
@@ -76,7 +76,6 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
    if(u.pathname==='/trabajo')return J(r,{ok:true,estado:mundo.trabajos[u.searchParams.get('id')]||'desconocido',motivo:'sin_internet'});
    return J(r,{ok:true})}
   if(!mundo.internet)return r.abort('internetdisconnected');
-  if(u.host==='api.telegram.org'){mundo.telegram.push({ruta:u.pathname.split('/').pop(),texto:d&&d.text});return J(r,{ok:true,result:[]})}
   if(u.host==='api.elevenlabs.io'){if(/text-to-speech/.test(u.pathname)){mundo.eleven.push({voz:u.pathname.split('/').pop(),texto:d.text});return r.fulfill({status:200,contentType:'audio/wav',headers:{'Access-Control-Allow-Origin':'*'},body:tono})}return J(r,{character_count:mundo.gastado,character_limit:40000})}
   if(u.host==='api.anthropic.com'){if(q.method()==='POST')mundo.claude.push(d.model);return J(r,{stop_reason:'end_turn',content:[{type:'text',text:'Hoy me apetece ver el mar\nHola a todos, os quiero\nHola, qué tal el día'}]})}
   if(u.host==='api.github.com'){const f=u.pathname.split('/contents/')[1];if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*'}});

@@ -1,6 +1,6 @@
 # Probar el comunicador como Antonio
 
-Un Antonio simulado usa el comunicador de verdad: ve la casilla iluminada, tarda en reaccionar, cierra los ojos delante de una cámara y solo da por dicha una frase si ha sonado. El detector de cara es el auténtico. WhatsApp, Telegram, la radio, ElevenLabs y Claude están imitados: **nada sale de aquí**.
+Un Antonio simulado usa el comunicador de verdad: ve la casilla iluminada, tarda en reaccionar, cierra los ojos delante de una cámara y solo da por dicha una frase si ha sonado. El detector de cara es el auténtico. WhatsApp, la radio, ElevenLabs y Claude están imitados: **nada sale de aquí**.
 
     node pruebas/antonio/probar.mjs                          # todo, unos 15 minutos
     node pruebas/antonio/probar.mjs --partes=dia1,cara_temblor

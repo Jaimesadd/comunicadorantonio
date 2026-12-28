@@ -4,7 +4,7 @@ import {abre,espera,AQUI} from './antonio.mjs';import {FUNCIONES,GRUPOS} from '.
 const arg=(n,d)=>{const x=process.argv.find(a=>a.startsWith('--'+n+'='));return x?x.slice(n.length+3):d};
 const RAIZ=path.resolve(arg('raiz',path.join(AQUI,'../..'))),URL_=arg('url',''),PAG=arg('pagina',''),SAL=path.resolve(arg('salida',path.join(os.tmpdir(),'antonio-informe')));
 const TEL={Aida:'600111222',Tonino:'600333444'};
-const OJOS={scan:true,gest:'blink',tel:TEL,waHelper:true,waV2:1,tgKey:'prueba',tgChat:1,tgName:'Familia de prueba'}; // su forma de usarlo: barrido y ojos cerrados
+const OJOS={scan:true,gest:'blink',tel:TEL,waHelper:true,waV2:1,avisa:['Aida','Tonino']}; // su forma de usarlo: barrido y ojos cerrados
 const RAPIDO=process.env.CI?3500:2500; // velocidad del barrido en las historias largas: la normal, que es la que usa Antonio (a 1500, con el equipo ocupado, al simulado se le escapa la casilla); en GitHub, más despacio porque el equipo es lento
 const CATS=[['nec','Necesito'],['dol','Dolor'],['sino','Sí / No'],['emo','Siento'],['per','Personas'],['humor','Humor'],['cui','Cuidados'],['ocio','Ocio']];
 const norm=t=>String(t).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[¿?¡!.,;:"'()_-]/g,' ').replace(/\s+/g,' ').trim();
@@ -71,9 +71,9 @@ async dia3(){ // escribir letra a letra
   let o=[];for(let i=0;i<20&&!o.length;i++){o=(await A.oido(e.desde)).filter(x=>norm(x.que)==='no');if(!o.length)await espera(200)}nota(o.length&&o.every(x=>x.tipo==='suvoz'),'Lo escrito se oye al elegir Hablar',di(o))}
  const x=await cierra3(A);nota(x.ve.titulo==='Inicio','Sale de Escribir cerrando los ojos 3 segundos',x.ve.titulo);await A.fin()},
 async dia4(){ // la alarma
- const A=await nueva({datos:{scanSpd:RAPIDO}});await despierta(A);const e=await paso(A,'Pedir ayuda');
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Pedir ayuda');
  if(e.ok){const v=await hasta(A,v=>v.encima==='alarm');nota(v.encima==='alarm','AYUDA abre la alarma',v.titulo);await espera(3500);const s=await A.mira(()=>[window.__A.fuerte||0,window.__A.nivel||0]);const o=await A.oido(e.desde);nota(s[0]>=4,'La sirena suena fuerte',s);nota(o.some(x=>x.que==='necesito ayuda'&&x.tipo==='suvoz'),'Su voz pide ayuda por encima de la sirena',di(o));
-  await espera(3000);nota(A.mundo.telegram.filter(x=>/AYUDA URGENTE/.test(x.texto||'')).length===1,'Avisa a la familia una vez',A.mundo.telegram);
+  await espera(3000);{const E=A.mundo.enviados;nota(E.length===2&&E.every(x=>/AYUDA URGENTE/.test(x.texto))&&E.map(x=>x.tel).join()==='34600111222,34600333444','Avisa a la familia una vez, por WhatsApp, a cada persona elegida',E);const i=await A.mira(()=>document.getElementById('sosinfo').textContent);nota(/✓ Aviso enviado a Aida y Tonino/.test(i),'La alarma dice a quién ha avisado',i);await A.foto('pantalla-alarma')}
   const x=await cierra3(A,3700);nota(null,'Con la alarma sonando, 3 segundos con los ojos cerrados',x.ve.encima==='alarm'?'la alarma sigue':'la alarma se para y va a '+x.ve.titulo);
   if((await A.ve()).encima==='alarm'){const p=await paso(A,'Parar',{max:20});if(p.ok){const v=await hasta(A,v=>!v.encima);nota(!v.encima,'Puede parar la alarma él solo',v.titulo)}}
   await espera(1200);const q=await A.mira(()=>window.__A.nivel);nota(q<.02,'Al pararla se queda en silencio',q)}
@@ -133,10 +133,10 @@ async salidas(){
 
 /* ---- situaciones difíciles ---- */
 async sin_internet(){
- const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);A.mundo.internet=false;
+ const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);A.mundo.internet=false;A.mundo.wa='fallo';
  await paso(A,'Sí / No');if((await hasta(A,v=>v.titulo==='Sí / No')).titulo==='Inicio')await paso(A,'Sí / No'); // si el sonido se activa justo entonces, el recuadro vuelve a empezar y hay que repetir
  let e=await paso(A,'Gracias');nota(suena(await oye(A,e.desde||0),'Gracias'),'Sin internet sigue hablando con su voz');
- await cierra3(A);e=await paso(A,'Pedir ayuda');await espera(6500);const t=await A.mira(()=>document.getElementById('sosinfo').textContent);nota(/No se pudo avisar/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
+ await cierra3(A);e=await paso(A,'Pedir ayuda');let t='';for(let i=0;i<40&&!/No se pudo/.test(t);i++){await espera(500);t=await A.mira(()=>document.getElementById('sosinfo').textContent)}await A.foto('pantalla-alarma-sin-internet');nota(/No se pudo avisar a Aida y Tonino: no hay internet/.test(t),'Sin internet, la alarma suena y dice que no ha podido avisar',t);await A.fin()},
 async tablet_lenta(){
  const A=await nueva({datos:{scanSpd:2500},lento:process.env.CI?1.5:4});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Necesito');const v=await hasta(A,v=>v.titulo==='Necesito');nota(e.ok&&v.titulo==='Necesito','Con la tablet lenta elige bien',v.titulo);const x=await cierra3(A,4200);nota(x.ve.titulo==='Inicio','Con la tablet lenta, 3 segundos vuelven a Inicio',x.ve.titulo);await A.fin()},
 async doble(){
