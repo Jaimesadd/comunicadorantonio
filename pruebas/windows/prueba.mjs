@@ -125,7 +125,7 @@ try{
  ck('llega el mensaje',/Hola tio/.test(await txt('#wam')),e&&e.avisos);
  if(/Hola tio/.test(await txt('#wam'))){const a=enviados().length;await clic('[data-act=waresp][data-v="Luego te digo"]');await wait(4500);const t=await final();ck('responde',/✓/.test(t)&&enviados().length-a===1,[t,enviados()])}
  // 6. enlace con el ayudante parado: lo arranca y no duplica
- para('Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
+ para('Reserva','Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
  }else if(process.env.PARTE==='5'||process.env.PARTE==='6'){
@@ -213,7 +213,7 @@ try{
  ck('sin errores JS (volver)',!errs.length,errs);await cx.close();await wait(2000);b=await espera(boton);ck('sale con el comunicador cerrado',!!b,delante());await wait(1000);if(b)pulsa(b,2);
  const ab=await espera(()=>/Comunicador/.test(delante()),40);ck('lo vuelve a abrir',!!ab,delante());pantalla('09-reabierto');
  // reinicio del ayudante con el comunicador cerrado
- ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force");para('Guardian','Servidor');await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
+ ps("Get-Process msedge -ErrorAction SilentlyContinue|Stop-Process -Force");para('Reserva','Guardian','Servidor');await wait(2000);ck('sin ayudante no hay boton',!boton(),'');
  ps("Invoke-Item ([Environment]::GetFolderPath('Startup')+'\\Ayudante WhatsApp comunicador.lnk')");b=await espera(boton,60);ck('tras reiniciar sale sin abrir antes el comunicador',!!b,reg().slice(-400));
  }
  ck('sin errores JS',!errs.length,errs);await cx.close().catch(()=>{});
