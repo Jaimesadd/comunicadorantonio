@@ -145,7 +145,7 @@ try{
  para('Reserva','Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
- }else if(process.env.PARTE==='5'||process.env.PARTE==='6'){
+ }else if(['5','6','12'].includes(process.env.PARTE)){
  // 10. llamadas
  const lls=()=>{try{return fs.readFileSync(D+'llamadas.txt','utf8').trim().split('\n').filter(Boolean)}catch(e){return []}};
  const est=async()=>((await pedir('/mensajes'))||{}).llamada||{};const est_=async x=>espera(async()=>(await est()).estado===x,15);
@@ -167,6 +167,14 @@ try{
   await wait(m==='normal'?130000:6000);ck(m+': sigue viendola',v()&&(await est()).estado==='en_curso',[delante(),await est()]);ck(m+': con el boton Volver encima',!!boton(),'');pantalla('13-video-'+m);
   if(m==='menu'){const b=boton();if(b)pulsa(b);ck(m+': puede volver sin colgar',!!await espera(com,6)&&(await est()).estado==='en_curso',delante());await wait(2500);await clic('[data-act=llver]');ck(m+': y verla otra vez',!!await espera(v,8),delante());await wait(3500)}
   entra('fin');ck(m+': cuando cuelgan, vuelve solo',!!await espera(com,12),delante());await wait(3000);ck(m+': y se queda en el comunicador, sin boton',com()&&!boton(),[delante(),boton()]);await libre()}
+ if(process.env.PARTE==='12'){
+  // WhatsApp que no deja leer nada: el boton de llamar se encuentra mirando la pantalla
+  const toc=()=>{try{return fs.readFileSync(D+'tocado.txt','utf8')}catch(e){return ''}},v=()=>/Videollamada|^Aida$/.test(delante().trim());
+  for(const [m,q] of [['cabmenu','video'],['cabdos','video'],['cabmenu','voz'],['cabmuda','video']]){modo(m);const a=lls().length,n=m+' '+q;await pide('Aida',q);await espera(async()=>lls().length>a,60);
+   ck(n+': llama a su numero, una vez',lls().slice(a).join()==='llama|34600111222|'+q,[lls().slice(a),await txt('#lltxt'),toc()]);ck(n+': la llamada se ve',!!await espera(async()=>['en_curso','llamando'].includes((await est()).estado),12),await est());
+   ck(n+': '+(q==='video'?'se queda viendola':'vuelve al comunicador'),!!await espera(q==='video'?v:com,10),delante());await wait(6000);ck(n+': y sigue ahi',q==='video'?v():com(),delante());pantalla('14-'+m+'-'+q);
+   entra('fin');ck(n+': al colgar esta en el comunicador',!!await espera(com,15),delante());ck(n+': sin enviar nada',!enviados().some(x=>/comprobando/.test(x)),enviados());await libre()}
+  ck('no toca el menu del chat ni los mensajes',!/MENU|MENSAJE/.test(toc()),toc());modo('ciega');{const a=lls().length;await pide('Aida','video');ck('sin iconos: lo dice, no llama y vuelve',!!await espera(async()=>/No se ha podido/.test(await txt('#lltxt')),75)&&!!await espera(com,6)&&lls().length===a,[await txt('#lltxt'),delante()]);await libre()}modo('normal')}
  if(process.env.PARTE==='5'){modo('sinllamar');await pide('Aida','video');ck('videollamada que no empieza: vuelve',!!await espera(async()=>/No se ha podido/.test(await txt('#lltxt')),40)&&!!await espera(com,6),delante());await libre();modo('normal')}
  if(process.env.PARTE==='6'){
  // no cuelga ni a tiros: se cierra WhatsApp

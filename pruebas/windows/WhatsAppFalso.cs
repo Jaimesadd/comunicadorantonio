@@ -11,6 +11,7 @@ static class P {
   var f = ll = new W.Window { Title = modo == "titulo" ? "\u200eWhatsApp" : video ? "Videollamada" : "Llamada de voz", Width = 700, Height = 520, WindowStartupLocation = W.WindowStartupLocation.CenterScreen, Topmost = true, Background = W.Media.Brushes.Black };
   var p = new C.StackPanel(); f.Content = p; var n = new C.TextBlock { Text = quien, Foreground = W.Media.Brushes.White }; var e = new C.TextBlock { Text = entra ? (video ? "Videollamada entrante" : "Llamada entrante") : "Sonando…", Foreground = W.Media.Brushes.White }; p.Children.Add(n); p.Children.Add(e);
   Func<string, Action, C.Button> boton = (t, h) => { var b = new C.Button { Content = t, Width = 200, Height = 50 }; b.Click += delegate { h(); }; p.Children.Add(b); return b; };
+  if (modo == "cabmuda") { f.Title = "Aida"; n.Text = "Aida"; e.Text = "..."; f.Closed += delegate { ll = null; Apunta("fin"); }; Apunta("llama|" + quien + "|" + (video ? "video" : "voz")); f.Show(); f.Activate(); return; }
   bool cierra = false; Action fin = () => { cierra = true; f.Close(); }; int s = 0; C.Button cuelga = null, si = null, no = null;
   Action cogida = () => Cada(1000, () => { s++; e.Text = "0:" + s.ToString("00"); return ll == f; });
   Action poner = () => { cuelga = boton("Finalizar\u00a0llamada", () => { Apunta("pulsa colgar"); if (modo != "nocuelga") fin(); }); };
@@ -31,7 +32,7 @@ static class P {
    w.CoreWebView2.ExecuteScriptAsync("abrir(" + "decodeURIComponent('" + Uri.EscapeDataString(u).Replace("'", "%27") + "'),'" + modo + "')"); };
   f.Load += async delegate {
    var env = await CoreWebView2Environment.CreateAsync(null, D + "datos"); await w.EnsureCoreWebView2Async(env);
-   w.CoreWebView2.WebMessageReceived += (s, e) => { string x = e.TryGetWebMessageAsString(); if (x.StartsWith("llama|")) { var q = x.Split('|'); Llamada(q[1], q[2] == "video", false); } else File.AppendAllText(D + "enviados.txt", x.Replace("\n", "\\n") + "\n"); };
+   w.CoreWebView2.WebMessageReceived += (s, e) => { string x = e.TryGetWebMessageAsString(); if (x.StartsWith("toca|")) File.AppendAllText(D + "tocado.txt", x + "\n"); else if (x.StartsWith("llama|")) { var q = x.Split('|'); Llamada(q[1], q[2] == "video", false); } else File.AppendAllText(D + "enviados.txt", x.Replace("\n", "\\n") + "\n"); };
    w.CoreWebView2.NavigationCompleted += delegate { ir(url); };
    w.CoreWebView2.Navigate(new Uri(D + "falso.html").AbsoluteUri);
    var t = new System.Windows.Forms.Timer { Interval = 150 }; t.Tick += delegate { try { if (File.Exists(D + "entra.txt")) { string u = File.ReadAllText(D + "entra.txt"); File.Delete(D + "entra.txt"); if (u.Trim() == "fin") { if (ll != null) ll.Close(); } else Llamada(u.Trim(), true, true); } if (File.Exists(D + "enlace.txt")) { string u = File.ReadAllText(D + "enlace.txt"); File.Delete(D + "enlace.txt"); ir(u); } } catch (IOException) { } }; t.Start(); };

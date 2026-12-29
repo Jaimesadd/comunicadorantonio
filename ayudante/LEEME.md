@@ -32,5 +32,7 @@ En el comunicador: Personas › la persona › «Llamar» › «Videollamada» o
 - Si WhatsApp no obedece a «Colgar», el ayudante cierra WhatsApp para cortar la llamada y lo vuelve a abrir.
 - En WhatsApp, el micrófono y la cámara tienen que tener permiso: haz una llamada de prueba a mano la primera vez.
 - Los botones se buscan por su nombre, en español o inglés. Si WhatsApp los cambia, en `registro.txt` se apuntan los que hay.
+- Si WhatsApp no deja leer sus botones, el ayudante busca el icono de llamar mirando la pantalla (con el lector de texto de Windows, sin internet y sin guardar la foto). Antes comprueba siempre con la marca que el chat es el de ese número.
+- Al instalarse pide a WhatsApp que se deje leer siempre, como con un lector de pantalla para ciegos: añade `--force-renderer-accessibility` a la variable de usuario `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` y cierra WhatsApp una vez.
 
-Para quitarlo: borra la tarea «Ayudante WhatsApp comunicador» del Programador de tareas, borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador` y reinicia.
+Para quitarlo: borra la tarea «Ayudante WhatsApp comunicador» del Programador de tareas, borra «Ayudante WhatsApp comunicador» de la carpeta Inicio (`shell:startup`), la carpeta `%LOCALAPPDATA%\AyudanteComunicador`, la variable de usuario `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` y reinicia.
