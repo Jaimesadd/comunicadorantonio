@@ -31,7 +31,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.7'
+$VERSION_AY = '2.8'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -767,10 +767,11 @@ function Destapar-Comunicador($com) {
         Start-Sleep -Milliseconds 300
     }
 }
+function Viendo-Video { return [bool]($script:Chat -and $script:Chat.hastaFin -and $S.llamada.estado -ne 'nada') }   # mira una videollamada: nadie le saca de ella hasta que cuelguen
 function Sin-Ojos {
     # elige con la camara y la camara no le ve: no podria volver, asi que se vuelve solo.
     # No si alguien esta usando el raton, la pantalla o el teclado.
-    if ($S.camara -eq 'no' -or -not $script:Boton -or $script:EsperaAbrir -gt (Get-Date)) { return $false }
+    if ($S.camara -eq 'no' -or -not $script:Boton -or $script:EsperaAbrir -gt (Get-Date) -or (Viendo-Video)) { return $false }
     $quieto = [Ayu.Ven]::Inactivo(); $ya = Get-Date
     foreach ($x in @($S.ojosEn, $SIN_CAMARA, 'la camara no funciona'), @($S.ojosVe, $SIN_CARA, 'la camara no ve la cara')) {
         $desde = $x[0]; foreach ($o in $script:BotonDesde, $script:UltSolo) { if ($o -gt $desde) { $desde = $o } }
@@ -840,7 +841,7 @@ function Vigilar-Boton {
     if ($script:PedirVolver) { Volver-Ahora; return }
     if ($script:Chat) {
         $lleva = ($ya - $script:Chat.desde).TotalSeconds
-        if ($lleva -gt $VOLVER_SOLO -and [Ayu.Ven]::Inactivo() -gt $VOLVER_SOLO) { Volver-Ahora; return }
+        if (-not (Viendo-Video) -and $lleva -gt $VOLVER_SOLO -and [Ayu.Ven]::Inactivo() -gt $VOLVER_SOLO) { Volver-Ahora; return }
         if ($lleva -lt 3) { return }
     }
     $del = [Ayu.Ven]::GetForegroundWindow()
@@ -1149,7 +1150,7 @@ function Iniciar-Vigia {
     $S.hiloVigia = $ps
 }
 
-$script:LlAntes = 'nada'; $script:Baja = 0; $script:Sostener = [DateTime]::MinValue; $script:LlToca = [DateTime]::MinValue
+$script:LlAntes = 'nada'; $script:LlVideo = $false; $script:Baja = 0; $script:Sostener = [DateTime]::MinValue; $script:LlToca = [DateTime]::MinValue
 function Delante-WhatsApp {
     $h = [Ayu.Ven]::GetForegroundWindow()
     if ($h -eq [IntPtr]::Zero) { return $false }
@@ -1174,6 +1175,7 @@ function Vigilar-Llamada {
         $de = $script:LlAntes; $script:LlAntes = $e
         if ($e -eq 'nada') {
             # se ha acabado: si se habia quedado en WhatsApp, vuelve solo
+            $script:LlVideo = $false
             if ($viendo -or (Delante-WhatsApp)) { $script:Sostener = $ya.AddSeconds(4) }
         }
         elseif ($e -eq 'entrante') {
@@ -1183,7 +1185,8 @@ function Vigilar-Llamada {
         }
         elseif (-not $viendo -and ($de -eq 'nada' -or $de -eq 'entrante')) { $script:Sostener = $ya.AddSeconds(8) }
     }
-    if ($ya -lt $script:Sostener -and $script:EsperaAbrir -lt $ya -and (Delante-WhatsApp)) { Volver-Ahora }
+    if ($e -eq 'nada' -and $viendo -and $script:EsperaAbrir -lt $ya) { Volver-Ahora }   # aunque al colgar no quede WhatsApp delante
+    elseif ($ya -lt $script:Sostener -and $script:EsperaAbrir -lt $ya -and (Delante-WhatsApp)) { Volver-Ahora }
     # la llamada no puede quedarse encima tapando el comunicador
     $h = $S.llamada.h
     $com = [Ayu.Ven]::GetForegroundWindow()
@@ -1201,7 +1204,7 @@ function Ver-Llamada {
     Quitar-Boton; $script:Sostener = [DateTime]::MinValue
     [void][Ayu.Ven]::Activar($h)
     Poner-Boton
-    $script:Chat = @{ desde = Get-Date; llamada = $true }
+    $script:Chat = @{ desde = Get-Date; llamada = $true; hastaFin = $script:LlVideo }
     return @('hecho', '')
 }
 function Buscar-Llamar($h, [bool]$video) {
@@ -1268,7 +1271,15 @@ function Hacer-Trabajo($t) {
     $r = @('duda', '')
     try {
         if ($t.accion -eq 'chat') { $r = Ver-Chat $t $com }
-        elseif ($t.accion -eq 'llamar') { try { $r = Hacer-Llamada $t } finally { $script:Cancelable = $false; $S.fuera = $false; Quitar-Boton; Volver-Comunicador $com } }
+        elseif ($t.accion -eq 'llamar') { 
+            $ve = $false
+            try { $r = Hacer-Llamada $t } finally {
+                $script:Cancelable = $false; $S.fuera = $false
+                # videollamada: se queda viendola hasta que cuelguen. Si no ha empezado, vuelve
+                if ($t.video -and $r[0] -eq 'hecho') { $script:LlVideo = $true; $ve = (Ver-Llamada)[0] -eq 'hecho' }
+                if (-not $ve) { $script:LlVideo = $false; Quitar-Boton; Volver-Comunicador $com }
+            }
+        }
         elseif ($t.accion -eq 'verllamada') { $r = Ver-Llamada }
         elseif ($t.accion -eq 'abrir') { Quitar-Boton; $r = Abrir-WhatsApp $com }
         else {

@@ -602,7 +602,7 @@ function waAct(a,v){
  else if(a==='waborra'){S.waMsgs=[];save();render();waBar();toast('Mensajes borrados de este aparato')}}
 function waLista(){const v=new Set(),L=[...waMs()].reverse().filter(m=>!v.has(waClave(m))&&v.add(waClave(m)));
  return `<div class="head"><h1>💬 Mensajes de WhatsApp</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="per">${img('back')}<span>Atrás</span></button>${L.map(m=>{const p=waQuien(m.de);return `<button class="tile k-per" data-act="waopen" data-v="${esc(waClave(m))}">${p?img(p):''}<span>${m.l?'':'🟢 '}${esc(waNombre(m))}</span><small style="font-weight:400">${esc(m.x.slice(0,60))}</small></button>`}).join('')}</div>${L.length?'':'<p class="hint">Aún no ha llegado ningún mensaje.</p>'}`}
-const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.7?'⚠ Hay uno nuevo, que envía mejor los mensajes: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
+const waEstado=()=>!S.waHelper?'':waHay?`✓ Ayudante conectado (v${esc(waInfo.version||'')}). ${parseFloat(waInfo.version)<2.8?'⚠ Hay uno nuevo, que envía mejor los mensajes: descárgalo y ábrelo otra vez. ':''}${waInfo.whatsapp===false?'⚠ WhatsApp está cerrado.':'✓ WhatsApp abierto.'} ${waInfo.avisos==='permitido'?'✓ Puede leer los mensajes.':waInfo.avisos==='iniciando'?'Arrancando…':'⚠ No puede leer los mensajes: en Windows, Configuración › Privacidad › Notificaciones, activa el acceso (también para aplicaciones de escritorio).'}`:'⚠ No conecta con el ayudante. Instálalo y, si el navegador pide permiso para la red local o las aplicaciones de este dispositivo, pulsa Permitir.';
 function avisaCfg(){const L=avisaA(),sin=L.filter(p=>!conTel(p)),hay=avisados();
  return `<div style="width:100%" id="avisacfg"><b>A quién se avisa</b><small>Reciben un WhatsApp cuando pulsa AYUDA y si la tablet se queda con poca batería, y son la «Familia» de «Enviar a…». Hasta ${AVISA_MAX} personas, con su teléfono puesto.</small><div class="seg" style="margin-top:8px;flex-wrap:wrap">${PEOPLE.map(p=>`<button data-act="avisa" data-v="${esc(p)}" aria-pressed="${L.includes(p)}">${esc(p)}</button>`).join('')}</div>
  <small style="color:var(--ink);font-weight:700;margin-top:8px">${hay.length?`✓ AYUDA avisa a ${esc(lista(hay))}.`:'⚠ Ahora AYUDA solo suena aquí: no avisa a nadie.'}${sin.length?` ⚠ Falta el teléfono de ${esc(lista(sin))}.`:''}</small>${hay.length?'<div class="seg" style="margin-top:8px"><button data-act="avisatest">Enviar prueba</button></div>':''}</div>`}
@@ -617,7 +617,7 @@ function waCfg(){const e=waEstado();
 
 /* ---------- llamadas por WhatsApp (con el ayudante): llamar, contestar y colgar sin salir de aquí ---------- */
 const LL_POR={...WA_POR,sin_boton:'no encuentro el botón de llamar de WhatsApp',no_empieza:'WhatsApp no ha empezado la llamada',ya_en_llamada:'ya hay otra llamada',cancelado:'la has cancelado',viejo:'hay que poner el ayudante nuevo (Ajustes)',parado:'el ayudante está parado',no_contesta:'WhatsApp no la ha cogido',no_rechaza:'WhatsApp no la ha rechazado',no_cuelga:'WhatsApp no cuelga. Pide ayuda',ya_no:'ya ha terminado'};
-let LL={estado:'nada',n:0,quien:'',desde:0},llHace=null,llMal=null,llFin=0,llPide=null,llVista='',llBtn='',llBloq=0,llA='';
+let LL={estado:'nada',n:0,quien:'',desde:0},llHace=null,llMal=null,llFin=0,llPide=null,llVid=false,llVe=0,llVista='',llBtn='',llBloq=0,llA='';
 const llOcup=()=>['colgar','contestar','rechazar'].includes(llHace);
 const llOjos=()=>!!S.scan&&camOn(); // elige con la cámara: WhatsApp no debe quitársela ni sacarle de aquí
 const llNombre=()=>{const q=LL.quien||(llA&&LL.estado!=='entrante'?llA:'');return q?(waQuien(q)||q):''};
@@ -625,7 +625,7 @@ const llTiempo=()=>{const s=Math.max(0,Math.floor((Date.now()-LL.desde)/1000));r
 function llRecibe(x){const a=LL.estado;LL=x&&x.estado?x:{estado:'nada',n:LL.n,quien:'',desde:0};
  if(LL.estado!==a){
   if(a==='nada'){hideCall();ocioPausa();if($('big').classList.contains('on'))$('big').classList.remove('on');if(waCd){clearInterval(waCdT);waCd=null;waPinta()}llMal=null;llPide=null;llFin=0}
-  if(LL.estado==='nada'){llFin=Date.now()+6000;llHace=null;if(pend&&pend.ll){pend=null;$('confirm').classList.remove('on')}setTimeout(llPinta,6100)}
+  if(LL.estado==='nada'){llVid=false;llFin=Date.now()+6000;llHace=null;if(pend&&pend.ll){pend=null;$('confirm').classList.remove('on')}setTimeout(llPinta,6100)}
   else if(a==='entrante'&&llOcup())llHace=null}
  if(LL.estado==='entrante'&&TOUR)tourEnd();
  llPinta()}
@@ -634,29 +634,29 @@ function llPinta(){ // la pantalla grande (llamar a… / te llaman) y la franja 
  const alarma=$('alarm').classList.contains('on');let k='',h='';
  if(LL.estado==='entrante'&&!alarma){const q=llNombre();k='e'+LL.n+'|'+q+'|'+(llOcup()?1:0)+'|'+(llMal?llMal.m:'');
   h=`<p>📞 ${q?`Te llama ${esc(q)}`:'Te llaman por WhatsApp'}<small>${llOcup()?'Un momento…':llMal?'⚠ '+esc(LL_POR[llMal.m]||'Ha fallado')+'. Prueba otra vez.':'Al contestar te oirán'+(llOjos()?'':' y quizá te vean')+'. Habla con tus frases, como siempre.'}</small></p>`+(llOcup()?'':`<div id="llops">${b('llcontesta','✓ Contestar',null,'si')}${b('llrechaza','✕ No contestar',null,'no')}${b('sos','🆘 AYUDA')}</div>`)}
- else if(llPide&&!alarma){const oj=llOjos();k='p'+llPide+'|'+oj;h=`<p>¿Llamar a ${esc(llPide)}?<small>Se verá WhatsApp un momento y volverás aquí solo.${oj?' Será solo con voz.':''}</small></p><div id="llops">${oj?b('llvoz','📞 Llamar',null,'si'):b('llvideo','🎥 Videollamada',null,'si')+b('llvoz','📞 Solo voz')}${b('llno','✕ No llamar',null,'no')}</div>`}
+ else if(llPide&&!alarma){const oj=llOjos();k='p'+llPide+'|'+oj;h=`<p>¿Llamar a ${esc(llPide)}?<small>«Videollamada»: le ves y le oyes en WhatsApp, y al colgar vuelves aquí solo. «Solo voz»: sigues aquí y hablas con tus frases.</small></p><div id="llops">${b('llvideo','🎥 Videollamada',null,'si')+b('llvoz','📞 Solo voz')}${b('llno','✕ No llamar',null,'no')}</div>`}
  const e=$('ll');if(k!==llVista){const nueva=k.split('|')[0]!==llVista.split('|')[0];llVista=k;e.innerHTML=h;e.classList.toggle('on',!!k);
   if(k&&nueva){llBloq=Date.now()+1200;e.classList.add('espera');clearTimeout(llPinta.t);llPinta.t=setTimeout(()=>e.classList.remove('espera'),1200)} // recién aparecida no hace caso: quizá ya miraba ahí
   waRescan()}
  let c='',t='',x='';const q=llNombre();
  if(LL.estado==='llamando'||LL.estado==='en_curso'){t=llHace==='colgar'?'Colgando…':LL.estado==='llamando'?`📞 Llamando${q?' a '+q:''}…`:`📞 En llamada${q?' con '+q:''} · ${llTiempo()}`;
   if(llMal)t='⚠ '+(LL_POR[llMal.m]||'Ha fallado');
-  if(BL.caida&&llOjos()&&llHace!=='colgar'){c='mal';t=`⚠ Sin cámara no veo tus ojos. Cuelgo en ${Math.max(0,Math.ceil((LL_SINCAM-Date.now()+BL.caida)/1000))} s`}
-  if(llHace!=='colgar')x=(LL.estado==='en_curso'?b('llespera','✋ Espera, escribo'):'')+(llOjos()?'':b('llver','👁 Ver'))+b('llcolgar','Colgar',null,'colgar')}
+  if(BL.caida&&llOjos()&&llHace!=='colgar'){c='mal';t=`⚠ Sin cámara no veo tus ojos. Cuelgo en ${Math.max(0,Math.ceil((LL_SINCAM-Date.now()+Math.max(BL.caida,llVe))/1000))} s`}
+  if(llHace!=='colgar')x=(LL.estado==='en_curso'?b('llespera','✋ Espera, escribo'):'')+(llOjos()&&!llVid?'':b('llver','👁 Ver'))+b('llcolgar','Colgar',null,'colgar')}
  else if(llHace){t=`Llamando a ${llHace}…`}
  else if(llMal){c='mal';t=llMal.m==='cancelado'?`Llamada a ${llMal.p} cancelada`:`⚠ No se ha podido llamar a ${llMal.p}: ${LL_POR[llMal.m]||'ha fallado'}.`;x=(llMal.m==='viejo'?'':b('llotra','Reintentar'))+b('llok','✕')}
  else if(llFin>Date.now()){c='fin';t='Llamada terminada'}
  const B=$('llBar');B.className=c;B.classList.toggle('on',!!t);if($('lltxt').textContent!==t)$('lltxt').textContent=t;
  const s=c+(t?1:0)+x;if(llBtn!==s){llBtn=s;$('llbtns').innerHTML=x;if(tab==='home')requestAnimationFrame(fitHome);waRescan()}}
 const LL_SINCAM=30000; // sin cámara no puede colgar ni pedir nada: a los 30 s se cuelga y la cámara vuelve
-setInterval(()=>{const act=LL.estado==='en_curso'||LL.estado==='llamando';if(act&&BL.caida&&llOjos()&&!llOcup()&&Date.now()-BL.caida>LL_SINCAM){BL.caida=Date.now();llHaz('colgar','/colgar',45)}if(act)llPinta()},1000);
+setInterval(()=>{const act=LL.estado==='en_curso'||LL.estado==='llamando';if(act&&llVid&&(document.hidden||waInfo.fuera))llVe=Date.now();if(act&&BL.caida&&llOjos()&&!llOcup()&&Date.now()-Math.max(BL.caida,llVe)>LL_SINCAM){BL.caida=Date.now();llHaz('colgar','/colgar',45)}if(act)llPinta()},1000);
 async function llTrabajo(ruta,datos,seg){ // pide algo al ayudante y espera a saber cómo ha ido: '' = bien
  const id=waId(),d={...datos,id};let r=await wh(ruta,d);
  if(!r){if(ruta!=='/llamar')return 'parado';location.href='antonio-wa://abrir/';for(let i=0;i<40&&!r;i++){await waEspera(1000);const m=await wh('/mensajes');if(m&&m.ok)r=await wh(ruta,d)}if(!r)return 'parado'}
  if(!r.ok)return parseFloat(waInfo.version)<2.3?'viejo':'telefono';
  const t0=Date.now();while(Date.now()-t0<seg*1000){await waEspera(300);const q=await wh('/trabajo?id='+id);if(!q||!q.ok)continue;if(q.estado==='hecho')return '';if(q.estado==='fallo')return q.motivo||'error';if(q.estado==='duda'||q.estado==='desconocido')return 'error'}
  return 'error'}
-async function llLlama(p,video){if(llHace||LL.estado!=='nada')return;llHace=p;llA=p;llMal=null;ocioPausa();stopAll();llPinta();
+async function llLlama(p,video){if(llHace||LL.estado!=='nada')return;llHace=p;llA=p;llMal=null;llVid=!!video;llVe=0;ocioPausa();stopAll();llPinta();
  const m=await llTrabajo('/llamar',{phone:waNum(p),video},100);if(llHace===p)llHace=null;if(m&&LL.estado==='nada'){llMal={p,video,m};beep(300,350,0.16)}llPinta()}
 async function llHaz(que,ruta,seg){if(llOcup())return;const n=LL.n;llHace=que;llMal=null;llPinta();const m=await llTrabajo(ruta,{n},seg);if(llHace===que)llHace=null;
  if(m&&LL.n===n&&LL.estado!=='nada'){llMal={m};beep(300,350,0.16)}llPinta()}
@@ -902,7 +902,7 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 29-dic b · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 29-dic c · voz v6</p>`;return}
  if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
