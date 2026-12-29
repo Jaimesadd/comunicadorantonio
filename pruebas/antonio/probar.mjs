@@ -57,7 +57,7 @@ async dia1(){
 async dia2(){ // mandar un mensaje a la persona correcta, y arrepentirse
  const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);
  await paso(A,'Siento');let e=await paso(A,'Te quiero');await espera(600);e=await paso(A,/^📤?\s*Enviar a…/);if(e.ok)nota(/Enviar «Te quiero» a/.test(e.ve.titulo),'Puede mandar la frase que acaba de decir',e.ve.titulo);
- e=await paso(A,'Aida');if(e.ok)nota(e.ve.encima==='confirm'&&!A.mundo.enviados.length,'Pregunta antes de enviar',e.ve.titulo);
+ e=await paso(A,'Aida');if(e.ok)e.ve=await hasta(A,v=>v.encima==='confirm');if(e.ok)nota(e.ve.encima==='confirm'&&!A.mundo.enviados.length,'Pregunta antes de enviar',e.ve.titulo);
  e=await paso(A,/No$/);nota(!A.mundo.enviados.length&&!(await A.ve()).encima,'Si dice que no, no se envía nada',A.mundo.enviados);
  e=await paso(A,'Aida');e=await paso(A,/Sí, enviar/);await espera(2500);
  nota(A.mundo.enviados.length===1&&A.mundo.enviados[0].tel==='34600111222'&&A.mundo.enviados[0].texto==='Te quiero','Llega a Aida, una sola vez y con el texto exacto',A.mundo.enviados);
@@ -73,7 +73,7 @@ async dia3(){ // escribir letra a letra
 async dia4(){ // la alarma
  const A=await nueva({datos:{scanSpd:RAPIDO}});A.mundo.ayudante=true;await despierta(A);const e=await paso(A,'Pedir ayuda');
  if(e.ok){const v=await hasta(A,v=>v.encima==='alarm');nota(v.encima==='alarm','AYUDA abre la alarma',v.titulo);await espera(3500);const s=await A.mira(()=>[window.__A.fuerte||0,window.__A.nivel||0]);const o=await A.oido(e.desde);nota(s[0]>=4,'La sirena suena fuerte',s);nota(o.some(x=>x.que==='necesito ayuda'&&x.tipo==='suvoz'),'Su voz pide ayuda por encima de la sirena',di(o));
-  await espera(3000);{const E=A.mundo.enviados;nota(E.length===2&&E.every(x=>/AYUDA URGENTE/.test(x.texto))&&E.map(x=>x.tel).join()==='34600111222,34600333444','Avisa a la familia una vez, por WhatsApp, a cada persona elegida',E);const i=await A.mira(()=>document.getElementById('sosinfo').textContent);nota(/✓ Aviso enviado a Aida y Tonino/.test(i),'La alarma dice a quién ha avisado',i);await A.foto('pantalla-alarma')}
+  await espera(3000);{const E=A.mundo.enviados;nota(E.length===2&&E.every(x=>/AYUDA URGENTE/.test(x.texto))&&E.map(x=>x.tel).join()==='34600111222,34600333444','Avisa a la familia una vez, por WhatsApp, a cada persona elegida',E);let i='';for(let k=0;k<30&&!/✓/.test(i);k++){i=await A.mira(()=>document.getElementById('sosinfo').textContent);await espera(200)}nota(/✓ Aviso enviado a Aida y Tonino/.test(i),'La alarma dice a quién ha avisado',i);await A.foto('pantalla-alarma')}
   const x=await cierra3(A,3700);nota(null,'Con la alarma sonando, 3 segundos con los ojos cerrados',x.ve.encima==='alarm'?'la alarma sigue':'la alarma se para y va a '+x.ve.titulo);
   if((await A.ve()).encima==='alarm'){const p=await paso(A,'Parar',{max:20});if(p.ok){const v=await hasta(A,v=>!v.encima);nota(!v.encima,'Puede parar la alarma él solo',v.titulo)}}
   await espera(1200);const q=await A.mira(()=>window.__A.nivel);nota(q<.02,'Al pararla se queda en silencio',q)}
