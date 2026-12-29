@@ -367,6 +367,11 @@ function Pinchar-El($h, $el) {
     } catch { return $false } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
 }
 function Pulsar-RatonEnviar($h) { $b = Boton-Enviar $h; if ($b) { return (Pinchar-El $h $b) }; return $false }
+function Pinchar-Casilla($h) {
+    Quitar-Teclado
+    if ($script:Boton) { $script:Boton.Visible = $false }
+    try { [void][Ayu.Ven]::PincharCasilla($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+}
 function Pinchar-Flecha($h) {
     if ($script:Boton) { $script:Boton.Visible = $false }
     try { return [Ayu.Ven]::PincharFlecha($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
@@ -417,9 +422,7 @@ function Esperar-Copia([string]$tel, [string]$texto, $fin) {
         if ($h -eq [IntPtr]::Zero -or -not [Ayu.Ven]::Activar($h)) { continue }
         try { if ((Limpiar-Texto (Copiar-Casilla $h)) -eq $quiero) { $script:VenCopia = $h; return '' } } catch { }
         if ($vuelta % 4 -eq 3) {   # el cursor puede no estar en la casilla
-            Quitar-Teclado
-            if ($script:Boton) { $script:Boton.Visible = $false }
-            try { [void][Ayu.Ven]::PincharCasilla($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+            Pinchar-Casilla $h
         }
         if (++$vuelta % 6 -eq 0) { $p = Buscar-Problema $h; if ($p) { return $p } }
     }
@@ -446,7 +449,7 @@ function Enviar-Copiando($t, $fin, [bool]$marcar) {
             Start-Sleep -Milliseconds 500
             try {
                 $c = Copiar-Casilla $h
-                if ($c -and (Limpiar-Texto $c).Contains($quiero)) {
+                if ((Limpiar-Texto $c) -eq $quiero) {   # justo eso: si el cursor se ha ido, se copia la conversacion entera, que tambien lo lleva
                     # sigue ahi: Intro no ha servido. Se prueba con su boton y despues con el raton
                     Teclas $h '^{END}'
                     if ($i -eq 3) { [void](Pulsar-BotonEnviar $h) }
@@ -454,13 +457,13 @@ function Enviar-Copiando($t, $fin, [bool]$marcar) {
                     elseif ($i -eq 9) { [void](Pinchar-Flecha $h) }
                     continue
                 }
-                if ($c.Trim() -ne '') { break }
+                if ($c.Trim() -ne '') { Pinchar-Casilla $h; continue }   # el cursor no esta en la casilla
                 Teclas $h '.'; $c = Copiar-Casilla $h
                 if ($c.Trim() -eq '.') { Teclas $h '^a'; Teclas $h '{DEL}'; return @('enviado', '') }
-                break
+                Pinchar-Casilla $h
             } catch { [void][Ayu.Ven]::Activar($h) }
         }
-        if ($c -and (Limpiar-Texto $c).Contains($quiero)) { return @('fallo', 'no_sale') }
+        if ((Limpiar-Texto $c) -eq $quiero) { return @('fallo', 'no_sale') }
         return @('duda', '')
     } finally { try { if ($antes) { [System.Windows.Forms.Clipboard]::SetText($antes) } else { [System.Windows.Forms.Clipboard]::Clear() } } catch { } }
 }
