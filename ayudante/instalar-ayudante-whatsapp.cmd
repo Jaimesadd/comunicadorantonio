@@ -303,6 +303,7 @@ namespace Ayu {
   public static void Despertar() { keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero); } // F24
   public static void PararMusica() { keybd_event(0xB2, 0, 1, UIntPtr.Zero); keybd_event(0xB2, 0, 3, UIntPtr.Zero); } // tecla Detener: nunca pone en marcha nada
   public static void Maximizar(IntPtr h) { ShowWindow(h, 3); }
+  public static void Restaurar(IntPtr h) { ShowWindow(h, 9); }
   public static void Minimizar(IntPtr h) { ShowWindow(h, 6); }
   public static double Inactivo() { var i = new LII(); i.cb = 8; GetLastInputInfo(ref i); return unchecked((uint)Environment.TickCount - i.t) / 1000.0; }
  }
@@ -1314,6 +1315,12 @@ function Llamar-Mirando($t, $fin) {
             if ($script:Boton) { $script:Boton.Visible = $false; [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 250 }   # tapa justo esa esquina
             try {
                 $i = @([Ayu.Ven]::Iconos($h, (Escala)))
+                for ($v = 0; $v -lt 4 -and $i.Count -le $n; $v++) {
+                    # recien sacado de abajo puede estar en blanco: al cambiar de tamano se vuelve a pintar
+                    if ($v -lt 3) { if ($v % 2) { [Ayu.Ven]::Restaurar($h); Start-Sleep -Milliseconds 300 }; [Ayu.Ven]::Maximizar($h) }
+                    Pausa 700
+                    $i = @([Ayu.Ven]::Iconos($h, (Escala)))
+                }
                 Registrar "Llamar mirando: $($i.Count) iconos, se prueba el $n"
                 if ($i.Count -le $n) { continue }
                 $viejas = @(Leer-Pantalla $h)
