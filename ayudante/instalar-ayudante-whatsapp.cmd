@@ -31,7 +31,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.5'
+$VERSION_AY = '2.6'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -208,6 +208,10 @@ namespace Ayu {
   [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   public static List<IntPtr> Paginas(IntPtr h) { // la pagina web que WhatsApp lleva dentro
    var r = new List<IntPtr>(); EnumChildWindows(h, delegate(IntPtr c, IntPtr l) { var s = new StringBuilder(100); GetClassName(c, s, 100); if (s.ToString().StartsWith("Chrome_")) r.Add(c); return true; }, IntPtr.Zero); return r; }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+  public static bool PincharCasilla(IntPtr h) { // donde WhatsApp tiene siempre la casilla de escribir: abajo, en la parte del chat
+   RC r; if (!GetWindowRect(h, out r)) return false;
+   return Pinchar(h, r.l + (int)((r.r - r.l) * 0.68), r.b - Math.Max(34, (int)((r.b - r.t) * 0.042))); }
   public static bool Pinchar(IntPtr h, int x, int y) { // clic de raton, solo si en ese punto esta esa ventana
    if (GetForegroundWindow() != h || EnPunto(x, y) != h) return false;
    PT a; GetCursorPos(out a); SetCursorPos(x, y); System.Threading.Thread.Sleep(60);
@@ -405,18 +409,26 @@ function Esperar-Copia([string]$tel, [string]$texto, $fin) {
         $h = Ventana-WA
         if ($h -eq [IntPtr]::Zero -or -not [Ayu.Ven]::Activar($h)) { continue }
         try { if ((Limpiar-Texto (Copiar-Casilla $h)) -eq $quiero) { $script:VenCopia = $h; return '' } } catch { }
+        if ($vuelta % 4 -eq 3) {   # el cursor puede no estar en la casilla
+            Quitar-Teclado
+            if ($script:Boton) { $script:Boton.Visible = $false }
+            try { [void][Ayu.Ven]::PincharCasilla($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+        }
         if (++$vuelta % 6 -eq 0) { $p = Buscar-Problema $h; if ($p) { return $p } }
     }
     return 'no'
 }
-function Enviar-Copiando($t, $fin) {
+function Enviar-Copiando($t, $fin, [bool]$marcar) {
     $antes = ''; try { $antes = [System.Windows.Forms.Clipboard]::GetText() } catch { }
     try {
-        # primero una marca unica: verla prueba que el chat abierto es el de ese numero, y no uno de antes
+        # si ese texto podria seguir a medias en otro chat, primero una marca unica: verla prueba que
+        # el chat abierto es el de ese numero. Si el envio de antes salio bien, no hace falta
+        if ($marcar) {
         $marca = '(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')'
         $m = Esperar-Copia $t.phone $marca $fin
         if ($m) { return @('fallo', $m) }
         Teclas $script:VenCopia '^a'; Teclas $script:VenCopia '{DEL}'
+        }
         $m = Esperar-Copia $t.phone $t.text $fin
         if ($m) { return @('fallo', $m) }
         $h = $script:VenCopia; $quiero = Limpiar-Texto $t.text
@@ -464,6 +476,8 @@ function Pausa([int]$ms) {
     if (-not $script:Cancelable) { Start-Sleep -Milliseconds $ms; return }
     for ($i = 0; $i -lt $ms; $i += 50) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
 }
+$script:NoLee = $false     # este WhatsApp no deja leer su casilla: se va directo a copiar
+$script:CopiaOk = $false   # el ultimo envio copiando salio bien: no queda nada suyo a medias en otro chat
 $script:Resto = ''   # texto de un envio que fallo y que puede seguir en alguna casilla
 function Abrir-Texto([string]$tel, [string]$texto, $fin, [int]$leer = 0) {
     # con $leer, se rinde antes si WhatsApp ya esta abierto y su casilla no se puede leer
@@ -476,7 +490,8 @@ function Abrir-Texto([string]$tel, [string]$texto, $fin, [int]$leer = 0) {
         $h = Ventana-WA
         if ($h -ne [IntPtr]::Zero) {
             if (-not $desde) { $desde = Get-Date }
-            if ($leer -and ((Get-Date) - $desde).TotalSeconds -gt $leer) { break }
+            $van = ((Get-Date) - $desde).TotalSeconds
+            if ($leer -and ($van -gt $leer -or (-not $vista -and $van -gt 5))) { break }   # sin ninguna casilla a la vista no merece la pena esperar mas
             if (-not $activada) { $activada = [Ayu.Ven]::Activar($h) }
             $mezcla = $false; $cajas = @(Leer-Cajas $h)
             foreach ($c in $cajas) {
@@ -502,20 +517,23 @@ function Enviar-Mensaje($t) {
     $fin = (Get-Date).AddSeconds($ESPERA_CHAT)
     # Si ese mismo texto ya estaba en una casilla (de un envio que fallo, quiza a OTRA persona),
     # primero se abre el chat bueno con una marca unica. Verla prueba que el chat ha cambiado.
-    $h = Ventana-WA; $viejo = $script:Resto -eq $quiero
+    $h = Ventana-WA; $viejo = $script:Resto -eq $quiero; $a = @{ motivo = 'no_veo' }
+    if (-not $script:NoLee) {
     if (-not $viejo -and $h -ne [IntPtr]::Zero) { $viejo = (Estado-Caja $h $quiero).estado -eq 'dentro' }
     $script:Resto = $quiero
     if ($viejo) {
         $a = Abrir-Texto $t.phone ('(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')') $fin $ESPERA_LEER
     }
     if (-not $viejo -or -not $a.motivo) { $a = Abrir-Texto $t.phone $t.text $fin $ESPERA_LEER }
+    }
     if (@('chat_no_carga', 'no_veo', 'borrador') -contains $a.motivo) {
         # el texto puede estar escrito y a la vista, pero WhatsApp no deja leerlo
-        Apuntar-Pantalla (Ventana-WA) $a.motivo
+        if (-not $script:NoLee) { Apuntar-Pantalla (Ventana-WA) $a.motivo }
         $f2 = (Get-Date).AddSeconds(25); if ($fin -gt $f2) { $f2 = $fin }
-        $r = Enviar-Copiando $t $f2
+        $marcar = $viejo -or -not $script:CopiaOk; $script:Resto = $quiero; $script:CopiaOk = $false
+        $r = Enviar-Copiando $t $f2 $marcar
         Registrar "Copiando: $($r[0]) $($r[1])"
-        if ($r[0] -eq 'enviado') { $script:Resto = '' }
+        if ($r[0] -eq 'enviado') { $script:Resto = ''; $script:CopiaOk = $true; $script:NoLee = $true } else { $script:NoLee = $false }
         if ($r[1] -eq 'no') { $r = @('fallo', $a.motivo) }
         return $r
     }

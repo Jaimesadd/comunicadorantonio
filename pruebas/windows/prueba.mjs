@@ -120,9 +120,10 @@ try{
  }else if(process.env.PARTE==='11'){
  // 13. como falló en la tablet (29-dic): el texto se ve escrito, pero el ayudante no puede leerlo o el botón no le hace caso
  const libre=async()=>{const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)};
- for(const m of ['ciega','raton','nombre']){modo(m);const a=enviados().length,p=manda();const b=await espera(boton,12);ck(m+': «Volver» sale mientras envía',!!b,delante());if(m==='ciega')pantalla('20-enviando');const t=await p,n=enviados().slice(a);
+ for(const m of ['ciega','sinfoco','raton','nombre']){modo(m);const a=enviados().length,p=manda();const b=await espera(boton,12);ck(m+': «Volver» sale mientras envía',!!b,delante());if(m==='ciega')pantalla('20-enviando');const t=await p,n=enviados().slice(a);
   ck('envio '+m+': sale una vez y a quien es',/✓ Enviado/.test(t)&&n.join()==='34600111222|Te quiero',[t,n]);await wait(1500);ck('  vuelve al comunicador ('+m+')',/Comunicador/.test(delante())&&!boton(),delante());await libre()}
  // no se envía a otra persona aunque el mismo texto siga en el chat anterior
+ modo('ciega');for(const q of ['Aida','Tonino','Aida']){const a=enviados().length,t0=Date.now(),t=await manda(q),s=(Date.now()-t0)/1000,n=enviados().slice(a);ck('ciega, seguidos: '+q,/✓ Enviado/.test(t)&&n.join()===(q==='Aida'?'34600111222':'34600333444')+'|Te quiero',[t,n,s]);await libre()}
  modo('ciega');{const a=enviados().length,t=await manda('Tonino'),n=enviados().slice(a);ck('ciega: mismo texto a otra persona',/✓ Enviado a Tonino/.test(t)&&n.join()==='34600333444|Te quiero',[t,n]);await libre()}
  modo('nocarga');{const a=enviados().length,t=await manda();ck('si el chat no carga, no envía y lo dice',/⚠/.test(t)&&enviados().length===a,[t,enviados().slice(a)]);await libre()}
  // Volver antes de que salga: no se envía
