@@ -26,7 +26,7 @@ static class P {
   if (!uno) { File.WriteAllText(D + "enlace.tmp", url); if (File.Exists(D + "enlace.txt")) File.Delete(D + "enlace.txt"); File.Move(D + "enlace.tmp", D + "enlace.txt"); return; }
   Application.EnableVisualStyles();
   var f = new Form { Text = "\u200eWhatsApp", Width = 1000, Height = 700 }; var w = new WebView2 { Dock = DockStyle.Fill }; f.Controls.Add(w);
-  Action<string> ir = u => { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate();
+  Action<string> ir = u => { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); w.Focus();
    string modo = File.Exists(D + "modo.txt") ? File.ReadAllText(D + "modo.txt").Trim() : "normal";
    w.CoreWebView2.ExecuteScriptAsync("abrir(" + "decodeURIComponent('" + Uri.EscapeDataString(u).Replace("'", "%27") + "'),'" + modo + "')"); };
   f.Load += async delegate {

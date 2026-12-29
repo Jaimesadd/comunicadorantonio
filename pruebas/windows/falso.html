@@ -5,12 +5,12 @@
 <script>
 const llama=v=>chrome.webview.postMessage('llama|'+window.tel+'|'+(v?'voz':'video'));
 let modo='normal',pulsos=0;
-function abrir(u,m){modo=m;pulsos=0;const q=new URLSearchParams((u.split('?')[1]||'').replace(/\+/g,'%2B')),t=q.get('text')||'',tel=q.get('phone');
- if(!tel)return;p.innerHTML='';l.innerHTML='<h2>'+tel+'</h2>'+(m==='sinllamar'?'':m==='menu'?'<button onclick="this.nextSibling.hidden=false">Llamar</button><div role="menu" hidden><button role="menuitem" onclick="llama(1)">Llamada de voz</button><button role="menuitem" onclick="llama()">Videollamada</button></div>':'<button aria-label="Videollamada" onclick="llama()">V</button><button aria-label="Llamada de voz" onclick="llama(1)">T</button>');window.tel=tel;
+function abrir(u,m){document.querySelector('[role=textbox]').hidden=/ciega|sinfoco|flecha/.test(m);modo=m;pulsos=0;const q=new URLSearchParams((u.split('?')[1]||'').replace(/\+/g,'%2B')),tel=q.get('phone');
+ let t=q.get('text')||'';if(!tel)return;p.innerHTML='';l.innerHTML='<h2>'+tel+'</h2>'+(m==='sinllamar'?'':m==='menu'?'<button onclick="this.nextSibling.hidden=false">Llamar</button><div role="menu" hidden><button role="menuitem" onclick="llama(1)">Llamada de voz</button><button role="menuitem" onclick="llama()">Videollamada</button></div>':'<button aria-label="Videollamada" onclick="llama()">V</button><button aria-label="Llamada de voz" onclick="llama(1)">T</button>');window.tel=tel;
  if(m==='numero'){l.innerHTML+='<div>El número de teléfono compartido a través de la dirección URL no es válido.</div>';return}
  if(m==='nocarga')return;
- setTimeout(()=>{p.innerHTML='<div id="c" role="textbox" contenteditable="true" aria-label="Escribe un mensaje"></div>'+(m==='sinboton'?'':'<button aria-label="Enviar" id="b">➤</button>');
+ setTimeout(()=>{p.innerHTML='<div id="c" role="'+(/ciega|sinfoco|flecha/.test(m)?'group':'textbox')+'" contenteditable="true" aria-label="Escribe un mensaje"></div>'+(m==='sinboton'?'':'<button aria-label="Enviar'+(m==='nombre'?' mensaje':'')+'" id="b"'+(m==='flecha'?' aria-hidden="true" tabindex="-1"':'')+'>➤</button>');
   const c=document.getElementById('c');const e=document.createElement('p');(m==='borrador'?'algo a medias '+t:t).split(/(\p{Extended_Pictographic})/u).forEach(x=>{if(/\p{Extended_Pictographic}/u.test(x)){const i=document.createElement('img');i.alt=x;e.append(i)}else e.append(x)});c.append(e);
-  const env=()=>{pulsos++;if(m==='atascado'||(m==='segunda'&&pulsos<2)||!c.textContent.trim())return;chrome.webview.postMessage(tel+'|'+t);l.innerHTML+='<p style="background:#d9fdd3;padding:10px">'+c.innerHTML+'</p>';c.innerHTML=''};
-  const b=document.getElementById('b');if(b)b.onclick=env;c.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();env()}}},m==='lento'?7000:900)}
+  const env=()=>{if(/ciega|sinfoco|flecha/.test(m))t=c.innerText.trim();pulsos++;if(m==='atascado'||(m==='segunda'&&pulsos<2)||!c.textContent.trim())return;chrome.webview.postMessage(tel+'|'+t);l.innerHTML+='<p style="background:#d9fdd3;padding:10px">'+c.innerHTML+'</p>';c.innerHTML=''};
+  const b=document.getElementById('b');if(/raton|flecha/.test(m)){let baja=0;b.onpointerdown=()=>baja=1;b.onclick=()=>{if(baja)env();baja=0}}else if(b&&!/ciega|sinfoco|flecha/.test(m))b.onclick=env;c.onkeydown=k=>{if(k.key==='Enter'){k.preventDefault();if(!/raton|flecha/.test(m))env()}};if(m==='sinfoco')document.activeElement.blur();else{c.focus();getSelection().selectAllChildren(c);getSelection().collapseToEnd()}},m==='lento'?7000:900)}
 </script></html>

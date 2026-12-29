@@ -117,6 +117,20 @@ try{
   const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)}
  modo('normal');{const a=enviados().length,t=await manda('Tonino'),n=enviados().slice(a);ck('mismo texto a otra persona tras un fallo',/✓ Enviado a Tonino/.test(t)&&n.join()==='34600333444|Te quiero',[t,n])}
  ck('texto exacto',enviados()[0]==='34600111222|Te quiero',enviados());modo('normal');
+ }else if(process.env.PARTE==='11'){
+ // 13. como falló en la tablet (29-dic): el texto se ve escrito, pero el ayudante no puede leerlo o el botón no le hace caso
+ const libre=async()=>{const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)};
+ for(const m of ['raton','ciega','sinfoco','flecha','raton','nombre']){modo(m);const a=enviados().length,p=manda();const b=await espera(boton,12);ck(m+': «Volver» sale mientras envía',!!b,delante());if(m==='ciega')pantalla('20-enviando');const t=await p,n=enviados().slice(a);
+  ck('envio '+m+': sale una vez y a quien es',/✓ Enviado/.test(t)&&n.join()==='34600111222|Te quiero',[t,n]);await wait(1500);ck('  vuelve al comunicador ('+m+')',/Comunicador/.test(delante())&&!boton(),delante());await libre()}
+ // no se envía a otra persona aunque el mismo texto siga en el chat anterior
+ modo('ciega');for(const q of ['Aida','Tonino','Aida']){const a=enviados().length,t0=Date.now(),t=await manda(q),s=(Date.now()-t0)/1000,n=enviados().slice(a);ck('ciega, seguidos: '+q,/✓ Enviado/.test(t)&&n.join()===(q==='Aida'?'34600111222':'34600333444')+'|Te quiero',[t,n,s]);await libre()}
+ modo('ciega');{const a=enviados().length,t=await manda('Tonino'),n=enviados().slice(a);ck('ciega: mismo texto a otra persona',/✓ Enviado a Tonino/.test(t)&&n.join()==='34600333444|Te quiero',[t,n]);await libre()}
+ modo('nocarga');{const a=enviados().length,t=await manda();ck('si el chat no carga, no envía y lo dice',/⚠/.test(t)&&enviados().length===a,[t,enviados().slice(a)]);await libre()}
+ // Volver antes de que salga: no se envía
+ for(const como of ['boton','ojos']){modo('lento');const a=enviados().length,p=manda();const b=await espera(boton,20);await wait(1200);if(como==='boton'){if(b)pulsa(b)}else await pg.evaluate(()=>fetch('http://localhost:47813/volver',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}));
+  const t=await p;ck('Volver cancela el envío ('+como+')',/antes de que saliera/.test(t),t);await wait(9000);ck('  y no sale después ('+como+')',enviados().length===a&&/Comunicador/.test(delante()),[enviados().slice(a),delante()]);await libre()}
+ modo('normal');{const a=enviados().length,t=await manda('Tonino');ck('después, a otra persona, sale bien',/✓ Enviado/.test(t)&&enviados().slice(a).join()==='34600333444|Te quiero',[t,enviados().slice(a)])}
+ console.log('teclado:',ps(`$env:AYUDANTE_PRUEBA='1';. (Join-Path $env:LOCALAPPDATA 'AyudanteComunicador\\ayudante.ps1');Cargar-Windows;try{[Ayu.Teclado]::SeVe()}catch{$_.Exception.Message}`));
  }else if(process.env.PARTE==='2'){
  // 4. ver chat y volver
  await clic('.bar .home');await clic('main [data-v=per]');await clic('[data-act=say][data-t=Aida]');await clic('[data-act=wachat]');await wait(5000);pantalla('04-ver-chat');ck('ver chat delante',/WhatsApp/.test(delante()),delante());

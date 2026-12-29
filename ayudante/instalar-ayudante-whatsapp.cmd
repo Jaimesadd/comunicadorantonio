@@ -31,7 +31,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.4'
+$VERSION_AY = '2.6'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -42,6 +42,7 @@ $WEB_COM    = 'https://jaimesadd.github.io/comunicadorantonio/'
 $RX_NAV     = '^(msedge|chrome|firefox|brave|opera|vivaldi)$'
 $RX_OJOS    = 'Hiru|Irisbond|OSKOL'   # el programa de la mirada
 $ESPERA_CHAT   = 45    # segundos: WhatsApp puede tardar mucho si estaba cerrado
+$ESPERA_LEER  = 12    # segundos sin poder leer la casilla antes de comprobar con copiar y pegar
 $ESPERA_SALIDA = 5     # segundos que espera a que la casilla se vacie tras enviar
 $VOLVER_SOLO   = 120   # segundos sin actividad en «Ver chat» para volver solo
 $SIN_CAMARA    = 60    # si elige con la camara y deja de funcionar estando fuera, vuelve solo
@@ -186,7 +187,38 @@ namespace Ayu {
   protected override bool ShowWithoutActivation { get { return true; } }
   protected override System.Windows.Forms.CreateParams CreateParams { get { var c = base.CreateParams; c.ExStyle |= 0x08000000 | 0x00000080 | 0x00000008; return c; } }
  }
+ // el teclado tactil de Windows: saber si se ve y esconderlo
+ [ComImport, Guid("5752238B-24F0-495A-82F1-2FD593056796"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ interface IPanel { void A(IntPtr h, IntPtr p, out uint c); void B(IntPtr h, IntPtr p, out uint c); void C(uint c); [PreserveSig] int Sitio(out Ven.RC r); }
+ [ComImport, Guid("37c994e7-432b-4834-a2f7-dce1f13b834b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ interface ITecla { void Cambiar(IntPtr h); }
+ public static class Teclado {
+  [DllImport("user32.dll")] static extern IntPtr GetDesktopWindow();
+  public static bool SeVe() { object o = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("D5120AA3-46BA-44C5-822D-CA8092C1FC72")));
+   try { Ven.RC r; return ((IPanel)o).Sitio(out r) == 0 && r.b > r.t && r.r > r.l; } finally { Marshal.ReleaseComObject(o); } }
+  public static void Cambiar() { object o = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376")));
+   try { ((ITecla)o).Cambiar(GetDesktopWindow()); } finally { Marshal.ReleaseComObject(o); } }
+ }
  public static class Ven {
+  [StructLayout(LayoutKind.Sequential)] public struct RC { public int l; public int t; public int r; public int b; }
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumP f, IntPtr l);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  public static List<IntPtr> Paginas(IntPtr h) { // la pagina web que WhatsApp lleva dentro
+   var r = new List<IntPtr>(); EnumChildWindows(h, delegate(IntPtr c, IntPtr l) { var s = new StringBuilder(100); GetClassName(c, s, 100); if (s.ToString().StartsWith("Chrome_")) r.Add(c); return true; }, IntPtr.Zero); return r; }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+  public static bool PincharFlecha(IntPtr h) { // la flecha de enviar, al final de la casilla. Solo con el texto ya comprobado
+   RC r; if (!GetWindowRect(h, out r)) return false;
+   return Pinchar(h, r.r - Math.Max(34, (int)((r.r - r.l) * 0.025)), r.b - Math.Max(34, (int)((r.b - r.t) * 0.042))); }
+  public static bool PincharCasilla(IntPtr h) { // donde WhatsApp tiene siempre la casilla de escribir: abajo, en la parte del chat
+   RC r; if (!GetWindowRect(h, out r)) return false;
+   return Pinchar(h, r.l + (int)((r.r - r.l) * 0.68), r.b - Math.Max(34, (int)((r.b - r.t) * 0.042))); }
+  public static bool Pinchar(IntPtr h, int x, int y) { // clic de raton, solo si en ese punto esta esa ventana
+   if (GetForegroundWindow() != h || EnPunto(x, y) != h) return false;
+   PT a; GetCursorPos(out a); SetCursorPos(x, y); System.Threading.Thread.Sleep(60);
+   mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(60); SetCursorPos(a.x, a.y); return true; }
   delegate bool EnumP(IntPtr h, IntPtr l);
   [StructLayout(LayoutKind.Sequential)] struct LII { public uint cb; public uint t; }
   [DllImport("user32.dll")] static extern bool EnumWindows(EnumP f, IntPtr l);
@@ -268,6 +300,14 @@ function Volver-Comunicador($com) {
     if ($w -ne [IntPtr]::Zero) { [Ayu.Ven]::Minimizar($w) }
     if (-not $com -or $com -eq [IntPtr]::Zero) { $com = Buscar-Ventana $RX_COM }
     if ($com -ne [IntPtr]::Zero) { [void][Ayu.Ven]::Activar($com) }
+    Quitar-Teclado
+}
+function Quitar-Teclado {
+    # el teclado de Windows sale solo al escribir en WhatsApp y puede quedarse tapando el comunicador
+    try {
+        for ($i = 0; $i -lt 6; $i++) { if (-not [Ayu.Teclado]::SeVe()) { return }; Start-Sleep -Milliseconds 150 }   # suele irse solo
+        [Ayu.Teclado]::Cambiar(); Registrar 'Teclado de Windows: se esconde'
+    } catch { }
 }
 function Abrir-Enlace([string]$u) { Start-Process $u }
 function Hay-Internet {
@@ -279,34 +319,62 @@ function Hay-Internet {
 function Buscar-Tipo($h, $tipo) {
     $raiz = [System.Windows.Automation.AutomationElement]::FromHandle($h)
     $cond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), $tipo
-    return $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    $l = $raiz.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+    if ($l.Count -eq 0) {   # segun la version, la pagina de WhatsApp no cuelga de su ventana: se le pregunta a ella
+        foreach ($p in [Ayu.Ven]::Paginas($h)) {
+            try { $x = [System.Windows.Automation.AutomationElement]::FromHandle($p).FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond); if ($x.Count) { return $x } } catch { }
+        }
+    }
+    return $l
 }
 function Leer-Cajas($h) {
     # devuelve las casillas de escribir con su texto
     $sal = @()
     try {
         foreach ($e in (Buscar-Tipo $h ([System.Windows.Automation.ControlType]::Edit))) {
-            $t = ''; $pat = $null
+            $t = ''; $t2 = ''; $pat = $null
             try {
                 if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pat)) { $t = $pat.Current.Value }
-                if (-not $t -and $e.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pat)) { $t = $pat.DocumentRange.GetText(5000) }
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pat)) { $t2 = $pat.DocumentRange.GetText(5000) }
+                if (-not $t) { $t = $t2 }
             } catch { continue }
             $n = ''; try { $n = [string]$e.Current.Name } catch { }
-            $sal += @{ el = $e; texto = [string]$t; nombre = $n }
+            $sal += @{ el = $e; texto = [string]$t; texto2 = [string]$t2; nombre = $n }
         }
     } catch { }
     return $sal   # quien la usa la mete en @( )
 }
-function Pulsar-BotonEnviar($h) {
+function Boton-Enviar($h) {
     try {
         foreach ($b in (Buscar-Tipo $h ([System.Windows.Automation.ControlType]::Button))) {
-            if ($b.Current.Name -match '^(Enviar|Send)$' -and $b.Current.IsEnabled) {
-                $pat = $null
-                if ($b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) { $pat.Invoke(); return $true }
-            }
+            if ((Limpiar-Nombre ([string]$b.Current.Name)) -match '^(Enviar|Send)( (el )?mensaje| message)?$' -and $b.Current.IsEnabled) { return $b }
         }
     } catch { }
+    return $null
+}
+function Pulsar-BotonEnviar($h) {
+    $b = Boton-Enviar $h; $pat = $null
+    try { if ($b -and $b.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pat)) { $pat.Invoke(); return $true } } catch { }
     return $false
+}
+function Pinchar-El($h, $el) {
+    try {
+        if (-not [Ayu.Ven]::Activar($h)) { return $false }
+        $r = $el.Current.BoundingRectangle
+        if ($r.IsEmpty) { return $false }
+        if ($script:Boton) { $script:Boton.Visible = $false }   # que «Volver» no este justo encima
+        return [Ayu.Ven]::Pinchar($h, [int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+    } catch { return $false } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+}
+function Pulsar-RatonEnviar($h) { $b = Boton-Enviar $h; if ($b) { return (Pinchar-El $h $b) }; return $false }
+function Pinchar-Casilla($h) {
+    Quitar-Teclado
+    if ($script:Boton) { $script:Boton.Visible = $false }
+    try { [void][Ayu.Ven]::PincharCasilla($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+}
+function Pinchar-Flecha($h) {
+    if ($script:Boton) { $script:Boton.Visible = $false }
+    try { return [Ayu.Ven]::PincharFlecha($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
 }
 function Pulsar-Intro($h, $caja) {
     # Intro solo si WhatsApp esta delante y el cursor esta en la casilla
@@ -314,7 +382,8 @@ function Pulsar-Intro($h, $caja) {
         if (-not [Ayu.Ven]::Activar($h)) { Registrar 'Intro: WhatsApp no pasa delante'; return $false }
         $foco = $false
         for ($i = 0; $i -lt 12 -and -not $foco; $i++) {
-            if ($i % 4 -eq 0) { $caja.el.SetFocus() }
+            if ($i % 4 -eq 0) { try { $caja.el.SetFocus() } catch { } }
+            if ($i -eq 8) { [void](Pinchar-El $h $caja.el) }
             Start-Sleep -Milliseconds 150
             $foco = $caja.el.Current.HasKeyboardFocus
         }
@@ -322,6 +391,89 @@ function Pulsar-Intro($h, $caja) {
         [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
         return $true
     } catch { Registrar ('Intro: ' + $_.Exception.Message); return $false }
+}
+
+# ---------- si WhatsApp no deja leer su casilla: se comprueba copiando lo que hay escrito ----------
+function Teclas($h, [string]$k) {
+    if (-not (Esta-Delante $h)) { throw 'WhatsApp no esta delante' }
+    [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 90
+}
+function Copiar-Casilla($h) {
+    # lo que hay escrito donde esta el cursor; '' si no hay nada
+    $nada = 'nada-' + [guid]::NewGuid().ToString('N')
+    [System.Windows.Forms.Clipboard]::SetText($nada)
+    Teclas $h '^a'; Teclas $h '^c'
+    for ($i = 0; $i -lt 6; $i++) {
+        $t = [System.Windows.Forms.Clipboard]::GetText()
+        if ($t -cne $nada) { return [string]$t }
+        Start-Sleep -Milliseconds 60
+    }
+    return ''
+}
+function Esperar-Copia([string]$tel, [string]$texto, $fin) {
+    # abre el chat con ese texto y espera a que sea justo lo que hay escrito. Devuelve el motivo si no lo consigue
+    $quiero = Limpiar-Texto $texto
+    Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($texto))
+    $vuelta = 0
+    while ((Get-Date) -lt $fin) {
+        Pausa 700
+        if (Pide-Volver) { return 'cancelado' }
+        $h = Ventana-WA
+        if ($h -eq [IntPtr]::Zero -or -not [Ayu.Ven]::Activar($h)) { continue }
+        try { if ((Limpiar-Texto (Copiar-Casilla $h)) -eq $quiero) { $script:VenCopia = $h; return '' } } catch { }
+        if ($vuelta % 4 -eq 3) {   # el cursor puede no estar en la casilla
+            Pinchar-Casilla $h
+        }
+        if (++$vuelta % 6 -eq 0) { $p = Buscar-Problema $h; if ($p) { return $p } }
+    }
+    return 'no'
+}
+function Enviar-Copiando($t, $fin, [bool]$marcar) {
+    $antes = ''; try { $antes = [System.Windows.Forms.Clipboard]::GetText() } catch { }
+    try {
+        # si ese texto podria seguir a medias en otro chat, primero una marca unica: verla prueba que
+        # el chat abierto es el de ese numero. Si el envio de antes salio bien, no hace falta
+        if ($marcar) {
+        $marca = '(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')'
+        $m = Esperar-Copia $t.phone $marca $fin
+        if ($m) { return @('fallo', $m) }
+        Teclas $script:VenCopia '^a'; Teclas $script:VenCopia '{DEL}'
+        }
+        $m = Esperar-Copia $t.phone $t.text $fin
+        if ($m) { return @('fallo', $m) }
+        $h = $script:VenCopia; $quiero = Limpiar-Texto $t.text
+        Poner-Trabajo $t.id 'enviando'
+        Teclas $h '^{END}'; Teclas $h '{ENTER}'
+        # comprobar que ha salido: un punto escrito ahora tiene que quedarse solo en la casilla
+        for ($i = 0; $i -lt 12; $i++) {
+            Start-Sleep -Milliseconds 500
+            try {
+                $c = Copiar-Casilla $h
+                if ((Limpiar-Texto $c) -eq $quiero) {   # justo eso: si el cursor se ha ido, se copia la conversacion entera, que tambien lo lleva
+                    # sigue ahi: Intro no ha servido. Se prueba con su boton y despues con el raton
+                    Teclas $h '^{END}'
+                    if ($i -eq 3) { [void](Pulsar-BotonEnviar $h) }
+                    elseif ($i -eq 6) { Quitar-Teclado; if (-not (Pulsar-RatonEnviar $h)) { [void](Pinchar-Flecha $h) } }
+                    elseif ($i -eq 9) { [void](Pinchar-Flecha $h) }
+                    continue
+                }
+                if ($c.Trim() -ne '') { Pinchar-Casilla $h; continue }   # el cursor no esta en la casilla
+                Teclas $h '.'; $c = Copiar-Casilla $h
+                if ($c.Trim() -eq '.') { Teclas $h '^a'; Teclas $h '{DEL}'; return @('enviado', '') }
+                Pinchar-Casilla $h
+            } catch { [void][Ayu.Ven]::Activar($h) }
+        }
+        if ((Limpiar-Texto $c) -eq $quiero) { return @('fallo', 'no_sale') }
+        return @('duda', '')
+    } finally { try { if ($antes) { [System.Windows.Forms.Clipboard]::SetText($antes) } else { [System.Windows.Forms.Clipboard]::Clear() } } catch { } }
+}
+function Apuntar-Pantalla($h, [string]$por) {
+    # para el registro: que se ve en WhatsApp, sin nombres ni textos
+    try {
+        $c = @(Leer-Cajas $h); $b = @(Buscar-Tipo $h ([System.Windows.Automation.ControlType]::Button)); $f = $null
+        try { $f = [System.Windows.Automation.AutomationElement]::FocusedElement.Current.ControlType.ProgrammaticName } catch { }
+        Registrar ("WhatsApp ($por): casillas=$($c.Count) letras=$(@($c | ForEach-Object { $_.texto.Length }) -join ',') botones=$($b.Count) enviar=$([bool](Boton-Enviar $h)) cursor=$f paginas=$([Ayu.Ven]::Paginas($h).Count) delante=$(Esta-Delante $h)")
+    } catch { Registrar "WhatsApp ($por): $($_.Exception.Message)" }
 }
 function Buscar-Problema($h) {
     try {
@@ -341,21 +493,27 @@ function Pausa([int]$ms) {
     if (-not $script:Cancelable) { Start-Sleep -Milliseconds $ms; return }
     for ($i = 0; $i -lt $ms; $i += 50) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
 }
+$script:NoLee = $false     # este WhatsApp no deja leer su casilla: se va directo a copiar
+$script:CopiaOk = $false   # el ultimo envio copiando salio bien: no queda nada suyo a medias en otro chat
 $script:Resto = ''   # texto de un envio que fallo y que puede seguir en alguna casilla
-function Abrir-Texto([string]$tel, [string]$texto, $fin) {
+function Abrir-Texto([string]$tel, [string]$texto, $fin, [int]$leer = 0) {
+    # con $leer, se rinde antes si WhatsApp ya esta abierto y su casilla no se puede leer
     # abre el chat con el texto y espera a verlo en la casilla
     $quiero = Limpiar-Texto $texto
     Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($texto))
-    $h = [IntPtr]::Zero; $mezcla = $false; $vista = $false; $activada = $false; $vuelta = 0
+    $h = [IntPtr]::Zero; $mezcla = $false; $vista = $false; $activada = $false; $vuelta = 0; $desde = $null
     while ((Get-Date) -lt $fin) {
         if ($script:Cancelable -and (Pide-Volver)) { return @{ motivo = 'cancelado' } }
         $h = Ventana-WA
         if ($h -ne [IntPtr]::Zero) {
+            if (-not $desde) { $desde = Get-Date }
+            $van = ((Get-Date) - $desde).TotalSeconds
+            if ($leer -and ($van -gt $leer -or (-not $vista -and $van -gt 5))) { break }   # sin ninguna casilla a la vista no merece la pena esperar mas
             if (-not $activada) { $activada = [Ayu.Ven]::Activar($h) }
             $mezcla = $false; $cajas = @(Leer-Cajas $h)
             foreach ($c in $cajas) {
                 $vista = $true; $x = Limpiar-Texto $c.texto
-                if ($x -eq $quiero) { return @{ h = $h; caja = $c; cajas = $cajas.Count } }
+                if ($x -eq $quiero -or (Limpiar-Texto $c.texto2) -eq $quiero) { return @{ h = $h; caja = $c; cajas = $cajas.Count } }
                 if ($x -and $x.Contains($quiero)) { $mezcla = $true }
             }
             if (++$vuelta % 8 -eq 0) { $p = Buscar-Problema $h; if ($p) { return @{ motivo = $p } } }
@@ -376,28 +534,42 @@ function Enviar-Mensaje($t) {
     $fin = (Get-Date).AddSeconds($ESPERA_CHAT)
     # Si ese mismo texto ya estaba en una casilla (de un envio que fallo, quiza a OTRA persona),
     # primero se abre el chat bueno con una marca unica. Verla prueba que el chat ha cambiado.
-    $h = Ventana-WA; $viejo = $script:Resto -eq $quiero
+    $h = Ventana-WA; $viejo = $script:Resto -eq $quiero; $a = @{ motivo = 'no_veo' }
+    if (-not $script:NoLee) {
     if (-not $viejo -and $h -ne [IntPtr]::Zero) { $viejo = (Estado-Caja $h $quiero).estado -eq 'dentro' }
     $script:Resto = $quiero
     if ($viejo) {
-        $m = Abrir-Texto $t.phone ('(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')') $fin
-        if ($m.motivo) { return @('fallo', $m.motivo) }
+        $a = Abrir-Texto $t.phone ('(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')') $fin $ESPERA_LEER
     }
-    $a = Abrir-Texto $t.phone $t.text $fin
+    if (-not $viejo -or -not $a.motivo) { $a = Abrir-Texto $t.phone $t.text $fin $ESPERA_LEER }
+    }
+    if (@('chat_no_carga', 'no_veo', 'borrador') -contains $a.motivo) {
+        # el texto puede estar escrito y a la vista, pero WhatsApp no deja leerlo
+        if (-not $script:NoLee) { Apuntar-Pantalla (Ventana-WA) $a.motivo }
+        $f2 = (Get-Date).AddSeconds(25); if ($fin -gt $f2) { $f2 = $fin }
+        $marcar = $viejo -or -not $script:CopiaOk; $script:Resto = $quiero; $script:CopiaOk = $false
+        $r = Enviar-Copiando $t $f2 $marcar
+        Registrar "Copiando: $($r[0]) $($r[1])"
+        if ($r[0] -eq 'enviado') { $script:Resto = ''; $script:CopiaOk = $true; $script:NoLee = $true } else { $script:NoLee = $false }
+        if ($r[1] -eq 'no') { $r = @('fallo', $a.motivo) }
+        return $r
+    }
     if ($a.motivo) { return @('fallo', $a.motivo) }
+    if (Pide-Volver) { return @('fallo', 'cancelado') }
     $h = $a.h
     Poner-Trabajo $t.id 'enviando'
     $pulsado = $false
-    foreach ($modo in 'boton', 'intro', 'boton') {
+    foreach ($modo in 'boton', 'intro', 'raton') {
         # solo se reintenta si el texto SIGUE en la casilla, o sea, si no ha salido
         $e = Estado-Caja $h $quiero $a
         if ($e.estado -ne 'dentro') { break }
-        if ($modo -eq 'boton') { $ok = Pulsar-BotonEnviar $h } else { $ok = Pulsar-Intro $h $e.caja }
+        if ($modo -eq 'boton') { $ok = Pulsar-BotonEnviar $h } elseif ($modo -eq 'raton') { $ok = Pulsar-RatonEnviar $h } else { $ok = Pulsar-Intro $h $e.caja }
         if (-not $ok) { continue }
         $pulsado = $true
         $f2 = (Get-Date).AddSeconds($ESPERA_SALIDA)
         do { Start-Sleep -Milliseconds 250; $e = Estado-Caja $h $quiero $a } while ($e.estado -ne 'fuera' -and (Get-Date) -lt $f2)
         if ($e.estado -eq 'fuera') { break }
+        Apuntar-Pantalla $h "sigue tras $modo"
     }
     $e = Estado-Caja $h $quiero $a
     if ($e.estado -eq 'fuera' -and $pulsado) { $script:Resto = ''; return @('enviado', '') }
@@ -619,6 +791,7 @@ function Volver-Ahora {
         # el boton se queda un momento tapando su sitio: una segunda pulsacion no toca nada del comunicador
         $script:QuitarEn = (Get-Date).AddMilliseconds(1500)
         if (-not $deWA -and $S.llamada.estado -eq 'nada') { Pausar-Videos }
+        Quitar-Teclado
     }
     elseif ($com -eq [IntPtr]::Zero -and (Abrir-Comunicador)) {
         # puede tardar: mientras tanto otra pulsacion no abre otro
@@ -1092,8 +1265,12 @@ function Hacer-Trabajo($t) {
         elseif ($t.accion -eq 'verllamada') { $r = Ver-Llamada }
         elseif ($t.accion -eq 'abrir') { Quitar-Boton; $r = Abrir-WhatsApp $com }
         else {
-            Quitar-Boton
-            try { $r = Enviar-Mensaje $t } finally { Volver-Comunicador $com }
+            # con WhatsApp delante siempre esta «Volver»: si se pulsa antes de que salga el mensaje, no se envia
+            Quitar-Boton; Poner-Boton; $script:Cancelable = $true; $S.pedirVolver = $false; $S.fuera = $true
+            try { $r = Enviar-Mensaje $t } finally {
+                $script:Cancelable = $false; $S.fuera = $false
+                if ($r[1] -eq 'cancelado') { Volver-Ahora } else { Quitar-Boton; Volver-Comunicador $com }
+            }
         }
     } catch {
         Registrar ("Fallo en $($t.accion): " + $_.Exception.Message)
