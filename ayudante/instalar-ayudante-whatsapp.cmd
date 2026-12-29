@@ -209,6 +209,9 @@ namespace Ayu {
   public static List<IntPtr> Paginas(IntPtr h) { // la pagina web que WhatsApp lleva dentro
    var r = new List<IntPtr>(); EnumChildWindows(h, delegate(IntPtr c, IntPtr l) { var s = new StringBuilder(100); GetClassName(c, s, 100); if (s.ToString().StartsWith("Chrome_")) r.Add(c); return true; }, IntPtr.Zero); return r; }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+  public static bool PincharFlecha(IntPtr h) { // la flecha de enviar, al final de la casilla. Solo con el texto ya comprobado
+   RC r; if (!GetWindowRect(h, out r)) return false;
+   return Pinchar(h, r.r - Math.Max(34, (int)((r.r - r.l) * 0.025)), r.b - Math.Max(34, (int)((r.b - r.t) * 0.042))); }
   public static bool PincharCasilla(IntPtr h) { // donde WhatsApp tiene siempre la casilla de escribir: abajo, en la parte del chat
    RC r; if (!GetWindowRect(h, out r)) return false;
    return Pinchar(h, r.l + (int)((r.r - r.l) * 0.68), r.b - Math.Max(34, (int)((r.b - r.t) * 0.042))); }
@@ -364,6 +367,10 @@ function Pinchar-El($h, $el) {
     } catch { return $false } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
 }
 function Pulsar-RatonEnviar($h) { $b = Boton-Enviar $h; if ($b) { return (Pinchar-El $h $b) }; return $false }
+function Pinchar-Flecha($h) {
+    if ($script:Boton) { $script:Boton.Visible = $false }
+    try { return [Ayu.Ven]::PincharFlecha($h) } finally { if ($script:Boton) { $script:Boton.Visible = $true } }
+}
 function Pulsar-Intro($h, $caja) {
     # Intro solo si WhatsApp esta delante y el cursor esta en la casilla
     try {
@@ -435,11 +442,18 @@ function Enviar-Copiando($t, $fin, [bool]$marcar) {
         Poner-Trabajo $t.id 'enviando'
         Teclas $h '^{END}'; Teclas $h '{ENTER}'
         # comprobar que ha salido: un punto escrito ahora tiene que quedarse solo en la casilla
-        for ($i = 0; $i -lt 8; $i++) {
+        for ($i = 0; $i -lt 12; $i++) {
             Start-Sleep -Milliseconds 500
             try {
                 $c = Copiar-Casilla $h
-                if ($c -and (Limpiar-Texto $c).Contains($quiero)) { continue }
+                if ($c -and (Limpiar-Texto $c).Contains($quiero)) {
+                    # sigue ahi: Intro no ha servido. Se prueba con su boton y despues con el raton
+                    Teclas $h '^{END}'
+                    if ($i -eq 3) { [void](Pulsar-BotonEnviar $h) }
+                    elseif ($i -eq 6) { Quitar-Teclado; if (-not (Pulsar-RatonEnviar $h)) { [void](Pinchar-Flecha $h) } }
+                    elseif ($i -eq 9) { [void](Pinchar-Flecha $h) }
+                    continue
+                }
                 if ($c.Trim() -ne '') { break }
                 Teclas $h '.'; $c = Copiar-Casilla $h
                 if ($c.Trim() -eq '.') { Teclas $h '^a'; Teclas $h '{DEL}'; return @('enviado', '') }
