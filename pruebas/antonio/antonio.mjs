@@ -72,7 +72,7 @@ export async function abre({raiz,url,datos={},cara='normal',camara='si',carpeta,
   if(u.port==='47813'){if(!mundo.ayudante)return r.abort();if(q.method()==='OPTIONS')return J(r,{});
    if(u.pathname==='/mensajes'){const des=+u.searchParams.get('desde')||0;return J(r,{ok:true,sesion:'s1',n:mundo.n,version:'2.8',llamada:mundo.llamada,whatsapp:true,avisos:'permitido',mensajes:mundo.mensajes.filter(m=>m.n>des)})}
    if(q.method()==='POST')mundo.pedidos.push(u.pathname);
-   if(u.pathname==='/llamar')mundo.video=d.video;if(u.pathname==='/enviar'){mundo.trabajos[d.id]=mundo.wa;if(mundo.wa==='enviado')mundo.enviados.push({tel:d.phone,texto:d.text});return J(r,{ok:true})}
+   if(u.pathname==='/llamar'){mundo.video=d.video;mundo.trabajos[d.id]=mundo.wa}if(u.pathname==='/enviar'){mundo.trabajos[d.id]=mundo.wa;if(mundo.wa==='enviado')mundo.enviados.push({tel:d.phone,texto:d.text});return J(r,{ok:true})}
    if(u.pathname==='/trabajo')return J(r,{ok:true,estado:mundo.trabajos[u.searchParams.get('id')]||'desconocido',motivo:'sin_internet'});
    return J(r,{ok:true})}
   if(!mundo.internet)return r.abort('internetdisconnected');
