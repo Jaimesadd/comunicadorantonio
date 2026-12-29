@@ -1241,6 +1241,7 @@ function Ver-Llamada {
     if ($h -eq [IntPtr]::Zero) { return @('fallo', 'no_abre') }
     Quitar-Boton; $script:Sostener = [DateTime]::MinValue
     [void][Ayu.Ven]::Activar($h)
+    if ($script:LlVideo) { [Ayu.Ven]::Maximizar($h) }   # que vea a la otra persona en grande
     Poner-Boton
     $script:Chat = @{ desde = Get-Date; llamada = $true; hastaFin = $script:LlVideo }
     return @('hecho', '')
