@@ -31,7 +31,7 @@ exit /b
 # =====================================================================
 param([string]$Modo = 'Servidor', [string]$Url = '')
 
-$VERSION_AY = '2.6'
+$VERSION_AY = '2.7'
 $PUERTO     = 47813
 $ORIGENES   = @('https://jaimesadd.github.io')
 $PROTO      = 'antonio-wa'
@@ -410,38 +410,45 @@ function Copiar-Casilla($h) {
     }
     return ''
 }
-function Esperar-Copia([string]$tel, [string]$texto, $fin) {
-    # abre el chat con ese texto y espera a que sea justo lo que hay escrito. Devuelve el motivo si no lo consigue
-    $quiero = Limpiar-Texto $texto
-    Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($texto))
-    $vuelta = 0
+function Esperar-Marca([string]$tel, [string]$marca, $fin) {
+    # abre el chat con una marca unica y espera a verla: prueba que el chat abierto es el de ese numero.
+    # WhatsApp no quita lo que hubiera a medias en la casilla: la anade detras. Devuelve el motivo si no lo consigue
+    $quiero = Limpiar-Texto $marca
+    Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($marca))
+    $vuelta = 0; $letras = -1; $delante = $false
     while ((Get-Date) -lt $fin) {
-        Pausa 700
+        Pausa 500
         if (Pide-Volver) { return 'cancelado' }
         $h = Ventana-WA
-        if ($h -eq [IntPtr]::Zero -or -not [Ayu.Ven]::Activar($h)) { continue }
-        try { if ((Limpiar-Texto (Copiar-Casilla $h)) -eq $quiero) { $script:VenCopia = $h; return '' } } catch { }
-        if ($vuelta % 4 -eq 3) {   # el cursor puede no estar en la casilla
-            Pinchar-Casilla $h
-        }
+        if ($h -eq [IntPtr]::Zero) { continue }
+        $delante = [Ayu.Ven]::Activar($h)
+        if (-not $delante) { continue }
+        try { $c = Copiar-Casilla $h; $letras = $c.Length; if ((Limpiar-Texto $c).Contains($quiero)) { $script:VenCopia = $h; return '' } } catch { Registrar ('Copiar: ' + $_.Exception.Message) }
+        if ($vuelta % 4 -eq 3) { Pinchar-Casilla $h }   # el cursor puede no estar en la casilla
         if (++$vuelta % 6 -eq 0) { $p = Buscar-Problema $h; if ($p) { return $p } }
     }
+    Registrar "Copiando: no se ve la marca (vueltas=$vuelta letras=$letras delante=$delante)"
     return 'no'
 }
-function Enviar-Copiando($t, $fin, [bool]$marcar) {
+function Enviar-Copiando($t, $fin) {
     $antes = ''; try { $antes = [System.Windows.Forms.Clipboard]::GetText() } catch { }
     try {
-        # si ese texto podria seguir a medias en otro chat, primero una marca unica: verla prueba que
-        # el chat abierto es el de ese numero. Si el envio de antes salio bien, no hace falta
-        if ($marcar) {
-        $marca = '(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')'
-        $m = Esperar-Copia $t.phone $marca $fin
+        $m = Esperar-Marca $t.phone ('(comprobando ' + (Get-Random -Minimum 10000 -Maximum 99999) + ')') $fin
         if ($m) { return @('fallo', $m) }
-        Teclas $script:VenCopia '^a'; Teclas $script:VenCopia '{DEL}'
+        # ya esta en su chat: se cambia todo lo que haya en la casilla por el mensaje
+        $h = $script:VenCopia; $quiero = Limpiar-Texto $t.text; $c = ''
+        for ($i = 0; $i -lt 8; $i++) {
+            if (Pide-Volver) { try { Teclas $h '^a'; Teclas $h '{DEL}' } catch { }; return @('fallo', 'cancelado') }
+            try {
+                [System.Windows.Forms.Clipboard]::SetText($t.text)
+                Teclas $h '^a'; Teclas $h '^v'; Start-Sleep -Milliseconds 200
+                $c = Copiar-Casilla $h
+                if ((Limpiar-Texto $c) -eq $quiero) { break }
+                Pinchar-Casilla $h
+            } catch { [void][Ayu.Ven]::Activar($h) }
+            Start-Sleep -Milliseconds 200
         }
-        $m = Esperar-Copia $t.phone $t.text $fin
-        if ($m) { return @('fallo', $m) }
-        $h = $script:VenCopia; $quiero = Limpiar-Texto $t.text
+        if ((Limpiar-Texto $c) -ne $quiero) { Registrar "Copiando: no se puede escribir (letras=$($c.Length))"; return @('fallo', 'no_sale') }
         Poner-Trabajo $t.id 'enviando'
         Teclas $h '^{END}'; Teclas $h '{ENTER}'
         # comprobar que ha salido: un punto escrito ahora tiene que quedarse solo en la casilla
@@ -494,12 +501,11 @@ function Pausa([int]$ms) {
     for ($i = 0; $i -lt $ms; $i += 50) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
 }
 $script:NoLee = $false     # este WhatsApp no deja leer su casilla: se va directo a copiar
-$script:CopiaOk = $false   # el ultimo envio copiando salio bien: no queda nada suyo a medias en otro chat
 $script:Resto = ''   # texto de un envio que fallo y que puede seguir en alguna casilla
 function Abrir-Texto([string]$tel, [string]$texto, $fin, [int]$leer = 0) {
     # con $leer, se rinde antes si WhatsApp ya esta abierto y su casilla no se puede leer
     # abre el chat con el texto y espera a verlo en la casilla
-    $quiero = Limpiar-Texto $texto
+    $quiero = Limpiar-Texto $texto; $marca = $texto -like '(comprobando *'
     Abrir-Enlace ('whatsapp://send?phone=' + $tel + '&text=' + [Uri]::EscapeDataString($texto))
     $h = [IntPtr]::Zero; $mezcla = $false; $vista = $false; $activada = $false; $vuelta = 0; $desde = $null
     while ((Get-Date) -lt $fin) {
@@ -508,11 +514,12 @@ function Abrir-Texto([string]$tel, [string]$texto, $fin, [int]$leer = 0) {
         if ($h -ne [IntPtr]::Zero) {
             if (-not $desde) { $desde = Get-Date }
             $van = ((Get-Date) - $desde).TotalSeconds
-            if ($leer -and ($van -gt $leer -or (-not $vista -and $van -gt 5))) { break }   # sin ninguna casilla a la vista no merece la pena esperar mas
+            if ($leer -and ($van -gt $leer -or (-not $vista -and $van -gt 5) -or ($mezcla -and $van -gt 3))) { break }   # sin ninguna casilla a la vista no merece la pena esperar mas
             if (-not $activada) { $activada = [Ayu.Ven]::Activar($h) }
             $mezcla = $false; $cajas = @(Leer-Cajas $h)
             foreach ($c in $cajas) {
                 $vista = $true; $x = Limpiar-Texto $c.texto
+                if ($marca -and $x -and $x.Contains($quiero)) { return @{ h = $h; caja = $c; cajas = $cajas.Count } }   # WhatsApp la anade a lo que hubiera a medias
                 if ($x -eq $quiero -or (Limpiar-Texto $c.texto2) -eq $quiero) { return @{ h = $h; caja = $c; cajas = $cajas.Count } }
                 if ($x -and $x.Contains($quiero)) { $mezcla = $true }
             }
@@ -547,10 +554,10 @@ function Enviar-Mensaje($t) {
         # el texto puede estar escrito y a la vista, pero WhatsApp no deja leerlo
         if (-not $script:NoLee) { Apuntar-Pantalla (Ventana-WA) $a.motivo }
         $f2 = (Get-Date).AddSeconds(25); if ($fin -gt $f2) { $f2 = $fin }
-        $marcar = $viejo -or -not $script:CopiaOk; $script:Resto = $quiero; $script:CopiaOk = $false
-        $r = Enviar-Copiando $t $f2 $marcar
+        $script:Resto = $quiero
+        $r = Enviar-Copiando $t $f2
         Registrar "Copiando: $($r[0]) $($r[1])"
-        if ($r[0] -eq 'enviado') { $script:Resto = ''; $script:CopiaOk = $true; $script:NoLee = $true } else { $script:NoLee = $false }
+        if ($r[0] -eq 'enviado') { $script:Resto = ''; $script:NoLee = $a.motivo -ne 'borrador' } else { $script:NoLee = $false }
         if ($r[1] -eq 'no') { $r = @('fallo', $a.motivo) }
         return $r
     }

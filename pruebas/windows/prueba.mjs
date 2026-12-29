@@ -111,7 +111,7 @@ try{
  const manda=async(p='Aida')=>{await pg.evaluate(()=>window.scrollTo(0,0));await clic('.bar .home');await clic('main [data-v=emo]');await clic('[data-act=say][data-t="Te quiero"]');await clic('[data-act=sendpick]');await clic('[data-act=sendto][data-v='+p+']');await clic('[data-act=cfyes]');const t0=Date.now();const t=await final();console.log('      ',Math.round((Date.now()-t0)/100)/10+' s',t.replace(/\n/g,' '));return t};
  if(process.env.PARTE==='1'){
  // 3. envios
- for(const [m,rx,n] of [['normal',/✓ Enviado/,1],['sinboton',/✓ Enviado/,1],['segunda',/✓ Enviado/,1],['lento',/✓ Enviado/,1],['numero',/no tiene WhatsApp/,0],['borrador',/a medias/,0],['atascado',/no lo ha enviado/,0]]){
+ for(const [m,rx,n] of [['normal',/✓ Enviado/,1],['sinboton',/✓ Enviado/,1],['segunda',/✓ Enviado/,1],['lento',/✓ Enviado/,1],['numero',/no tiene WhatsApp/,0],['borrador',/✓ Enviado/,1],['atascado',/no lo ha enviado/,0]]){
   modo(m);const a=enviados().length,t=await manda();if(m==='normal')pantalla('03-enviado');
   ck('envio '+m,rx.test(t)&&enviados().length-a===n,[t,enviados().length-a]);const d=delante();ck('  vuelve al comunicador ('+m+')',/Comunicador/.test(d),d);
   const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)}
@@ -120,7 +120,7 @@ try{
  }else if(process.env.PARTE==='11'){
  // 13. como falló en la tablet (29-dic): el texto se ve escrito, pero el ayudante no puede leerlo o el botón no le hace caso
  const libre=async()=>{const x=await pg.$('[data-act=waok]');if(x)await clic('[data-act=waok]');else await wait(5000)};
- for(const m of ['raton','ciega','sinfoco','flecha','raton','nombre']){modo(m);const a=enviados().length,p=manda();const b=await espera(boton,12);ck(m+': «Volver» sale mientras envía',!!b,delante());if(m==='ciega')pantalla('20-enviando');const t=await p,n=enviados().slice(a);
+ for(const m of ['medias','raton','ciega','sinfoco','flecha','raton','nombre']){modo(m);const a=enviados().length,p=manda();const b=await espera(boton,12);ck(m+': «Volver» sale mientras envía',!!b,delante());if(m==='ciega')pantalla('20-enviando');const t=await p,n=enviados().slice(a);
   ck('envio '+m+': sale una vez y a quien es',/✓ Enviado/.test(t)&&n.join()==='34600111222|Te quiero',[t,n]);await wait(1500);ck('  vuelve al comunicador ('+m+')',/Comunicador/.test(delante())&&!boton(),delante());await libre()}
  // no se envía a otra persona aunque el mismo texto siga en el chat anterior
  modo('ciega');for(const q of ['Aida','Tonino','Aida']){const a=enviados().length,t0=Date.now(),t=await manda(q),s=(Date.now()-t0)/1000,n=enviados().slice(a);ck('ciega, seguidos: '+q,/✓ Enviado/.test(t)&&n.join()===(q==='Aida'?'34600111222':'34600333444')+'|Te quiero',[t,n,s]);await libre()}
