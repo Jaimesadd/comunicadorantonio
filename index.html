@@ -1201,11 +1201,8 @@ function scanBuild(){
  if(['#ll.on','#confirm.on','#wam.on','#fotos.on','#video.on'].includes(ov)){SC.rows=[...document.querySelectorAll(ov+' button')].map(b=>[b]);return}
  if(ov){SC.rows=[[document.querySelector(ov+' button')||document.querySelector(ov)]];return}
  const main=[...document.querySelectorAll('main [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan'));const g=new Map();
- // «Volver a Inicio» no se dibuja en otro sitio, pero se ilumina después de las frases: casilla a casilla, al final; por filas, la última de su fila (así AYUDA no llega más tarde). Recién dicha una frase sigue yendo tras «Enviar a…», como siempre
- const vol=!$('call').classList.contains('on')&&main.find(e=>e.classList.contains('volver')&&e.dataset.v==='home');
  main.forEach(e=>{const k=Math.round((e.getBoundingClientRect().top+scrollY)/8);g.set(k,[...(g.get(k)||[]),e])});
  const rows=[...g.keys()].sort((a,b)=>a-b).map(k=>g.get(k));
- if(vol){const r=rows.find(r=>r.includes(vol));r.splice(r.indexOf(vol),1);if(S.scanSimple||!r.length)rows.push([vol]);else r.push(vol)}
  const call=[...document.querySelectorAll('#call.on [data-act], #call.on a')];if(call.length)rows.unshift(call);
  const ob=[...document.querySelectorAll('#ocioBar.on [data-act]')];if(ob.length)rows.unshift(ob);
  const lb=[...document.querySelectorAll('#llBar.on [data-act]')];if(lb.length)rows.unshift(lb);
@@ -1329,9 +1326,8 @@ function scanReset(){const antes=SC.marca;scanReset0();SC.marca=scanSig();const 
  if((c!==SC.ctx||antes!==SC.marca)&&Date.now()-SC.last>700)SC.nuevo=Date.now();SC.ctx=c}
 function scanReset0(){SC.steps=0;SC.paused=false;$('scanbadge').classList.remove('pausa');if(scanStarted)$('scanbadge').textContent='Barrido · toca para elegir';scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
- scanPaint();if(tab!==SC.tab){SC.tab=tab;SC.entra=Date.now()}
- scanRitmo(Date.now()-SC.entra<1000&&tab!=='kb'&&CATS.some(c=>c.id===tab))} // al cambiar de pantalla se llama dos veces seguidas
-/* al entrar en un apartado o en una fila acaba de abrir los ojos: la primera casilla dura un segundo más, para que no se le escape */
+ scanPaint();scanRitmo()}
+/* al entrar en una fila acaba de abrir los ojos: la primera casilla dura un segundo más, para que no se le escape */
 function scanRitmo(entra){clearInterval(SC.timer);const sigue=()=>{SC.timer=setInterval(scanStep,S.scanSpd)};
  if(entra)SC.timer=setTimeout(()=>{sigue();scanStep()},S.scanSpd+1000);else sigue()}
 function scanStay(t){
