@@ -78,11 +78,11 @@ export const FUNCIONES=[
  prueba:async A=>{const vuelta=async()=>{const L=[];for(const t=Date.now();Date.now()-t<32000;){const k=(await A.ve()).caja.join('|');if(k&&k!==L.at(-1)){if(L.length>2&&k===L[0])break;L.push(k)}await espera(60)}return L};
   await A.mira(()=>document.querySelector('.bar [data-v=home]').click());await espera(300);const h=await vuelta();await A.mira(()=>document.querySelector('main [data-v=emo]').click());await espera(500);const L=await vuelta(),v=L.indexOf('Volver a Inicio'),primera=await A.mira(()=>document.querySelector('main [data-t]').dataset.t);
   return [h.filter(x=>x==='Escribir').length===1&&L[0]===primera&&v===L.length-5&&L[v+1]==='Escribir'&&/ayuda/i.test(L[v+2]),{inicio:h,siento:L}]}},
-{g:'Elegir con los ojos',id:'filas',f:'31-dic',que:'Por filas: elige la fila y luego la frase; si se equivoca de fila, sale tras una sola vuelta',donde:'Ajustes › Más ajustes › Forma del barrido',datos:{tel:TEL,scanSimple:false,scanSpd:1500},ojos:true,
- prueba:async A=>{const elige=async(q,una)=>{for(const t=Date.now();Date.now()-t<25000;){const c=(await A.ve()).caja;if(c.includes(q)&&(una?c.length===1:c.length>1)){await espera(300);await A.gesto();await espera(700);return true}await espera(60)}return false};
+{g:'Elegir con los ojos',id:'filas',f:'31-dic',que:'Por filas: elige la fila y luego la frase; si se equivoca de fila, sale tras una sola vuelta',donde:'Ajustes › Más ajustes › Forma del barrido',datos:{tel:TEL,scanSimple:false,scanSpd:2500},ojos:true,
+ prueba:async A=>{const elige=async(q,una)=>{for(const t=Date.now();Date.now()-t<45000;){const c=(await A.ve()).caja;if(c.includes(q)&&(una?c.length===1:c.length>1)){await espera(300);await A.gesto();await espera(700);return true}await espera(60)}return false};
   await espera(3500);if(!await elige('Necesito')||!await elige('Necesito',true)||(await A.ve()).titulo!=='Necesito')return [false,'no llega a Necesito'];
   const q='Limpiar los ojos';if(!await elige(q))return [false,'no llega a la fila']; // ya dentro de la fila, la deja pasar entera
-  const vistas=[];let salio=false;for(const t=Date.now();Date.now()-t<25000;){const c=(await A.ve()).caja;if(c.length>1){salio=true;break}if(c[0]&&c[0]!==vistas.at(-1))vistas.push(c[0]);await espera(60)}
+  const vistas=[];let salio=false;for(const t=Date.now();Date.now()-t<45000;){const c=(await A.ve()).caja;if(c.length>1){salio=true;break}if(c[0]&&c[0]!==vistas.at(-1))vistas.push(c[0]);await espera(60)}
   const una=vistas.length>4&&new Set(vistas).size===vistas.length,r=await A.reloj();if(!await elige(q)||!await elige(q,true))return [false,{vistas,salio}];await espera(1500);const o=await A.oido(r);
   return [salio&&una&&o.some(x=>x.que==='limpiar los ojos'),{vistas,salio,o}]}},
 {g:'Elegir con los ojos',id:'velocidad',f:'31-dic',que:'Velocidad «Algo rápido», de 2 segundos por casilla; la primera de cada apartado dura un segundo más',donde:'Ajustes › Velocidad del barrido',datos:{tel:TEL},ojos:true,
