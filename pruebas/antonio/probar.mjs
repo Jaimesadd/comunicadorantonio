@@ -88,6 +88,22 @@ async dia5(){ // radio y WhatsApp que llega
   if((await A.ve()).encima==='wam'){e=await paso(A,'Sí');await espera(6000);nota(A.mundo.enviados.length===1&&A.mundo.enviados[0].texto==='Sí'&&/600111222$/.test(A.mundo.enviados[0].tel),'Responde a quien le ha escrito',A.mundo.enviados)}}
  nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
 
+/* ---- la radio con el navegador mudo, emisoras lentas y cortes ---- */
+async radio(){
+ const A=await nueva({datos:{scanSpd:RAPIDO},antes:"{const O=Audio;window.Audio=function(...a){const x=new O(...a),p=x.play;x.play=function(){if(/^https/.test(this.src))window.__R=this;return p.call(this)};return x}}"});
+ let tarda=0,falla=0;await A.ctx.route(/flumotion|streamtheworld|rndfnk|ondacero/,async r=>{await espera(tarda);if(falla>0){falla--;return r.abort()}return r.fallback()});
+ const ve=()=>A.mira(()=>({t:document.getElementById('ociotxt').textContent,on:document.getElementById('ocioBar').classList.contains('on'),mudo:document.getElementById('mudo').classList.contains('on'),s:window.__R&&!__R.paused&&__R.currentTime>0}));
+ const hastaR=async(c,ms=12000)=>{const t=Date.now();let v=await ve();while(!c(v)&&Date.now()-t<ms){await espera(100);v=await ve()}return v};
+ const pon=n=>A.mira(n=>{[...document.querySelectorAll('main [data-act=radio]')].find(b=>b.dataset.n===n).click()},n);
+ await paso(A,'Ocio');await paso(A,'Radio');await paso(A,'COPE');let v=await hastaR(v=>v.mudo,3000);
+ nota(v.on&&v.mudo&&!v.s&&/toca la pantalla/.test(v.t),'Radio sin sonido: avisa de que hay que tocar y no dice que suena',v);await A.foto('radio-muda');
+ await despierta(A);v=await hastaR(v=>v.s&&v.t==='📻 COPE');nota(v.s&&!v.mudo&&v.t==='📻 COPE','La radio arranca sola al tocar la pantalla',v);
+ tarda=4000;await pon('Radio Marca');v=await hastaR(v=>/Poniendo/.test(v.t),1500);await pon('Radio Marca');await espera(300);const w=await ve();
+ nota(/Poniendo/.test(v.t)&&w.on&&/Poniendo/.test(w.t),'Mientras una emisora tarda dice «Poniendo…» y elegirla otra vez no la apaga',[v,w]);v=await hastaR(v=>v.s&&v.t==='📻 Radio Marca');nota(v.s&&v.t==='📻 Radio Marca','La emisora lenta acaba sonando',v);
+ tarda=0;falla=2;await A.mira(()=>{__R.dispatchEvent(new Event('error'))});v=await hastaR(v=>/Recuperando/.test(v.t),1500);const x=await hastaR(v=>v.s&&v.t==='📻 Radio Marca');nota(/Recuperando/.test(v.t)&&x.s,'Si la radio se corta, vuelve sola',[v,x]);
+ falla=99;await pon('COPE');v=await hastaR(v=>!v.on,15000);const a=(await A.ve()).aviso;nota(!v.on&&/no funciona ahora/.test(a),'Si una emisora no emite, lo dice y se quita',[v,a]);
+ nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
+
 /* ---- empezar sin que nadie toque la pantalla ---- */
 async reinicio(){
  const A=await nueva({datos:{scanSpd:RAPIDO}});let e=await paso(A,'Necesito');e=await paso(A,'Tengo sed');const o=await oye(A,e.desde||0,3000),v=await A.ve();
