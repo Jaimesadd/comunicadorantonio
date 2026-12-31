@@ -67,6 +67,7 @@ function Limpiar-Texto([string]$t) {
 # ---------- estado compartido entre el servidor y el trabajo ----------
 $S = [hashtable]::Synchronized(@{
     version  = $VERSION_AY
+    registro = (Join-Path $CARPETA 'registro.txt')
     sesion   = [guid]::NewGuid().ToString('N')
     trabajos = [hashtable]::Synchronized(@{})
     cola     = New-Object 'System.Collections.Concurrent.ConcurrentQueue[object]'
@@ -139,6 +140,11 @@ $CODIGO_SERVIDOR = {
                 elseif ($q.HttpMethod -eq 'POST' -and $ruta -eq '/ojos') {
                     $S.ojosEn = Get-Date; if ($d.ve) { $S.ojosVe = $S.ojosEn }
                     $sal = @{ ok = $true }
+                }
+                elseif ($ruta -eq '/informe') {
+                    # lo ultimo que ha hecho el ayudante, para poder arreglar fallos. No lleva mensajes ni telefonos
+                    $l = @(Get-Content -LiteralPath $S.registro -Tail 150 -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_) -replace '\d{9,}', '(numero)' })
+                    $sal = @{ ok = $true; version = $S.version; texto = ($l -join "`n") }
                 }
                 elseif ($ruta -eq '/trabajo') {
                     $t = $S.trabajos[[string]$q.QueryString['id']]

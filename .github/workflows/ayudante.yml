@@ -11,8 +11,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        so: [windows-2025]
-        parte: ['12', '13']
+        so: [windows-2022, windows-2025]
+        parte: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
+        include:
+          - { so: windows-2025, parte: '13' } # la 12 con la pantalla ampliada
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
