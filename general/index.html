@@ -1151,7 +1151,7 @@ function scanStep(){if(TOUR)return;
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
  SC.ant={rows:SC.rows,ri:SC.ri,ii:SC.ii,mode:SC.mode,loops:SC.loops,t:performance.now()};
  if(SC.mode==='row'){SC.ri=(SC.ri+1)%SC.rows.length}
- else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=1){SC.mode='row';SC.loops=0}}}
+ else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=(tab==='kb'?2:1)){SC.mode='row';SC.loops=0}}}
  scanPaint();
 }
 /* La cámara tarda un poco en ver que ha cerrado los ojos, más si la tablet va lenta. Si la casilla ha avanzado en ese rato, quería la de antes. */
@@ -1193,7 +1193,7 @@ function scanSelect(t0,sig){if(!TOUR&&S.scan){const gesto=sig!=null,ahora=scanSi
  if(TOUR)return tourGo(1);if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
- if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();scanRitmo(true);return}
+ if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();scanRitmo(tab!=='kb');return} // escribir sigue a su ritmo de siempre
  const el=row[SC.mode==='row'?0:SC.ii];
  const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
  if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();if(/^https?:/.test(h))abreFuera(h);else setTimeout(()=>{location.href=h},150)}}
