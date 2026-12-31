@@ -33,6 +33,10 @@ Deja `informe.md` y fotos de cada pantalla en la carpeta que dice al final (`--s
 
 Añade su línea en `funciones.mjs` y su historia en `PARTES` (`probar.mjs`): llegar con `paso(A, 'texto del botón')`, comprobar lo que Antonio ve u oye, y salir con `cierra3(A)`. Si se abre encima de todo, añádelo también a `salidas`; si puede aparecer solo, a `interrupciones`.
 
+## Al publicar
+
+Cambia `VERSION` en `index.html` en cada publicación. Las tablets que tienen el comunicador abierto la comparan con la suya para saber que hay una nueva, y se la ponen solas cuando llevan 10 minutos sin usarse y van a tener voz al volver. Si no cambia, siguen con la antigua hasta que alguien cierre y abra.
+
 ## En GitHub
 
 Cada subida a una rama lo pasa entero (`.github/workflows/antonio.yml`). Aquellos equipos miran la cara unas 4-9 veces por segundo y uno normal unas 12, así que el barrido va más despacio. Cada parte escribe su ritmo: si es muy bajo, repítela aquí antes de darla por fallo del comunicador. El último trabajo, `lista`, reúne todo en `funciones.md`.

@@ -88,6 +88,28 @@ async dia5(){ // radio y WhatsApp que llega
   if((await A.ve()).encima==='wam'){e=await paso(A,'Sí');await espera(6000);nota(A.mundo.enviados.length===1&&A.mundo.enviados[0].texto==='Sí'&&/600111222$/.test(A.mundo.enviados[0].tel),'Responde a quien le ha escrito',A.mundo.enviados)}}
  nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
 
+/* ---- la tablet lleva días encendida y se publica una versión nueva ---- */
+async actualiza(){
+ if(URL_)return nota(null,'Se pone sola la versión nueva','solo se puede probar con los archivos, no con --url');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'antonio-ver-'));for(const n of fs.readdirSync(RAIZ))if(n!=='index.html'&&n!=='.git')fs.symlinkSync(path.join(RAIZ,n),path.join(dir,n));
+ const h=fs.readFileSync(path.join(RAIZ,'index.html'),'utf8'),pub=v=>fs.writeFileSync(path.join(dir,'index.html'),v?h.replace(/const VERSION='[^']*'/,`const VERSION='${v}'`):h);pub('');
+ const A=await nueva({raiz:dir,datos:{scanSpd:RAPIDO},antes:"{const D=Date.now.bind(Date);window.__sk=0;Date.now=()=>D()+window.__sk;window.__vida=Math.random()}"});A.mundo.ayudante=true;
+ const f24=async()=>{for(const type of ['rawKeyDown','keyUp'])await A.cdp.send('Input.dispatchKeyEvent',{type,key:'F24',code:'F24',windowsVirtualKeyCode:135})};
+ const vida=()=>A.mira(()=>window.__vida).catch(()=>0),pasa=m=>A.mira(m=>{window.__sk+=m*60000},m),mas=()=>A.mira(()=>{document.querySelector('.bar .home').click();document.querySelector('main [data-v=mas]').click();return document.querySelector('main').innerText});
+ const cambia=async(v,s)=>{for(const t=Date.now();Date.now()-t<s*1000;await espera(300)){const w=await vida();if(w&&w!==v)return true}return false};
+ const busca=()=>A.mira(()=>{dispatchEvent(new Event('online'))}); // en vez de esperar un cuarto de hora a que vuelva a mirar
+ let v=await vida();pub('prueba 2');await pasa(20);await busca();nota(!await cambia(v,9),'Si al volver se quedaría sin voz, no se actualiza');
+ let t=await mas();nota(/versión nueva \(prueba 2\)/.test(t)&&/toca la pantalla/.test(t),'Más opciones dice que hay versión nueva y qué hacer',t.slice(-260));
+ await lleva(A,'.bar .home');await f24();await espera(400);let e=await paso(A,'Siento');e=await paso(A,'Te quiero');await busca();nota(!await cambia(v,9),'Con Antonio usándolo, no se actualiza');
+ await pasa(20);A.mundo.ayudante=false;await espera(12000);await busca();nota(!await cambia(v,9),'Con el ayudante parado, no se actualiza');
+ A.mundo.ayudante=true;await espera(6000);await A.mira(()=>{document.querySelector('.bar .home').click();document.querySelector('main [data-v=ocio]').click();document.querySelector('main [data-v=radio]').click();document.querySelector('main [data-act=radio]').click()});await pasa(20);await busca();nota(!await cambia(v,9),'Con la radio puesta, no se actualiza');
+ await A.mira(()=>{document.querySelector('#ocioBar [data-act=ociostop]').click();document.querySelector('.bar .home').click()});const men=(await A.ve()).mensaje;await pasa(20);await busca();nota(await cambia(v,25),'Sin nadie usándolo, se pone sola la versión nueva');
+ await hasta(A,x=>/Ojos/.test(x.camara),20000);const s=await A.mira(k=>JSON.parse(localStorage.getItem(k)),A.clave),y=await A.ve();
+ nota(s.tel.Aida===TEL.Aida&&s.his.includes('Te quiero')&&s.gest==='blink'&&/Te quiero/.test(y.mensaje)&&y.mensaje===men,'Al actualizarse no se pierde nada, ni lo que había escrito',{men,y:y.mensaje,his:s.his.slice(0,2)});
+ await f24();await espera(600);e=await paso(A,'Necesito');e=await paso(A,'Tengo sed');nota(suena(await oye(A,e.desde||0),'Tengo sed'),'Después sigue eligiendo con los ojos y con su voz');
+ v=await vida();await pasa(30);await busca();nota(!await cambia(v,9),'Ya actualizada, no se recarga otra vez');t=await mas();nota(/Versión prueba 2/.test(t)&&!/versión nueva/.test(t),'Más opciones pone la versión nueva',t.slice(-160));
+ nota(!A.errores.length,'Sin errores internos',A.errores);await A.fin()},
+
 /* ---- la radio con el navegador mudo, emisoras lentas y cortes ---- */
 async radio(){
  const A=await nueva({datos:{scanSpd:RAPIDO},antes:"{const O=Audio;window.Audio=function(...a){const x=new O(...a),p=x.play;x.play=function(){if(/^https/.test(this.src))window.__R=this;return p.call(this)};return x}}"});
