@@ -13,6 +13,8 @@ jobs:
       matrix:
         so: [windows-2022, windows-2025]
         parte: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
+        include:
+          - { so: windows-2025, parte: '13' } # la 12 con la pantalla ampliada
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +23,9 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
       - shell: powershell
         run: .\pruebas\windows\preparar.ps1
+      - if: matrix.parte == '13'
+        shell: powershell
+        run: .\pruebas\windows\escala.ps1
       - run: node pruebas/windows/prueba.mjs
         env:
           PARTE: ${{ matrix.parte }}
