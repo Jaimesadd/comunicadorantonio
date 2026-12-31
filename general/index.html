@@ -1168,7 +1168,8 @@ function scanReset(){const antes=SC.marca;scanReset0();SC.marca=scanSig();const 
  if((c!==SC.ctx||antes!==SC.marca)&&Date.now()-SC.last>700)SC.nuevo=Date.now();SC.ctx=c}
 function scanReset0(){SC.steps=0;SC.paused=false;$('scanbadge').classList.remove('pausa');if(scanStarted)$('scanbadge').textContent='Barrido · toca para elegir';scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
- scanPaint();scanRitmo(tab!==SC.tab&&tab!=='kb'&&CATS.some(c=>c.id===tab));SC.tab=tab}
+ scanPaint();if(tab!==SC.tab){SC.tab=tab;SC.entra=Date.now()}
+ scanRitmo(Date.now()-SC.entra<1000&&tab!=='kb'&&CATS.some(c=>c.id===tab))} // al cambiar de pantalla se llama dos veces seguidas
 /* al entrar en un apartado o en una fila acaba de abrir los ojos: la primera casilla dura un segundo más, para que no se le escape */
 function scanRitmo(entra){clearInterval(SC.timer);const sigue=()=>{SC.timer=setInterval(scanStep,S.scanSpd)};
  if(entra)SC.timer=setTimeout(()=>{sigue();scanStep()},S.scanSpd+1000);else sigue()}
