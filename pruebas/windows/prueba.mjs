@@ -145,7 +145,7 @@ try{
  para('Reserva','Guardian','Servidor');await wait(1500);ck('parado',!(await pedir('/mensajes')),'');
  const a=enviados().length;ps("Start-Process 'antonio-wa://send/?phone=34600111222&text=S%C3%AD%2C%20%26%20gracias&id=prueba-enlace'");let q=null;for(let i=0;i<60;i++){await wait(1000);q=await pedir('/trabajo?id=prueba-enlace');if(q&&['enviado','fallo','duda'].includes(q.estado))break}
  ck('el enlace arranca el ayudante y envia',q&&q.estado==='enviado'&&enviados().length-a===1&&enviados().pop()==='34600111222|Sí, & gracias',[q,enviados().slice(-1)]);
- }else if(['5','6','12'].includes(process.env.PARTE)){
+ }else if(['5','6','12','13'].includes(process.env.PARTE)){
  // 10. llamadas
  const lls=()=>{try{return fs.readFileSync(D+'llamadas.txt','utf8').trim().split('\n').filter(Boolean)}catch(e){return []}};
  const est=async()=>((await pedir('/mensajes'))||{}).llamada||{};const est_=async x=>espera(async()=>(await est()).estado===x,15);
@@ -167,7 +167,7 @@ try{
   await wait(m==='normal'?130000:6000);ck(m+': sigue viendola',v()&&(await est()).estado==='en_curso',[delante(),await est()]);ck(m+': con el boton Volver encima',!!boton(),'');pantalla('13-video-'+m);
   if(m==='menu'){const b=boton();if(b)pulsa(b);ck(m+': puede volver sin colgar',!!await espera(com,6)&&(await est()).estado==='en_curso',delante());await wait(2500);await clic('[data-act=llver]');ck(m+': y verla otra vez',!!await espera(v,8),delante());await wait(3500)}
   entra('fin');ck(m+': cuando cuelgan, vuelve solo',!!await espera(com,12),delante());await wait(3000);ck(m+': y se queda en el comunicador, sin boton',com()&&!boton(),[delante(),boton()]);await libre()}
- if(process.env.PARTE==='12'){
+ if(['12','13'].includes(process.env.PARTE)){ // la 13 es la 12 con la pantalla ampliada, como la de la tablet
   // WhatsApp que no deja leer nada: el boton de llamar se encuentra mirando la pantalla
   const toc=()=>{try{return fs.readFileSync(D+'tocado.txt','utf8')}catch(e){return ''}},v=()=>/Videollamada|^Aida$/.test(delante().trim());
   for(const [m,q] of [['cabmenu','video'],['cabdos','video'],['cabmenu','voz'],['cabmuda','video']]){modo(m);const a=lls().length,n=m+' '+q;const ic=()=>(reg().match(/iconos, se prueba/g)||[]).length,i0=ic();await pide('Aida',q);if(await espera(()=>ic()>i0,40))pantalla('15-busca-'+m+'-'+q);await espera(async()=>lls().length>a,60);

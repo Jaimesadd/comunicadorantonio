@@ -22,11 +22,13 @@ static class P {
   if (modo == "encogida") { f.Deactivated += delegate { if (cuelga != null) cuelga.Visibility = W.Visibility.Collapsed; f.Width = 300; f.Height = 200; }; f.Activated += delegate { if (cuelga != null) cuelga.Visibility = W.Visibility.Visible; f.Width = 700; f.Height = 520; }; }
   f.Closing += (o, a) => { if (!cierra && modo == "nocuelga") a.Cancel = true; };
   f.Closed += delegate { ll = null; Apunta("fin"); }; Apunta((entra ? "entra|" : "llama|") + quien + "|" + (video ? "video" : "voz")); f.Show(); f.Activate(); }
+ [System.Runtime.InteropServices.DllImport("shcore.dll")] static extern int SetProcessDpiAwareness(int v);
  [STAThread] static void Main(string[] a) {
+  SetProcessDpiAwareness(2); // como el de verdad: nitido con la pantalla ampliada
   string url = a.Length > 0 ? a[0] : "whatsapp:"; bool uno; var m = new Mutex(true, "WhatsAppFalso", out uno);
   if (!uno) { File.WriteAllText(D + "enlace.tmp", url); if (File.Exists(D + "enlace.txt")) File.Delete(D + "enlace.txt"); File.Move(D + "enlace.tmp", D + "enlace.txt"); return; }
   Application.EnableVisualStyles();
-  var f = new Form { Text = "\u200eWhatsApp", Width = 1000, Height = 700 }; var w = new WebView2 { Dock = DockStyle.Fill }; f.Controls.Add(w);
+  var f = new Form { Text = "\u200eWhatsApp", Width = 1000, Height = 700 }; using (var g = f.CreateGraphics()) if (g.DpiX > 96) f.WindowState = FormWindowState.Maximized; var w = new WebView2 { Dock = DockStyle.Fill }; f.Controls.Add(w);
   Action<string> ir = u => { if (f.WindowState == FormWindowState.Minimized) f.WindowState = FormWindowState.Normal; f.Activate(); w.Focus();
    string modo = File.Exists(D + "modo.txt") ? File.ReadAllText(D + "modo.txt").Trim() : "normal";
    w.CoreWebView2.ExecuteScriptAsync("abrir(" + "decodeURIComponent('" + Uri.EscapeDataString(u).Replace("'", "%27") + "'),'" + modo + "')"); };
