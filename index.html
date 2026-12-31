@@ -363,7 +363,7 @@ function playTrozos(L,fallback){
 /* el navegador no deja sonar hasta que alguien toca la pantalla (al elegir con la cámara no hay toque): avisar siempre, nunca quedarse mudo sin decirlo */
 let SAYN=0,DICHO='',DICHOT=0;
 function mudo(){$('mudo').classList.add('on')}
-function sonoYa(decir){if(!$('mudo').classList.contains('on'))return;$('mudo').classList.remove('on');if(decir&&DICHO&&Date.now()-DICHOT<60000&&!$('alarm').classList.contains('on'))say(DICHO)}
+function sonoYa(decir){if(!$('mudo').classList.contains('on'))return;$('mudo').classList.remove('on');radioSigue();if(decir&&DICHO&&Date.now()-DICHOT<60000&&!$('alarm').classList.contains('on'))say(DICHO)}
 function suenaHtml(){if(ACX&&ACX.state!=='running')ACX.resume();sonoYa()} // si ya deja sonar, fuera el aviso
 function miraSonido(){audioCtx();const h=[82,73,70,70,68,3,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0,100,97,116,97,32,3,0,0]; // prueba con una décima de silencio
  const a=new Audio('data:audio/wav;base64,'+btoa(String.fromCharCode(...h,...Array(800).fill(128))));a.play().then(suenaHtml).catch(e=>{if(e&&e.name==='NotAllowedError')mudo()})}
@@ -851,13 +851,32 @@ Radio Marca | https://playerservices.streamtheworld.com/api/livestream-redirect/
 ♪ Radio Clásica | https://dispatcher.rndfnk.com/crtve/rnerc/main/mp3/high`;
 const lineas=t=>String(t||'').split('\n').map(l=>{const i=l.indexOf('|');if(i<0)return null;const n=l.slice(0,i).trim(),u=l.slice(i+1).trim();return n&&/^https:\/\//.test(u)?{n:n.replace(/^♪\s*/,''),m:/^♪/.test(n),u}:null}).filter(Boolean);
 const radios=()=>lineas(S.radios==null?RADIOS_DEF:S.radios);
-let RADIO=null,radioN='',duckT=null;
-function radioPlay(r){ocioStop(true);RADIO=new Audio();RADIO.volume=S.ocioVol??0.8;radioN=r.n;
- const ok=()=>{$('ociotxt').textContent='📻 '+r.n;$('ocioBar').classList.add('on');render()};
- const fallo=()=>{if(RADIO&&radioN===r.n){toast('«'+r.n+'» no funciona ahora. Prueba otra');ocioStop()}};
- if(/\.m3u8(\?|$)/.test(r.u)&&!RADIO.canPlayType('application/vnd.apple.mpegurl')){fallo();return}
- RADIO.src=r.u;RADIO.onerror=fallo;RADIO.play().then(ok).catch(e=>{if(e&&e.name==='NotAllowedError'){ok();toast('Toca una vez la pantalla para que suene')}else fallo()});ok()}
-function ocioStop(quiet){if(RADIO){RADIO.onerror=null;RADIO.pause();RADIO.removeAttribute('src');try{RADIO.load()}catch(e){}}RADIO=null;radioN='';clearTimeout(duckT);$('ocioBar').classList.remove('on');if(!quiet&&['radio','mus'].includes(tab))render()}
+/* La radio dice siempre lo que pasa: «Poniendo…» hasta que suena de verdad, y si el navegador no deja sonar sin un toque, arranca sola en cuanto lo haya */
+let RADIO=null,radioN='',duckT=null,RAD=null;
+const radioTxt=()=>!RAD?'':RAD.muda?'🔇 '+radioN+': toca la pantalla una vez':RAD.suena?'📻 '+radioN:(RAD.sono?'📻 Recuperando ':'📻 Poniendo ')+radioN+'…';
+const radioPinta=()=>{if(RAD&&!TOUR)$('ociotxt').textContent=radioTxt()};
+function radioPlay(r){ocioStop(true);
+ if(!navigator.onLine){toast('Sin internet no hay radio',4000);render();return}
+ if(/\.m3u8(\?|$)/.test(r.u)&&!new Audio().canPlayType('application/vnd.apple.mpegurl')){toast('«'+r.n+'» no puede sonar en este navegador. Prueba otra',4000);render();return}
+ radioN=r.n;RAD={u:r.u,n:0,muda:false,suena:false,sono:false,t:Date.now(),ct:0,re:null,vig:setInterval(radioMira,1000)};radioAbre();$('ocioBar').classList.add('on');render()}
+function radioSuelta(){if(!RADIO)return;const a=RADIO;a.onerror=a.onended=a.onplaying=a.onpause=null;a.pause();a.removeAttribute('src');try{a.load()}catch(e){}}
+function radioAbre(){radioSuelta();const a=RADIO=new Audio();a.volume=S.ocioVol??0.8;Object.assign(RAD,{t:Date.now(),ct:0,suena:false,re:null});
+ a.onerror=a.onended=()=>{if(RADIO===a)radioFalla()};
+ a.onplaying=()=>{if(RADIO!==a)return;RAD.muda=false;RAD.t=Date.now()};
+ a.onpause=()=>{if(RADIO!==a||RAD.muda||a.ended||a.error)return; // la ha parado algo de fuera: el ayudante, al volver de otra ventana, o la tecla de pausa
+  if(Date.now()-radioFoco<10000)setTimeout(()=>{if(RADIO===a&&a.paused)radioDale(a)},1500);else{ocioStop();toast('Radio apagada')}};
+ a.src=RAD.u;radioDale(a);radioPinta()}
+function radioDale(a){a.play().catch(e=>{if(RADIO!==a||!e)return;if(e.name==='NotAllowedError'){RAD.muda=true;RAD.suena=false;mudo();radioPinta()}else if(e.name!=='AbortError')radioFalla()})}
+function radioSigue(){if(RAD&&RAD.muda&&RADIO){RAD.muda=false;RAD.t=Date.now();radioDale(RADIO);radioPinta()}} // ya hay permiso para sonar
+function radioFalla(){if(!RAD||RAD.re)return;RAD.suena=false;RAD.n++;
+ if(RAD.n>(RAD.sono?8:2)){const n=radioN;ocioStop();toast(navigator.onLine?'«'+n+'» no funciona ahora. Prueba otra':'Sin internet no hay radio',4000);return}
+ radioSuelta();RAD.re=setTimeout(()=>{if(RAD)radioAbre()},Math.min(1500*RAD.n,8000));radioPinta()}
+function radioMira(){if(!RAD||RAD.muda||RAD.re||!RADIO)return;const c=RADIO.currentTime,ya=Date.now(); // suena solo si el tiempo avanza
+ if(c>RAD.ct){RAD.ct=c;RAD.t=ya;if(c>10)RAD.n=0;if(!RAD.suena){RAD.suena=RAD.sono=true;radioPinta()}return}
+ if(ya-RAD.t>3000&&RAD.suena){RAD.suena=false;radioPinta()}
+ if(ya-RAD.t>(RAD.sono?12000:20000))radioFalla()}
+let radioFoco=0;const radioVuelve=()=>{if(document.visibilityState==='visible')radioFoco=Date.now()};addEventListener('focus',radioVuelve);document.addEventListener('visibilitychange',radioVuelve);
+function ocioStop(quiet){radioSuelta();if(RAD){clearInterval(RAD.vig);clearTimeout(RAD.re)}RAD=RADIO=null;radioN='';clearTimeout(duckT);$('ocioBar').classList.remove('on');if(!quiet&&['radio','mus'].includes(tab))render()}
 function ocioPausa(){if(RADIO)ocioStop(true);videoClose()}
 function duck(){if(!RADIO)return;RADIO.volume=Math.min(RADIO.volume,0.12);clearTimeout(duckT);duckT=setTimeout(()=>{if(RADIO)RADIO.volume=S.ocioVol??0.8},6000)} // baja la radio mientras habla
 const ytId=u=>{try{const x=new URL(u);const l=x.searchParams.get('list'),v=x.searchParams.get('v')||(x.hostname.endsWith('youtu.be')?x.pathname.slice(1):(x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/)||[])[2]);return {v,l}}catch(e){return {}}};
@@ -931,7 +950,7 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic c · voz v6</p>`;return}
  if(tab==='home'){if(!TOUR)recoloca();m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -1149,7 +1168,7 @@ function act(b){
   S.dolLog=[{t:Date.now(),p:DOLP||'',n},...(S.dolLog||[])].slice(0,300);save();offerCall(fr)}
  else if(a==='dlogcopy')copy((S.dolLog||[]).map(x=>new Date(x.t).toLocaleString('es-ES')+' · '+(x.p||'sin decir dónde')+' · '+x.n+' de 10').join('\n'),'Registro copiado');
  else if(a==='dlogdel'){if(b.dataset.sure){S.dolLog=[];save();render();toast('Registro borrado')}else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Borrar registro'},3000)}}
- else if(a==='radio'){if(radioN===b.dataset.n)ocioStop();else{radioPlay({n:b.dataset.n,u:v});setTimeout(anima,60,b)}}
+ else if(a==='radio'){if(radioN===b.dataset.n&&RAD&&!RAD.suena&&!RAD.muda)toast(radioTxt());else if(radioN===b.dataset.n)ocioStop();else{radioPlay({n:b.dataset.n,u:v});setTimeout(anima,60,b)}}
  else if(a==='ociostop')ocioStop();
  else if(a==='ociovol'){if(RADIO){S.ocioVol=Math.max(0.1,Math.min(1,Math.round(((S.ocioVol??0.8)+(+v)*0.2)*10)/10));RADIO.volume=S.ocioVol;save();toast('Volumen '+Math.round(S.ocioVol*100)+'%')}}
  else if(a==='video')videoOpen(v);
@@ -1264,12 +1283,12 @@ function tourSteps(){
  ].filter(Boolean)}
 function tourStart(){stopAll();clearInterval(SC.timer);clearTimeout(SC.timer);document.querySelectorAll('.scanon,.scanrow').forEach(e=>e.classList.remove('scanon','scanrow'));
  TOUR={steps:tourSteps(),i:-1,t:null,anim:null,tab:tab};$('tour').classList.add('on');$('scanpad').classList.remove('on');tourGo(1)}
-function tourEnd(){if(!TOUR)return;if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent='📻 '+radioN;clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
+function tourEnd(){if(!TOUR)return;if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent=radioTxt();clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
  TOUR=null;$('tour').classList.remove('on');hideCall();document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));tab='home';render();window.scrollTo(0,0);scanApply()}
 function tourGo(d){if(!TOUR)return;const n=TOUR.i+d;if(n<0)return;if(n>=TOUR.steps.length)return tourEnd();
  clearTimeout(TOUR.t);clearInterval(TOUR.anim);try{speechSynthesis.cancel()}catch(e){}
  document.querySelectorAll('.scanon').forEach(e=>e.classList.remove('scanon'));
- if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent='📻 '+radioN;
+ if(!RADIO)$('ocioBar').classList.remove('on');else $('ociotxt').textContent=radioTxt();
  TOUR.i=n;const st=TOUR.steps[n];const el=st.fn();window.scrollTo(0,0);
  $('ttxt').textContent=st.t;$('tnum').textContent=(n+1)+' de '+TOUR.steps.length;
  document.querySelector('[data-tour=next]').textContent=n===TOUR.steps.length-1?'Terminar ✓':'Siguiente ▶';
