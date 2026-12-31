@@ -248,9 +248,9 @@ body.gaze [data-act]:hover,body.gaze a:hover{outline:6px solid #1565c0!important
 <button id="mudo" type="button">🔇 No tiene sonido. Toca aquí una vez</button>
 <div id="scanpad" aria-hidden="true"></div><div id="scanbadge">Barrido · toca para elegir</div><button id="scanstop" type="button">■ Parar barrido</button><div id="calib"><p></p></div><div id="camst">Cámara<i><b></b></i></div><video id="blinkcam" playsinline muted></video>
 <script src="iconos.js?v=1812"></script>
-<script src="dibujos.js?v=3012"></script>
+<script src="dibujos.js?v=3112"></script>
 <script src="voz.js?v=1812"></script>
-<script src="frases.js?v=3012"></script>
+<script src="frases.js?v=3112"></script>
 <script src="etiquetas.js?v=1812"></script>
 <script src="panel.js?v=2312b"></script>
 <script>
@@ -267,15 +267,15 @@ const CATS=[
 const MAS=['fav','his','dlog','voz','cfg']; // para el acompañante, fuera del inicio
 const NOHOME=['kb']; // ya está en la barra de abajo
 const BASE={
- nec:['Tengo sed','Tengo hambre','Quiero ir al baño','Necesito ir a la silla','Cámbiame de postura','Tengo flemas','Limpiar la saliva','Limpiar máscara','Limpiar la boca','Limpiar la cara','Limpiar los ojos','Antibiótico','Ibuprofeno','Ponme la almohada','Súbeme a la silla','Quiero salir al sol','Tengo frío','Tengo calor','Quiero descansar','Súbeme la cama','Bájame la cama','Ponme la mascarilla','Quítame la mascarilla','Ráscame, por favor','Apaga la luz','Enciende la tele','Cambia de canal','Quiero salir','Cárgame el móvil','Abre la ventana','Agárrame los huevos'],
- dol:['Me duele','Me cuesta respirar','Me duele la cabeza','Me duele la espalda','Me duelen las piernas','Me duelen los brazos','Me duele el cuello','Me duele la garganta','Me duele la tripa','Me pica','Tengo calambres','Estoy incómodo','Un poco de dolor','Bastante dolor','Mucho dolor','Llama al médico'],
- sino:['Perfectus','No','No sé','Quizá','Espera','Repite, por favor','Más despacio','Ya está','Gracias','Por favor','Otra vez','Para'],
- emo:['Estoy bien','Estoy cansado','Estoy contento','Estoy triste','Tengo miedo','Estoy nervioso','Estoy aburrido','Estoy enfadado','Te quiero','Gracias por todo','Quiero estar solo','Quiero compañía','Me hace gracia','Estoy agobiado'],
+ nec:['Tengo flemas','Limpiar la saliva','Cámbiame de postura','Tengo sed','Quiero ir al baño','Súbeme los pies','Bájame los pies','Grúa','Súbeme la cama','Bájame la cama','Ponme la mascarilla','Quítame la mascarilla','Ráscame, por favor','Ponme la almohada','Tengo hambre','Tengo calor','Tengo frío','Necesito ir a la silla','Súbeme a la silla','Limpiar los ojos','Limpiar la boca','Limpiar máscara','Limpiar la cara','Antibiótico','Ibuprofeno','Quiero descansar','Apaga la luz','Enciende la tele','Cambia de canal','Abre la ventana','Cárgame el móvil','Quiero salir al sol','Quiero salir','Agárrame los huevos'],
+ dol:['Me cuesta respirar','Me duele','Llama al médico','Estoy incómodo','Mucho dolor','Bastante dolor','Un poco de dolor','Tengo calambres','Me pica','Me duele la espalda','Me duele el cuello','Me duelen las piernas','Me duelen los brazos','Me duele la cabeza','Me duele la tripa','Me duele la garganta'],
+ sino:['Perfectus','No','Para','Espera','Gracias','Ya está','Otra vez','Repite, por favor','Más despacio','Por favor','No sé','Quizá'],
+ emo:['Estoy bien','Estoy cansado','Te quiero','Gracias por todo','Estoy agobiado','Estoy nervioso','Tengo miedo','Estoy triste','Quiero compañía','Quiero estar solo','Estoy contento','Estoy aburrido','Me hace gracia','Estoy enfadado'],
  humor:['Iros a tomar por culo','Mamá, déjame en paz','¡Qué pesados sois!','Déjame, que estoy viendo la tele','No me hagas reír, que no puedo','Eso no te lo crees ni tú','Vaya careto traes hoy','¿Y tú quién eres?','Calla, que me duermes','Sigo siendo el más guapo','Ya te vale','Anda ya','Ni de coña','Tú flipas','A mí no me la das','Dejadme dormir, coño','Qué payaso eres'],
- per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero ver a mi familia','¿Quién viene hoy?','¿Cuándo vienes?','Quiero hablar contigo'],
- cui:['Cámbiame de postura','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Colócame la cabeza','Estírame las piernas','Muéveme los brazos','Necesito aspirar','Tengo flemas','Ajústame la mascarilla','Me hace daño la mascarilla','Se escapa aire de la mascarilla','Revisa el respirador','Me falta el aire','Tengo calor','Tengo frío','Tápame','Destápame','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ráscame la cabeza','Ráscame la nariz','Límpiame los ojos','Mójame los labios','Sécame el sudor','Ponme crema','Sube la persiana','Baja la persiana'],
- ocio:['Pon la tele','Pon el fútbol','Pon las noticias','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Léeme algo']};
-const WORDS=('almohada silla sol antibiótico antibióticos ibuprofeno limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
+ per:['Aida','Tonino','Ramón','Isabel','Cuidador','Cristina','Loreto','Llama a Jaime','Llama a la enfermera','Llama al médico','Quiero hablar contigo','Quiero ver a mi familia','¿Cuándo vienes?','¿Quién viene hoy?'],
+ cui:['Me falta el aire','Necesito aspirar','Tengo flemas','Cámbiame de postura','Ajústame la mascarilla','Se escapa aire de la mascarilla','Me hace daño la mascarilla','Revisa el respirador','Colócame la cabeza','Gírame a la derecha','Gírame a la izquierda','Ponme boca arriba','Súbeme en la cama','Estírame las piernas','Muéveme los brazos','Mójame los labios','Límpiame los ojos','Sécame el sudor','Ráscame la nariz','Ráscame la cabeza','Tápame','Destápame','Tengo calor','Tengo frío','Ponme las gafas','Quítame las gafas','Límpiame las gafas','Ponme crema','Sube la persiana','Baja la persiana'],
+ ocio:['Pon la tele','Cambia de canal','Sube el volumen','Baja el volumen','Apágalo, por favor','Pon el fútbol','Pon las noticias','Léeme algo']};
+const WORDS=('almohada silla sol antibiótico antibióticos ibuprofeno grúa limpiar cara ojos boca saliva flemas máscara Aida Tonino Ramón Isabel cuidador Cristina Loreto Jaime que de no a la el y en lo me un por con una se mi es te para más quiero tengo estoy está bien sí ya muy cuando eso esto ahora hoy mañana luego después ayer noche día tarde favor gracias hola adiós ayuda agua comer beber baño cama dolor duele duelen frío calor sed hambre cansado sueño dormir levantar sentar girar mover postura pierna piernas brazo brazos mano manos cabeza espalda cuello garganta pecho tripa pie pies ojos boca nariz médico enfermera hospital pastilla medicina mascarilla máscara respirar aire ventana puerta luz tele móvil música radio silla almohada manta sábana ropa pijama ducha lavar limpiar peinar afeitar dientes gafas rápido despacio poco mucho bastante nada todo algo alguien nadie familia mujer hijo hija hijos hermano hermana sobrino Jaime amigo amigos casa calle paseo salir entrar venir ven vete espera llama llamar hablar escuchar mirar ver leer escribir pensar sentir triste contento miedo nervioso enfadado aburrido feliz quieres puedes puedo necesito dame trae pon quita sube baja abre cierra apaga enciende cambia mira dime cuánto cuándo dónde quién qué cómo porque pero también otra otro vez mejor peor igual siempre nunca beso abrazo partido fútbol noticias película comida desayuno cena merienda café leche zumo yogur sopa caliente fría tranquilo preocupado flemas').split(' ');
 const DEF={z:1,waHelper:false,volver:'ad',waLee:false,gaze:false,hc:false,rate:1,hold:0,guard:600,tapSpeak:true,anim:true,useVoz:true,asig:{},tel:{},scan:false,scanSpd:2500,scanSimple:true,scanRead:false,blink:false,nod:false,gest:'',nodSens:2,sayWord:true,elKey:'',elLim:20000,aiKey:'',aiModel:'claude-opus-5-6',elUso:{},fav:['Hola','¿Qué tal estás?','Te quiero','Gracias'],custom:{},hidden:{},his:[],learn:{},bi:{}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},DEF)}
 ['tgKey','tgChat','tgName'].forEach(k=>delete S[k]); // restos de cuando los avisos iban por Telegram
@@ -683,18 +683,21 @@ let panUso=0,panSt='',panSha=null,panUlt='',panT=0,panOcup=false,panTO=null;
 const panLee=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
 const panCats=()=>CATS.filter(c=>BASE[c.id]).map(c=>({id:c.id,n:c.n,b:c.id==='per'?basePer().filter(t=>!PEOPLE.includes(t)):BASE[c.id]}));
 const lin=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
-function panEstado(){const l={per:PEOPLE.slice(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
+function panEstado(){const l={per:nombresYa(),fav:S.fav.slice(),radios:lin(S.radios==null?RADIOS_DEF:S.radios),musica:lin(S.musica),videos:lin(S.videos),waResp:lin(S.waResp==null?WA_RESP:S.waResp)};
  Object.keys(BASE).forEach(c=>{l['c:'+c]=(S.custom[c]||[]).slice();l['h:'+c]=(S.hidden[c]||[]).slice()});l.fotos=(S.panFotos||[]).slice();
+ const ord={...S.ord};APRENDE.forEach(id=>{const f=t=>!esNom(id,t),o=ordenDe(id).filter(f);if(ord[id]||o.join('\n')!==visibles(id).filter(f).join('\n'))ord[id]=o}); // el panel ve el orden que hay de verdad
  const cfg={};Object.keys(PANEL.CFG).forEach(k=>{cfg[k]=S[k]??0.8}); // solo ocioVol puede faltar
- return PANEL.limpio({l,tel:S.tel,cfg,ord:S.ord||{}})}
+ return PANEL.limpio({l,tel:S.tel,cfg,ord})}
 function panPon(a,n){ // de «a» (lo que hay) a «n»: solo toca lo que cambia
  const dif=k=>JSON.stringify(a.l[k]||[])!==JSON.stringify(n.l[k]||[]);
- if(dif('per')&&n.l.per.length){S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
+ if(dif('per')&&n.l.per.length){olvida('per',t=>PEOPLE.includes(t));S.per=n.l.per;PEOPLE.splice(0,PEOPLE.length,...n.l.per);pIco()}
  if(dif('fav'))S.fav=n.l.fav;
  ['radios','musica','videos','waResp'].forEach(k=>{if(dif(k))S[k]=n.l[k].join('\n')});
  Object.keys(BASE).forEach(c=>{if(dif('c:'+c))S.custom[c]=n.l['c:'+c];if(dif('h:'+c))S.hidden[c]=n.l['h:'+c]});
  if(JSON.stringify(a.tel)!==JSON.stringify(n.tel))S.tel=n.tel;
- if(JSON.stringify(a.ord||{})!==JSON.stringify(n.ord||{}))S.ord=n.ord;
+ {const A=a.ord||{},N=n.ord||{},ig=k=>JSON.stringify(A[k]||[])===JSON.stringify(N[k]||[]);S.ord=S.ord||{};
+  new Set([...Object.keys(A),...Object.keys(N)]).forEach(k=>{if(ig(k))return;if(N[k])S.ord[k]=N[k];else delete S.ord[k];
+   olvida(k,t=>!esNom(k,t))})}
  if(dif('fotos'))S.panFotos=n.l.fotos;
  const cs=Object.keys(n.cfg||{}).filter(k=>n.cfg[k]!==a.cfg[k]);cs.forEach(k=>{S[k]=n.cfg[k]});
  if(cs.length){if(RADIO&&cs.includes('ocioVol'))RADIO.volume=S.ocioVol;applyCfg();if(tab!=='kb')render();last=Date.now();down=null;waRescan()}} // si cambia el tamaño, un momento sin pulsaciones
@@ -891,8 +894,31 @@ function ocioCfg(){return `<div class="row"><div style="width:100%"><b>Ocio: rad
  <div class="seg" style="margin-top:8px"><label class="file">Añadir fotos<input type="file" id="fotosin" accept="image/*" multiple></label><button data-act="fotosdel">Borrar todas las fotos</button></div></div></div>`}
 
 /* ---------- pantallas ---------- */
-function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const own=(S.custom[id]||[]).map((t,i)=>({t,i,own:1}));const h=S.hidden[id]||[],L=[...(id==='per'?basePer():BASE[id]||[]).filter(t=>!h.includes(t)).map(t=>({t})),...own],O=S.ord&&S.ord[id];if(!O||!O.length)return L;
- const p=new Map(O.map((t,i)=>[t,i])),q=(o,i)=>id==='per'&&!o.own&&PEOPLE.includes(o.t)?i-1e6:p.has(o.t)?p.get(o.t):1e6+i;return L.map((o,i)=>[q(o,i),o]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])} // el orden se pone desde el panel; las personas van siempre primero
+/* En cada apartado suben solas las frases que más usa (31-dic). El orden se rehace como mucho una vez al día y solo al pasar por Inicio: nunca se mueven los botones mientras elige.
+   S.uso: por frase, [puntos, última vez]; los puntos se reducen a la mitad cada 14 días. S.sitio: el orden de hoy.
+   No se mueven nunca solos: «Perfectus» y «No», los botones de Inicio, el mapa del dolor ni Radio, Música, Vídeos y Fotos. En Personas, los nombres van siempre delante de las frases. */
+const APRENDE=Object.keys(BASE),FIJAS={sino:['Perfectus','No']},MEDIA=14*864e5;
+const esNom=(id,t)=>id==='per'&&PEOPLE.includes(t);
+const puntos=(u,t)=>u?u[0]*Math.pow(.5,Math.max(0,t-u[1])/MEDIA):0;
+function usada(id,t){if(!APRENDE.includes(id)||TOUR||edit)return;const U=(S.uso=S.uso||{})[id]=S.uso[id]||{},u=U[t],n=Date.now();
+ if(u&&n>=u[1]&&n-u[1]<6e5)return; // repetirla porque no le han oído cuenta una vez
+ U[t]=[Math.round((puntos(u,n)+1)*1000)/1000,n];save()}
+const deSerie=id=>id==='per'?basePer():BASE[id]||[];
+const visibles=id=>{const h=S.hidden[id]||[];return [...new Set([...deSerie(id).filter(t=>!h.includes(t)),...(S.custom[id]||[])])]};
+// mete en R lo que falte de L: lo de serie, detrás de su vecina; lo añadido, al final. Los nombres, siempre delante
+function completa(id,R,L){const B=deSerie(id);L.forEach((t,i)=>{if(R.includes(t))return;if(!B.includes(t)){R.push(t);return}let j=i-1;while(j>=0&&!R.includes(L[j]))j--;R.splice(j<0?0:R.indexOf(L[j])+1,0,t)});
+ return id==='per'?[...R.filter(t=>esNom(id,t)),...R.filter(t=>!esNom(id,t))]:R}
+// de partida: el orden del panel, si lo hay, o el de serie
+function partida(id){const L=visibles(id),O=[...new Set(S.ord&&S.ord[id]||[])].filter(t=>L.includes(t)&&!esNom(id,t));return O.length?completa(id,O,L):L}
+function ordenDe(id){const P=partida(id),D=(S.sitio&&S.sitio[id]||[]).filter(t=>P.includes(t));return D.length?completa(id,D,P):P}
+function recoloca(){const n=Date.now(),hoy=new Date(n-4*36e5).toDateString();if(S.sitioD===hoy)return;S.sitioD=hoy; // el día cambia a las 4 de la madrugada
+ APRENDE.forEach(id=>{const U=S.uso&&S.uso[id];if(!U||!Object.keys(U).length)return;const P=partida(id),N=P.length,p=new Map(P.map((t,i)=>[t,puntos(U[t],n)+6*(1-i/N)])),D=ordenDe(id),F=FIJAS[id]||[]; // las primeras de partida tienen ventaja: una frase suelta no salta arriba
+  for(let i=1;i<D.length;i++)for(let j=i;j>0&&p.get(D[j])>p.get(D[j-1])+.5&&!F.includes(D[j])&&!F.includes(D[j-1])&&esNom(id,D[j])===esNom(id,D[j-1]);j--)[D[j-1],D[j]]=[D[j],D[j-1]]; // solo adelanta si la diferencia es clara: así no bailan cada día
+  (S.sitio=S.sitio||{})[id]=D});save()}
+// orden nuevo desde el panel: manda ese, y desde ahí vuelve a aprender
+function olvida(id,q){if(S.uso&&S.uso[id])Object.keys(S.uso[id]).filter(q).forEach(t=>delete S.uso[id][t]);if(S.sitio&&S.sitio[id])S.sitio[id]=S.sitio[id].filter(t=>!q(t))}
+const nombresYa=()=>completa('per',ordenDe('per').filter(t=>PEOPLE.includes(t)),PEOPLE); // PEOPLE en el orden de la pantalla
+function items(id){if(id==='fav')return S.fav.map((t,i)=>({t,i,own:1}));const C=S.custom[id]||[];return ordenDe(id).map(t=>{const i=C.indexOf(t);return i<0?{t}:{t,i,own:1}})}
 function tile(t,cls,act,extra=''){
  return `<button class="tile ${cls}" data-act="${act}" data-t="${esc(t)}" ${extra}>${vozKeys.has(norm(t))?`<span class="mic" aria-label="con su voz">${img('voz')}</span>`:''}${img(t)}<span>${esc(t)}</span>${edit&&act==='rm'?'<span class="x" aria-hidden="true">✕</span>':''}</button>`;
 }
@@ -905,8 +931,8 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 30-dic · voz v6</p>`;return}
- if(tab==='home'){m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic · voz v6</p>`;return}
+ if(tab==='home'){if(!TOUR)recoloca();m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
  if(tab==='wam'){m.innerHTML=waLista();return}
@@ -1101,7 +1127,7 @@ function act(b){
  else if(a==='pansave')panEnlace(($('panin')||{}).value||'')
  else if(a==='panoff'){if(b.dataset.sure)panQuitar();else{b.dataset.sure=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.sure;b.textContent='Desconectar'},3000)}}
  else if(a==='scanon'){audioUnlock();S.scan=true;save();if(tab==='kb')render();scanApply();toast('Barrido encendido')}
- else if(a==='say'){if(!personOf(t))lastTxt=t;if(tab==='kb')learn(t);setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t);setTimeout(anima,60,b)}
+ else if(a==='say'){usada(tab,t);if(!personOf(t))lastTxt=t;if(tab==='kb')learn(t);setMsg(t);if(S.tapSpeak||tab==='his')say(t);offerCall(t);setTimeout(anima,60,b)}
  else if(a==='nocall')hideCall();
  else if(a==='lote'){loteSel=+v;loteMsg='';render()}
  else if(a==='playph'){stopAll();playVoz(norm(t),()=>toast('Esa frase aún no tiene su voz'))}
@@ -1223,7 +1249,7 @@ function tourSteps(){
   T('Un recuadro naranja va pasando por los botones, uno detrás de otro.',()=>{tab='home';render();const L=[...$('main').querySelectorAll('.homeg .tile')];let i=0;const pinta=()=>{L.forEach(e=>e.classList.remove('scanon'));L[i%L.length].classList.add('scanon');i++};pinta();TOUR.anim=setInterval(pinta,900);return $('main').querySelector('.homeg')}),
   T(`Cuando el recuadro esté en lo que quieres, ${g}. Oirás un pitido.`,()=>{tab='home';render();const e=$('main').querySelector('.homeg .tile');e.classList.add('scanon');return e}),
   T('Así entras en un grupo, por ejemplo Necesito. Dentro están las frases.',()=>{tab='nec';render();return $('main').querySelector('.grid')}),
-  T('Cuando eliges una frase, el comunicador la dice con tu voz.',()=>{tab='nec';render();const e=[...$('main').querySelectorAll('[data-act=say]')].find(x=>x.dataset.t===ej)||$('main').querySelector('[data-act=say]');if(e)e.classList.add('scanon');return e}),
+  T('Cuando eliges una frase, el comunicador la dice con tu voz. En cada apartado, las que más uses irán saliendo las primeras.',()=>{tab='nec';render();const e=[...$('main').querySelectorAll('[data-act=say]')].find(x=>x.dataset.t===ej)||$('main').querySelector('[data-act=say]');if(e)e.classList.add('scanon');return e}),
   hay&&T('Después, si quieres, puedes mandarla a alguien con Enviar a.',()=>{tab='nec';render();sendCard(ej);const e=$('call').querySelector('[data-act=sendpick]');if(e)e.classList.add('scanon');return $('call')}),
   hay&&T('Eliges a la persona, dices que sí, y le llega el mensaje.',()=>{hideCall();sendTxt=ej;sendBack='home';tab='send';render();return $('main').querySelector('.grid')}),
   T('Para volver al principio, elige Volver a Inicio.'+(S.gest==='blink'?' O cierra los ojos tres segundos.':''),()=>{hideCall();tab='nec';render();const e=$('main').querySelector('.volver');if(e)e.classList.add('scanon');return e}),
