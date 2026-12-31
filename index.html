@@ -950,7 +950,7 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic d · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic e · voz v6</p>`;return}
  if(tab==='home'){if(!TOUR)recoloca();m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -1084,7 +1084,7 @@ function cfgHTML(){
  <h3 class="cfgh">Para manejarlo sin dedo</h3>
  <div class="row"><div><b>Modo mirada (Irisbond u otro lector de ojos)</b><small>Para tablets que se manejan mirando: el lector mueve el puntero y pulsa al fijar la mirada. Apaga el barrido y la cámara, marca en azul el botón que está mirando y evita que se pulse dos veces.</small></div>${seg('gaze',[[false,'No'],[true,'Sí']])}</div> <div class="row"><div><b>Modo barrido</b><small>Las casillas se iluminan una a una. Para elegir la iluminada: tocar en cualquier parte o hacer el gesto de la cámara (ojos o cabeza). Para pararlo: botón «Parar barrido».</small></div>${seg('scan',[[false,'No'],[true,'Sí']])}</div>
  <div class="row"><div><b>Leer cada opción en voz baja</b><small>Con su voz, bajito, para saber cuál está iluminada.</small></div>${seg('scanRead',[[false,'No'],[true,'Sí']])}</div>
- <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
+ <div class="row"><div><b>Velocidad del barrido</b><small>Tiempo en cada casilla</small></div>${seg('scanSpd',[[1500,'Rápido'],[2000,'Algo rápido'],[2500,'Normal'],[3500,'Lento'],[5000,'Muy lento']])}</div>
  <div class="row"><div><b>Elegir con la cámara</b><small>Antonio hace su gesto cuando se ilumine lo que quiere. Ojos cerrados: cerrarlos un momento (un parpadeo normal no cuenta). Mirar arriba: subir la mirada un momento. Debajo de la cámara se ve si le reconoce la cara y una barra que se llena con el gesto. Con los ojos cerrados o mirando arriba 3 segundos vuelve a Inicio. En Ajustes y Más opciones la cámara descansa: pruébalo desde Inicio. No se graba nada.</small></div>${seg('gest',[['no','No'],['blink','Ojos cerrados'],['up','Mirar arriba'],['nod','Asentir']])}</div>
  ${S.gest==='blink'||S.gest==='up'?`<div class="row"><div><b>Calibrar sus ojos</b><small>Tarda 6 segundos. Primero Antonio mira la pantalla con los ojos abiertos; luego, cuando suene, los cierra (o mira arriba si usa «Mirar arriba»). Así la app aprende cómo son sus ojos y falla mucho menos.${S.eyeCal&&S.eyeCal[S.gest==='up'?'up':'blink']?' ✓ Ya calibrado.':''}</small></div><div class="seg"><button data-act="calib">Calibrar</button></div></div>`:''}
  ${S.gest&&S.gest!=='no'?`<div class="row"><div><b>Cuánto tiene que durar o moverse</b><small>Si elige sin querer, pon «Más». Si le cuesta, pon «Poco».</small></div>${seg('nodSens',[[1,'Poco'],[2,'Normal'],[3,'Más']])}</div>`:''}
@@ -1207,7 +1207,7 @@ function scanBuild(){
  const ob=[...document.querySelectorAll('#ocioBar.on [data-act]')];if(ob.length)rows.unshift(ob);
  const lb=[...document.querySelectorAll('#llBar.on [data-act]')];if(lb.length)rows.unshift(lb);
  const wb=[...document.querySelectorAll('#waBar.on [data-act]')];if(wb.length)rows.unshift(wb);
- if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
+ if(tab!=='kb')rows.push([...document.querySelectorAll('.top .side [data-act]')].filter(e=>vis(e)&&!e.closest('.noscan')&&!(tab==='home'&&e.dataset.v==='kb')));rows.push([...document.querySelectorAll('.bar [data-act]')]); // empieza por los dibujos
  SC.rows=rows.filter(r=>r.length);if(S.scanSimple&&tab!=='kb')SC.rows=SC.rows.flat().map(e=>[e]); // en el teclado, por filas: mucho más rápido
 }
 /* si los botones se han vuelto a dibujar (acaban de cargar las voces, cambia un ajuste…), el recuadro sigue en el mismo sitio y no en un botón que ya no está */
@@ -1309,7 +1309,7 @@ function scanStep(){if(TOUR)return;
  const total=SC.rows.reduce((n,r)=>n+r.length,0);if(++SC.steps>Math.max(2*total,12))return scanPause();
  SC.ant={rows:SC.rows,ri:SC.ri,ii:SC.ii,mode:SC.mode,loops:SC.loops,t:performance.now()};
  if(SC.mode==='row'){SC.ri=(SC.ri+1)%SC.rows.length}
- else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=2){SC.mode='row';SC.loops=0}}}
+ else{SC.ii++;if(SC.ii>=SC.rows[SC.ri].length){SC.ii=0;if(++SC.loops>=(tab==='kb'?2:1)){SC.mode='row';SC.loops=0}}}
  scanPaint();
 }
 /* La cámara tarda un poco en ver que ha cerrado los ojos, más si la tablet va lenta. Si la casilla ha avanzado en ese rato, quería la de antes. */
@@ -1326,7 +1326,10 @@ function scanReset(){const antes=SC.marca;scanReset0();SC.marca=scanSig();const 
  if((c!==SC.ctx||antes!==SC.marca)&&Date.now()-SC.last>700)SC.nuevo=Date.now();SC.ctx=c}
 function scanReset0(){SC.steps=0;SC.paused=false;$('scanbadge').classList.remove('pausa');if(scanStarted)$('scanbadge').textContent='Barrido · toca para elegir';scanBuild();SC.mode='row';SC.ri=0;SC.ii=0;SC.loops=0;
  if(SC.rows.length===1&&SC.rows[0].length===1)SC.mode='item';
- scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd)}
+ scanPaint();scanRitmo()}
+/* al entrar en una fila acaba de abrir los ojos: la primera casilla dura un segundo más, para que no se le escape */
+function scanRitmo(entra){clearInterval(SC.timer);const sigue=()=>{SC.timer=setInterval(scanStep,S.scanSpd)};
+ if(entra)SC.timer=setTimeout(()=>{sigue();scanStep()},S.scanSpd+1000);else sigue()}
 function scanStay(t){
  scanBuild();clearInterval(SC.timer);SC.loops=0;
  const ri=SC.rows.findIndex(r=>r.some(e=>e.dataset.act==='say'&&e.dataset.t===t));
@@ -1347,7 +1350,7 @@ function scanSelect(t0,sig){if(!TOUR&&S.scan){const gesto=sig!=null,ahora=scanSi
  if(TOUR)return tourGo(1);if(!S.scan)return;if(SC.paused){SC.last=Date.now();return scanReset()}SC.steps=0;
  const now=Date.now();if(now-SC.last<450)return;SC.last=now;
  const row=SC.rows[SC.ri];if(!row)return scanReset();
- if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();clearInterval(SC.timer);SC.timer=setInterval(scanStep,S.scanSpd);return}
+ if(SC.mode==='row'&&row.length>1){SC.mode='item';SC.ii=0;SC.loops=0;scanPaint();scanRitmo(tab!=='kb');return} // escribir sigue a su ritmo de siempre
  const el=row[SC.mode==='row'?0:SC.ii];
  const tabAntes=tab,clave=el&&el.dataset.act==='say'?el.dataset.t:null;
  if(el){if(el.dataset.act)act(el);else if(el.id==='big')el.classList.remove('on');else if(el.tagName==='A'){const h=el.href;hideCall();if(/^https?:/.test(h))abreFuera(h);else setTimeout(()=>{location.href=h},150)}}
