@@ -678,6 +678,7 @@ function llAct(a,v){
 
 /* ---------- panel de administrador: recoge los cambios que Jaime hace desde su ordenador ----------
    Si no hay internet o el panel falla, el comunicador sigue igual con lo último guardado en este aparato. */
+const VERSION='1-ene'; // cambiarla en cada publicación: así saben las tablets abiertas que hay una nueva
 const PK='antonio.panel',PV='23-dic';
 let panUso=0,panSt='',panSha=null,panUlt='',panT=0,panOcup=false,panTO=null;
 const panLee=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
@@ -710,14 +711,39 @@ const panLibre=()=>panQuieto()&&!RADIO&&!msg.trim()&&(tab==='home'?Date.now()-pa
 const PUB=Date.parse(document.lastModified)||0,CARGA=Date.now();let panCfgE=false,panAv='',panFm=0,panFl=0;
 // ¿puede sonar esta página recién abierta sin que nadie toque la pantalla? Se comprueba al abrir; ante la duda, no
 let SUENA=false;try{const a=new (window.AudioContext||window.webkitAudioContext)();a.resume().catch(()=>{});setTimeout(()=>{SUENA=a.state==='running'&&!!navigator.userActivation&&!navigator.userActivation.hasBeenActive;a.close();panUlt=''},1500)}catch(e){}
+// recargar es seguro si después tendrá voz sin que nadie toque: porque el navegador deja, o porque en esta tablet ya se ha visto al ayudante dar el sonido (tecla F24) y ahora contesta
+const vozTras=()=>!camOn()||SUENA||!!(S.f24&&S.waHelper&&waHay&&!waInfo.fuera&&document.hasFocus());
+document.addEventListener('keydown',e=>{if((e.code==='F24'||e.key==='F24')&&!S.f24){S.f24=1;save()}},true);
+async function nuevaPagina(){const r=await fetch(location.pathname+location.search,{cache:'reload'});if(!r.ok)throw 0;const h=await r.text();if(!/<\/html>\s*$/.test(h)||!h.includes(KEY))throw 0;
+ for(const m of h.matchAll(/<script src="([\w./?=-]+)"/g)){const x=await fetch(new URL(m[1],location.href),{cache:'reload'});if(!x.ok)throw 0;await x.arrayBuffer()} // todo descargado antes de soltar lo que funciona
+ return h}
+// con lo recién descargado, no con reload(): así abre aunque se vaya internet justo ahora. Lo que tuviera escrito vuelve a salir
+function recarga(){try{sessionStorage.setItem('antonio.vuelta',JSON.stringify({m:msg,kb:tab==='kb'}))}catch(e){}location.replace(location.pathname+location.search)}
 async function panRecarga(){if(!S.panRec)return;
- if(camOn()&&!SUENA){panAv='camara';return} // con la cámara, si el navegador pide un toque para sonar, tras recargar se quedaría sin voz
+ if(!vozTras()){panAv='camara';return}
  if(!panLibre()){panAv='uso';return}
- try{const u=location.pathname+location.search,r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;const h=await r.text();if(!/<\/html>\s*$/.test(h)||!h.includes(KEY))throw 0;
-  for(const m of h.matchAll(/<script src="([\w./?=-]+)"/g)){const x=await fetch(new URL(m[1],location.href),{cache:'reload'});if(!x.ok)throw 0;await x.arrayBuffer()}} // todo descargado antes de soltar lo que funciona
- catch(e){panAv='red';return}
- if(!panLibre()||!navigator.onLine){panAv='uso';return}
- delete S.panRec;save();location.reload()}
+ try{await nuevaPagina()}catch(e){panAv='red';return}
+ if(!panLibre()||!vozTras()){panAv='uso';return}
+ delete S.panRec;save();recarga()}
+/* ---------- ponerse sola la versión nueva ----------
+   Solo si lleva 10 minutos sin usarse, no hay nada abierto ni sonando y tendrá voz al volver. La misma versión se intenta como mucho dos veces. */
+const AK='antonio.version';let actV='',actOcup=false,actUlt=0;
+const actLibre=()=>panQuieto()&&!RADIO&&!document.hidden&&Date.now()-Math.max(panUso,CARGA)>600000;
+const actLee=()=>{try{return JSON.parse(localStorage.getItem(AK)||'null')||{}}catch(e){return {}}};
+const actTxt=()=>actV?`<p class="foot"><b>Hay una versión nueva (${esc(actV)}).</b> ${vozTras()?'Se pondrá sola cuando lleve un rato sin usarse.':'Cierra el comunicador, ábrelo y toca la pantalla una vez.'}</p>`:'';
+async function actMira(){if(actOcup||!navigator.onLine)return;actOcup=true;
+ try{
+  if(!actV||Date.now()-actUlt>9e5){const r=await fetch(location.pathname+location.search,{cache:'no-cache'});if(!r.ok)return;const m=(await r.text()).match(/const VERSION='([^'<]{1,40})'/);actUlt=Date.now();actV=m&&m[1]!==VERSION?m[1]:'';if(tab==='mas')render()}
+  if(!actV||!actLibre()||!vozTras())return;
+  const d=actLee(),n=d.v===actV?d.n||0:0;if(n>=2)return;
+  const h=await nuevaPagina(),m=h.match(/const VERSION='([^'<]{1,40})'/);if(!m||m[1]===VERSION||!actLibre()||!vozTras())return;
+  localStorage.setItem(AK,JSON.stringify({v:m[1],n:m[1]===d.v?n+1:1,de:VERSION}));recarga()}
+ catch(e){}finally{actOcup=false}}
+function actArranca(){const d=actLee();
+ if(d.v===VERSION&&d.de){localStorage.setItem(AK,JSON.stringify({v:VERSION}));toast('Comunicador actualizado',4000);
+  setTimeout(()=>{if(camOn()&&navigator.userActivation&&!navigator.userActivation.hasBeenActive&&!SUENA){delete S.f24;save()}},60000)} // si esta vez nadie le ha dado el sonido, no volver a fiarse
+ setTimeout(actMira,20000);setInterval(actMira,60000);addEventListener('online',()=>{actUlt=0;setTimeout(actMira,5000)})}
+function vuelta(){let v=null;try{v=JSON.parse(sessionStorage.getItem('antonio.vuelta')||'null');sessionStorage.removeItem('antonio.vuelta')}catch(e){}if(v&&typeof v.m==='string'&&v.m){if(v.kb){tab='kb';render()}setMsg(v.m)}}
 async function panFotos(c){const q=S.panFotos||[],K=(await ftx('readonly',st=>st.getAllKeys()))||[],mias=K.filter(k=>/^p:/.test(k));let cam=false;
  for(const k of mias)if(!q.includes(k.slice(2))){await ftx('readwrite',st=>st.delete(k));cam=true}
  for(const id of q)if(!mias.includes('p:'+id)){const b=await PANEL.leerFoto(c,id).catch(e=>{if(e.estado===0||e.estado===401)throw e;return null});
@@ -950,7 +976,7 @@ function head(c){return `<div class="head"><h1>${img(c.id)}${esc(c.n)}</h1></div
 function render(){pinta();scanSigue()}
 function pinta(){
  const m=$('main');const c=CATS.find(x=>x.id===tab);
- if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión 31-dic f · voz v6</p>`;return}
+ if(tab==='mas'){m.innerHTML=`<h2 class="mashead">Más opciones (para el acompañante)</h2><div class="grid"><button class="tile cat k-gen" data-act="tour"><span style="font-size:64px;line-height:1">🎓</span><span>Tutorial</span></button>${CATS.filter(x=>MAS.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><p class="foot">Dibujos: Noto Emoji, de Google (Apache 2.0 y CC BY 4.0), y OpenMoji (CC BY-SA 4.0). · Versión ${VERSION} · voz v6</p>${actTxt()}`;return}
  if(tab==='home'){if(!TOUR)recoloca();m.innerHTML=`<div class="grid homeg"><button class="tile cat kbtile" data-act="tab" data-v="kb">${img('kb')}<span>Escribir</span></button>${CATS.filter(x=>!MAS.includes(x.id)&&!NOHOME.includes(x.id)).map(x=>`<button class="tile cat k-${x.k}" data-act="tab" data-v="${x.id}">${img(x.id)}<span>${esc(x.n)}</span></button>`).join('')}</div><div class="noscan masrow"><button class="scango" data-act="scanon">▶ Empezar barrido</button><button class="masbtn" data-act="tab" data-v="mas">⋯ Más opciones</button></div>`;requestAnimationFrame(fitHome);return}
  if(tab==='kb'){m.innerHTML=head(c)+`<div class="sugg" id="sugg"></div>${S.scan?'<div class="sugg sgf" id="frs2"></div>':'<div class="grid frs" id="frs"></div>'}<div class="kb">${kbRows()}</div><p class="hint">${S.elKey?'Lo escrito suena con su voz (si hay internet y queda saldo).':'Lo escrito suena con la voz del móvil.'}</p>`;renderSugg();return}
  if(tab==='send'){const L=sendable();m.innerHTML=`<div class="head"><h1>📤 Enviar «${esc(sendTxt)}» a…</h1></div><div class="grid"><button class="tile volver" data-act="tab" data-v="${esc(sendBack)}">${img('home')}<span>No enviar</span></button>${L.map(p=>`<button class="tile k-per" data-act="sendto" data-v="${esc(p)}">${img(p==='Familia'?'Quiero ver a mi familia':p)}<span>${esc(p)}</span></button>`).join('')}</div>${L.length?'':'<p class="hint">No hay a quién enviar: pon teléfonos en Ajustes.</p>'}`;return}
@@ -1581,7 +1607,7 @@ document.addEventListener('change',e=>{
 });
 $('big').addEventListener('pointerup',()=>$('big').classList.remove('on'));
 document.addEventListener('contextmenu',e=>e.preventDefault());
-applyCfg();render();setMsg('');loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();
+applyCfg();render();setMsg('');vuelta();loadKeys();contarFotos();scanApply();if(camOn())blinkApply();elCheck();waBar();waTick();batArranca();panArranca();actArranca();
 }
 </script>
 </body>
